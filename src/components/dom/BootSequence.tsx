@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
+import { heroSignal } from "@/lib/heroSignal";
 import { gsap } from "@/lib/gsap";
 import { playCrtCue } from "@/lib/audio";
 import { useSiteStore } from "@/store/useSiteStore";
@@ -174,6 +175,16 @@ export function BootSequence({
     const context = gsap.context(() => {
       const letters = select(".boot-char:not(.boot-space)");
       const tl = gsap.timeline({ onComplete });
+      tl.to(
+        heroSignal,
+        { handoff: 1, duration: 0.48, ease: "power2.out" },
+        0.17,
+      );
+      tl.to(
+        heroSignal,
+        { handoff: 0, duration: 0.5, ease: "power2.inOut" },
+        0.49,
+      );
       tl.to(
         letters,
         {

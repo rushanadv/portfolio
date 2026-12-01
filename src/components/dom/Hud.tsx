@@ -3,11 +3,11 @@
 import { useEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { useSiteStore } from "@/store/useSiteStore";
-import { themes, type Theme } from "@/lib/themes";
 import { scrollSignal } from "@/lib/lenis";
 import { gsap } from "@/lib/gsap";
-import { playCue, stopCue } from "@/lib/audio";
+import { playCue } from "@/lib/audio";
 import { SectionLink } from "./SectionLink";
+import { SignalControls } from "./SignalControls";
 
 const navigation = [
   ["about", "About"],
@@ -16,7 +16,6 @@ const navigation = [
   ["experience", "Experience"],
   ["contact", "Contact"],
 ] as const;
-const themeKeys = Object.keys(themes) as Theme[];
 
 function Clock() {
   const display = useRef<HTMLTimeElement>(null);
@@ -72,11 +71,8 @@ function ScrollMeter() {
 }
 
 export function Hud() {
-  const theme = useSiteStore((state) => state.theme);
   const sound = useSiteStore((state) => state.soundOn);
   const active = useSiteStore((state) => state.activeSection);
-  const setTheme = useSiteStore((state) => state.setTheme);
-  const setSound = useSiteStore((state) => state.setSound);
 
   const cue = sound ? playCue : undefined;
 
@@ -105,42 +101,7 @@ export function Hud() {
               </SectionLink>
             ))}
           </nav>
-          <div className="hud-controls">
-            <div className="themes" role="group" aria-label="Phosphor theme">
-              {themeKeys.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="theme-dot"
-                  aria-label={themes[key].label}
-                  aria-pressed={key === theme}
-                  style={
-                    { "--dot": themes[key].phosphor } as React.CSSProperties
-                  }
-                  onClick={() => {
-                    setTheme(key);
-                    if (sound) playCue();
-                  }}
-                >
-                  <span />
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="sound"
-              aria-label="Sound"
-              aria-pressed={sound}
-              onClick={() => {
-                setSound(!sound);
-                if (sound) stopCue();
-                else playCue();
-              }}
-            >
-              <span aria-hidden="true">{sound ? "♪" : "×"}</span>{" "}
-              <span className="sound-label">SND {sound ? "ON" : "OFF"}</span>
-            </button>
-          </div>
+          <SignalControls />
         </div>
       </header>
       <footer className="hud hud-bottom">

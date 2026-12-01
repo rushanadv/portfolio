@@ -134,9 +134,9 @@ a {
   z-index: -1;
   background: linear-gradient(
     90deg,
-    var(--background) 0%,
-    rgb(5 6 7 / 87%) 25%,
-    transparent 64%
+    #050607 0%,
+    #050607b4 30%,
+    transparent 68%
   );
 }
 .hero-copy,
@@ -172,13 +172,6 @@ a {
   font-weight: 850;
   letter-spacing: -0.083em;
   line-height: 1.05;
-}
-.hero h1 {
-  font-size: clamp(4rem, 10.2vw, 13.5rem);
-  margin: 0.12em 0 0.15em -0.065em;
-}
-.hero h1 > span {
-  color: var(--phosphor);
 }
 .hero-tagline {
   max-width: 32ch;
@@ -817,25 +810,8 @@ body:has(.boot[data-state="gate"]) :is(.content-layer, .hud) {
   .hero {
     align-items: end;
   }
-  .hero::before {
-    background: linear-gradient(
-      0deg,
-      var(--background) 9%,
-      rgb(5 6 7 / 74%) 30%,
-      transparent 57%
-    );
-  }
-  .hero-copy {
-    padding-bottom: 3vh;
-  }
-  .hero h1 {
-    font-size: clamp(3.3rem, 14vw, 6.4rem);
-  }
   .hero-tagline {
     max-width: 33ch;
-  }
-  .hero-copy .read-link {
-    margin-top: 1rem;
   }
   .portrait-frame {
     inset: 16% var(--gutter) 43%;
@@ -868,6 +844,384 @@ body:has(.boot[data-state="gate"]) :is(.content-layer, .hud) {
   }
   .boot,
   .signal-cursor {
+    display: none;
+  }
+}
+
+/* Avatar gate and signature crash */
+html:has(.avatar-gate):not(:has(main:target, main > section:target)) {
+  overflow-y: hidden;
+}
+body:has(main:target, main > section:target) .avatar-gate {
+  display: none;
+}
+body:has(.avatar-gate, .boot[data-mode]) .hud,
+body:has(.avatar-gate) .content-layer {
+  visibility: hidden;
+}
+.avatar-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  isolation: isolate;
+  color: var(--phosphor);
+}
+.avatar-gate:focus {
+  outline: none;
+}
+.avatar-gate::before {
+  position: absolute;
+  inset: max(12px, env(safe-area-inset-top)) var(--hud-inset)
+    max(12px, env(safe-area-inset-bottom));
+  z-index: -1;
+  content: "";
+  border: 1px solid color-mix(in srgb, var(--phosphor) 20%, transparent);
+  border-radius: 1.8% / 3.5%;
+  mask-image: linear-gradient(0deg, #000, #0000 44%, #0000 63%, #000);
+  pointer-events: none;
+}
+.avatar-gate[data-crashing="true"]::before {
+  opacity: 0;
+}
+body:has(.avatar-gate) .scene-fallback pre {
+  left: 50%;
+}
+body:has(.avatar-gate[data-crashing="true"]) .scene-fallback pre {
+  color: var(--alert);
+}
+.gate-chrome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: clamp(26px, 6vw, 110px);
+  pointer-events: none;
+}
+.gate-enter-block {
+  justify-self: start;
+}
+.gate-enter-block > p {
+  margin-bottom: 0.68rem;
+  font-size: 0.73rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gate-enter {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0.68em 0.52em;
+  min-height: 60px;
+  border: 1px solid color-mix(in srgb, var(--phosphor) 37%, transparent);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  color: var(--phosphor);
+  font-size: clamp(1.6rem, 3.8vw, 3.9rem);
+  font-weight: 800;
+  letter-spacing: -0.075em;
+  line-height: 1.02;
+  pointer-events: auto;
+}
+.gate-enter:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--phosphor-glow) 12%, var(--background));
+  text-shadow:
+    -2px 0 var(--alert),
+    2px 0 var(--phosphor-glow);
+}
+.gate-enter:is(:hover, :focus-visible)::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--phosphor) 12%, transparent) 8px 10px
+  );
+  animation: hover-tear 320ms steps(4, end) both;
+  content: "";
+  pointer-events: none;
+}
+@keyframes hover-tear {
+  0% {
+    transform: translateX(-9px);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(7px);
+    opacity: 0.22;
+  }
+}
+.gate-border,
+.gate-border > span {
+  position: absolute;
+  overflow: hidden;
+  inset: 0;
+  pointer-events: none;
+}
+.gate-border > span {
+  inset: -0.28em auto auto -2ch;
+  height: 1em;
+  font:
+    0.73rem / 1 var(--font-jetbrains),
+    monospace;
+  letter-spacing: 0.12em;
+  opacity: 0.62;
+  white-space: nowrap;
+  animation: gate-border 900ms steps(4, end) infinite;
+}
+.gate-border > span:last-child {
+  inset: auto auto -0.42em -2ch;
+  animation-direction: reverse;
+}
+@keyframes gate-border {
+  to {
+    transform: translateX(2.24ch);
+    opacity: 0.37;
+  }
+}
+.gate-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--phosphor);
+  padding-inline: 0.55rem;
+  border-block: 1px solid color-mix(in srgb, var(--phosphor) 22%, transparent);
+  background: rgb(5 6 7 / 84%);
+  pointer-events: auto;
+}
+.gate-controls .theme-dot {
+  width: 31px;
+  min-height: 46px;
+}
+.gate-sound {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 75px;
+  align-items: center;
+  justify-content: center;
+  color: var(--phosphor);
+  gap: 0.48rem;
+  font-size: 0.66rem;
+}
+.gate-sound:hover {
+  text-shadow: 2px 0 var(--alert);
+}
+.gate-eq {
+  display: inline-flex;
+  gap: 1px;
+  min-width: 1.9rem;
+  opacity: 0.45;
+}
+.gate-eq i {
+  display: inline-block;
+  font-style: normal;
+  transform-origin: center;
+}
+.gate-sound[aria-pressed="true"] .gate-eq {
+  opacity: 1;
+}
+.gate-sound[aria-pressed="true"] .gate-eq i {
+  animation: gate-equalizer 430ms steps(3, end) infinite alternate;
+}
+.gate-eq i:nth-child(2) {
+  animation-delay: -130ms !important;
+}
+.gate-eq i:nth-child(3) {
+  animation-delay: -260ms !important;
+}
+.gate-eq i:nth-child(4) {
+  animation-delay: -350ms !important;
+}
+@keyframes gate-equalizer {
+  from {
+    transform: scaleY(0.55);
+    opacity: 0.57;
+  }
+  to {
+    transform: scaleY(1.45);
+    opacity: 1;
+  }
+}
+
+.crash-sequence,
+.crash-blackout {
+  position: absolute;
+  inset: 0;
+}
+.crash-sequence {
+  display: grid;
+  align-items: center;
+  padding: var(--gutter);
+  overflow: clip;
+  pointer-events: none;
+}
+.crash-report {
+  position: relative;
+  justify-self: start;
+  padding: clamp(0.8rem, 2.1vw, 1.8rem);
+  border-left: 2px solid var(--alert);
+  background: linear-gradient(90deg, #050607f2, #050607c9 78%, #05060763);
+  color: #ff7fab;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--alert) 65%, transparent);
+  font-weight: 650;
+  font-size: clamp(0.76rem, 2vw, 1.7rem);
+  line-height: 1.55;
+}
+.crash-line {
+  min-height: 1.6em;
+}
+.crash-word {
+  display: inline-block;
+  white-space: pre;
+}
+.crash-letter,
+.crash-blackout {
+  visibility: hidden;
+  opacity: 0;
+}
+.crash-blackout {
+  background: #000;
+}
+body:has(.avatar-gate[data-crashing="true"]) .signal-cursor {
+  visibility: hidden;
+}
+
+/* The semantic headline is also the landing surface for the glyphs. */
+.hero h1 {
+  width: min(66vw, 1040px);
+  margin: 0 0 0.28em -0.06em;
+  font-size: clamp(2.9rem, 6.15vw, 9.4rem);
+  line-height: 0.99;
+  letter-spacing: -0.092em;
+}
+.hero-title-line {
+  display: block;
+  color: var(--phosphor);
+}
+.hero-word {
+  display: inline-block;
+  white-space: pre;
+}
+.hero-letter {
+  position: relative;
+  display: inline-block;
+}
+.hero-ink {
+  display: inline-block;
+}
+.hero-flight {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  visibility: hidden;
+  color: var(--phosphor);
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.29em;
+  font-weight: 650;
+  text-shadow: 0 0 12px var(--phosphor-glow);
+  pointer-events: none;
+}
+.hero-title-line:nth-child(2) {
+  color: var(--ink);
+}
+.hero-flight::before {
+  content: attr(data-glyph);
+}
+.hero-details .identity {
+  margin-bottom: 0.5rem;
+}
+.hero-details .hero-tagline {
+  max-width: 52ch;
+  font-size: clamp(0.69rem, 1vw, 0.94rem);
+  color: var(--muted);
+}
+.hero-stats {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem clamp(0.7rem, 3vw, 2.55rem);
+}
+.hero-stats > div {
+  display: flex;
+  min-width: 5ch;
+  flex-direction: column-reverse;
+  gap: 0.16rem;
+}
+.hero-stats dt {
+  font-size: clamp(0.59rem, 0.88vw, 0.74rem);
+  color: var(--muted);
+}
+.hero-stats dd {
+  color: var(--phosphor);
+  font-weight: 700;
+  font-size: clamp(1.25rem, 2.25vw, 2rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hero-scroll {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  color: var(--phosphor);
+  font-size: 0.76rem;
+}
+.hero-scroll:hover {
+  text-shadow: 0 0 10px var(--phosphor-glow);
+}
+.hero::before {
+  background: linear-gradient(
+    90deg,
+    #050607 0%,
+    #050607b4 30%,
+    transparent 68%
+  );
+}
+@media (max-width: 760px) {
+  .gate-chrome {
+    grid-template-columns: 1fr;
+    align-content: end;
+    justify-items: center;
+    gap: 1rem;
+    padding-bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px));
+  }
+  .gate-enter-block {
+    justify-self: center;
+    text-align: center;
+  }
+  .gate-controls {
+    justify-self: center;
+  }
+  .hero-copy {
+    padding-bottom: 0;
+  }
+  .hero::before {
+    background: linear-gradient(
+      0deg,
+      #050607 12%,
+      #050607b8 40%,
+      transparent 66%
+    );
+  }
+  .hero h1 {
+    width: 100%;
+    font-size: clamp(2.22rem, 8.6vw, 4.7rem);
+  }
+  .hero-stats {
+    margin-top: 0.85rem;
+  }
+  .hero-scroll {
+    margin-top: 0.35rem;
+  }
+  .portrait-frame {
+    bottom: 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-gate {
     display: none;
   }
 }

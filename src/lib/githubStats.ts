@@ -30,7 +30,7 @@ async function githubCount(
   }
 }
 
-export async function getGithubBootStatus(profile = site.socials.github) {
+export async function getGithubStats(profile = site.socials.github) {
   const url = URL.canParse(profile) ? new URL(profile) : null;
   const username =
     url &&
@@ -38,7 +38,7 @@ export async function getGithubBootStatus(profile = site.socials.github) {
     (url.hostname === "github.com" || url.hostname === "www.github.com")
       ? /^\/([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)\/?$/i.exec(url.pathname)?.[1]
       : undefined;
-  if (!username) return "Profile not configured";
+  if (!username) return { status: "Profile not configured", commits: null };
 
   const year = new Intl.DateTimeFormat("en", {
     year: "numeric",
@@ -53,10 +53,11 @@ export async function getGithubBootStatus(profile = site.socials.github) {
     githubCount(`/users/${username}`, "public_repos"),
     githubCount(`/search/commits?${query}`, "total_count"),
   ]);
-  if (repos === null && commits === null) return "Stats unavailable";
+  if (repos === null && commits === null)
+    return { status: "Stats unavailable", commits: null };
 
   const repoStatus = repos === null ? "repos unavailable" : `${repos} repos`;
   const commitStatus =
     commits === null ? "commits unavailable" : `${commits} commits this year`;
-  return `${repoStatus}, ${commitStatus}`;
+  return { status: `${repoStatus}, ${commitStatus}`, commits };
 }

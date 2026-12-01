@@ -9,8 +9,12 @@ import {
 } from "react";
 import { unlockCrtAudio } from "@/lib/audio";
 import { useBootPreload, useBootProgress } from "@/lib/bootPreload";
+import { gsap } from "@/lib/gsap";
+import { heroSignal, resetHeroSignal } from "@/lib/heroSignal";
 import { useSiteStore } from "@/store/useSiteStore";
 import { BootSequence } from "./BootSequence";
+import { AvatarGate } from "./AvatarGate";
+import { CrashSequence } from "./CrashSequence";
 
 const visitKey = "signal-visited";
 
@@ -21,11 +25,15 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
   useBootPreload(mode !== null);
   const [typed, setTyped] = useState(false);
   const [queued, setQueued] = useState(false);
+  const [gateReady, setGateReady] = useState(false);
+  const [crashing, setCrashing] = useState(false);
   const overlay = useRef<HTMLDivElement>(null);
   const ready = typed && progress.settled === progress.total;
 
   const finish = useCallback(() => {
     if (useSiteStore.getState().introState === "live") return;
+    gsap.killTweensOf(heroSignal);
+    resetHeroSignal();
     useSiteStore.getState().setIntro("live");
     try {
       localStorage.setItem(visitKey, "1");
@@ -33,7 +41,9 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
       // Storage is optional.
     }
     if (overlay.current?.contains(document.activeElement)) {
-      document.getElementById("hero")?.focus({ preventScroll: true });
+      requestAnimationFrame(() =>
+        document.getElementById("hero")?.focus({ preventScroll: true }),
+      );
     }
   }, []);
 
@@ -45,6 +55,28 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
     setQueued(true);
     if (ready) state.setIntro("gate");
   }, [queued, ready]);
+
+  const revealGate = useCallback(() => {
+    overlay.current?.focus({ preventScroll: true });
+    setGateReady(true);
+  }, []);
+
+  const setFlare = useCallback((active: boolean) => {
+    gsap.to(heroSignal, {
+      hover: Number(active),
+      duration: 0.22,
+      overwrite: "auto",
+    });
+  }, []);
+
+  const startCrash = useCallback(() => {
+    if (!gateReady || crashing || useSiteStore.getState().introState !== "gate")
+      return;
+    overlay.current?.focus({ preventScroll: true });
+    gsap.killTweensOf(heroSignal);
+    heroSignal.hover = 0;
+    setCrashing(true);
+  }, [crashing, gateReady]);
 
   useLayoutEffect(() => {
     if (useSiteStore.getState().introState === "live") return;
@@ -97,7 +129,10 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
         )
       ) {
         event.preventDefault();
-        if (!event.repeat) enter();
+        if (!event.repeat) {
+          if (gateReady) startCrash();
+          else enter();
+        }
       }
       if (event.key === "Tab") {
         const buttons = Array.from(
@@ -135,34 +170,45 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
       window.removeEventListener("keydown", onKey);
       motion.removeEventListener("change", skipForMotion);
     };
-  }, [enter, finish, phase]);
+  }, [enter, finish, gateReady, phase, startCrash]);
 
   if (phase === "live") return null;
 
   return (
     <div
-      className="boot"
+      className={gateReady ? "avatar-gate" : "boot"}
+      data-crashing={crashing}
       data-state={phase}
       data-mode={mode ?? undefined}
       role="dialog"
       aria-modal="true"
-      aria-label="SIGNAL startup"
+      aria-label={gateReady ? "Avatar gate" : "SIGNAL startup"}
       ref={overlay}
       tabIndex={-1}
     >
-      <div className="boot-screen" aria-hidden="true" />
-      <div className="boot-beam" aria-hidden="true" />
-      {mode && (
-        <BootSequence
-          mode={mode}
-          githubStatus={githubStatus}
-          progress={progress}
-          melting={phase === "gate"}
-          ready={ready}
-          onTyped={setTyped}
-          onEnter={enter}
-          onComplete={finish}
-        />
+      {gateReady ? (
+        crashing ? (
+          <CrashSequence onComplete={finish} />
+        ) : (
+          <AvatarGate onEnter={startCrash} onFlare={setFlare} />
+        )
+      ) : (
+        <>
+          <div className="boot-screen" aria-hidden="true" />
+          <div className="boot-beam" aria-hidden="true" />
+          {mode && (
+            <BootSequence
+              mode={mode}
+              githubStatus={githubStatus}
+              progress={progress}
+              melting={phase === "gate"}
+              ready={ready}
+              onTyped={setTyped}
+              onEnter={enter}
+              onComplete={revealGate}
+            />
+          )}
+        </>
       )}
       <a
         href="#hero"

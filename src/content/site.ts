@@ -35,7 +35,15 @@ interface SiteContent {
   location: string;
   email: string;
   timeZone: string;
-  portraitImage: string;
+  avatar: {
+    model: string;
+    image: string;
+    depth: string;
+    // Coordinates in the normalized, front-facing bust. Omit to use the defaults.
+    eyeAnchors?: [[number, number, number], [number, number, number]];
+  };
+  hero: { headline: [string, string]; yearsBuilding: number | null };
+  crashLog: [string, string, string];
   socials: { github: string; linkedin: string; x: string; resume: string };
   projects: Project[];
   stack: StackItem[];
@@ -52,7 +60,20 @@ export const site: SiteContent = {
   location: "[Your Location]",
   email: "hello@example.com",
   timeZone: "Asia/Kolkata",
-  portraitImage: "",
+  avatar: {
+    model: "/models/me.glb",
+    image: "/img/me.jpg",
+    depth: "/img/me-depth.png",
+  },
+  hero: {
+    headline: ["I build things", "that feel alive"],
+    yearsBuilding: 3, // Placeholder. Set your own value, or null to leave it unspecified.
+  },
+  crashLog: [
+    "FATAL 0xC0FFEE: too much talent in buffer",
+    "portfolio.exe has stopped being humble",
+    "rebooting in creative mode...",
+  ],
   socials: { github: "", linkedin: "", x: "", resume: "" },
   projects: [
     {

@@ -37,6 +37,22 @@ const clamp01 = (value: number) => MathUtils.clamp(value, 0, 1);
 
 export type AsciiQuality = "full" | "reduced";
 
+interface AsciiSceneSignal {
+  hover: number;
+  handoff: number;
+  alert: number;
+  tear: number;
+  screenX: number;
+  screenY: number;
+  blackout: number;
+}
+
+interface AsciiEyes {
+  left: Vector2;
+  right: Vector2;
+  scramble: number;
+}
+
 export interface AsciiEffectProps {
   /** Glyph height in CSS pixels. */
   cellSize?: number;
@@ -51,6 +67,9 @@ export interface AsciiEffectProps {
   enableBloom?: boolean;
   adaptQuality?: boolean;
   onQualityChange?: (quality: AsciiQuality) => void;
+  sceneSignal?: AsciiSceneSignal;
+  eyes?: AsciiEyes;
+  onFirstFrame?: () => void;
 }
 
 function createUniforms() {
@@ -79,6 +98,12 @@ function createUniforms() {
       wakeTail: new Uniform(new Vector2(0.5, 0.5)),
       shockOrigin: new Uniform(new Vector2(0.5, 0.5)),
       shockAge: new Uniform(3),
+      leftEye: new Uniform(new Vector2(-1, -1)),
+      rightEye: new Uniform(new Vector2(-1, -1)),
+      eyeScramble: new Uniform(0),
+      alertAmount: new Uniform(0),
+      alertTint: new Uniform(new Color("#ff2e88")),
+      handoffAmount: new Uniform(0),
     },
     crt: {
       viewportSize,
@@ -88,6 +113,9 @@ function createUniforms() {
       curvature: new Uniform(0.065),
       scanlines: new Uniform(0.12),
       rgbSplit: new Uniform(1),
+      tearAmount: new Uniform(0),
+      screenScale: new Uniform(new Vector2(1, 1)),
+      blackLevel: new Uniform(0),
     },
   };
 }
@@ -102,6 +130,9 @@ export function AsciiEffect({
   enableBloom = true,
   adaptQuality = true,
   onQualityChange,
+  sceneSignal,
+  eyes,
+  onFirstFrame,
 }: AsciiEffectProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -110,6 +141,7 @@ export function AsciiEffect({
   const get = useThree((state) => state.get);
   const { width, height } = useThree((state) => state.size);
   const dpr = useThree((state) => state.viewport.dpr);
+  const rendered = useRef(false);
   const composer = useRef<EffectComposer | null>(null);
   const quality = useRef<AsciiQuality>("full");
   const measureQuality = useMemo(createAsciiQualityMonitor, []);
@@ -285,7 +317,16 @@ export function AsciiEffect({
     const reduced = quality.current === "reduced";
     const step = Math.min(dt, 0.1);
 
-    ascii.elapsed.value += step;
+    ascii.elapsed.value +=
+      step *
+      (1 + (sceneSignal?.hover ?? 0) * 3.9 + (sceneSignal?.alert ?? 0) * 1.3);
+    ascii.alertAmount.value = sceneSignal?.alert ?? 0;
+    ascii.handoffAmount.value = sceneSignal?.handoff ?? 0;
+    if (eyes) {
+      ascii.leftEye.value.copy(eyes.left);
+      ascii.rightEye.value.copy(eyes.right);
+      ascii.eyeScramble.value = eyes.scramble;
+    }
     ascii.cellHeight.value =
       MathUtils.clamp(settings.cellSize, 4, 64) * (reduced ? 1.45 : 1);
     ascii.supersample.value = reduced || !enableBloom ? 0 : 1;
@@ -329,7 +370,20 @@ export function AsciiEffect({
     crt.scanlines.value = MathUtils.clamp(settings.scanlines, 0, 0.45);
     crt.rgbSplit.value = MathUtils.clamp(settings.rgbSplit, 0, 1.5);
 
-    if (visible) composer.current.render(step);
+    crt.tearAmount.value = sceneSignal?.tear ?? 0;
+    crt.screenScale.value.set(
+      sceneSignal?.screenX ?? 1,
+      sceneSignal?.screenY ?? 1,
+    );
+    crt.blackLevel.value = sceneSignal?.blackout ?? 0;
+
+    if (visible) {
+      composer.current.render(step);
+      if (!rendered.current) {
+        rendered.current = true;
+        onFirstFrame?.();
+      }
+    }
   }, 1);
 
   return null;

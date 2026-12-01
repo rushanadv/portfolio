@@ -1,4 +1,5 @@
-import { getGithubBootStatus } from "@/lib/githubStats";
+import { getGithubStats } from "@/lib/githubStats";
+import { findAvatarAssets } from "@/lib/findAvatarAssets";
 import { About } from "@/components/dom/About";
 import { Experience } from "@/components/dom/Experience";
 import { Hero } from "@/components/dom/Hero";
@@ -10,7 +11,8 @@ import { Work } from "@/components/dom/Work";
 export const revalidate = 86400;
 
 export default async function Home() {
-  const githubStatus = await getGithubBootStatus();
+  const github = await getGithubStats();
+  const avatarAssets = findAvatarAssets();
   return (
     <>
       <noscript>
@@ -19,9 +21,9 @@ export default async function Home() {
       <a className="skip-content" href="#main">
         Skip to content
       </a>
-      <SiteInterface githubStatus={githubStatus} />
+      <SiteInterface githubStatus={github.status} avatarAssets={avatarAssets} />
       <main id="main" className="content-layer" tabIndex={-1}>
-        <Hero />
+        <Hero commits={github.commits} />
         <About />
         <Work />
         <Stack />

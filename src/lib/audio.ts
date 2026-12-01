@@ -16,12 +16,12 @@ export function preloadCrtAudio() {
   return crtFile;
 }
 
-export function playCrtCue(name: "power" | "tick") {
+export function playCrtCue(name: "power" | "tick" | "crash") {
   crt ??= new Howl({
     src: [crtSource ?? "/sounds/crt.wav"],
     format: ["wav"],
     volume: 0.32,
-    sprite: { power: [0, 740], tick: [800, 85] },
+    sprite: { power: [0, 740], tick: [800, 85], crash: [970, 1160] },
   });
   crt.play(name);
 }

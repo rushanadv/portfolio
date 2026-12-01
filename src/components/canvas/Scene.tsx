@@ -2,19 +2,22 @@
 
 import {
   Component,
-  Suspense,
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { Canvas } from "@react-three/fiber";
-import { AdaptiveDpr } from "@react-three/drei";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
-import { Effect } from "postprocessing";
-import { markSceneFallback } from "@/lib/bootPreload";
+import { Vector2 } from "three";
+import type { AvatarAsset } from "@/lib/avatarAssets";
+import { finishBootAsset, markSceneFallback } from "@/lib/bootPreload";
+import { createAsciiControls } from "@/lib/asciiControls";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
-import { crtFragment } from "@/shaders/crt";
+import { heroSignal } from "@/lib/heroSignal";
+import { AsciiEffect } from "./AsciiEffect";
+import { AvatarBust } from "./AvatarBust";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { SignalFallback } from "./SignalFallback";
 
@@ -36,13 +39,71 @@ class CanvasBoundary extends Component<
   }
 }
 
-function CrtEffect() {
-  const effect = useMemo(() => new Effect("SignalCRT", crtFragment), []);
-  useEffect(() => () => effect.dispose(), [effect]);
-  return <primitive object={effect} dispose={null} />;
+function PortfolioScene({
+  avatarAssets,
+  light,
+}: {
+  avatarAssets: AvatarAsset[];
+  light: boolean;
+}) {
+  const eyes = useMemo(
+    () => ({
+      left: new Vector2(-1, -1),
+      right: new Vector2(-1, -1),
+      scramble: 0,
+    }),
+    [],
+  );
+  const controls = useMemo(
+    () =>
+      createAsciiControls({
+        cellSize: 8.4,
+        lensRadius: 0,
+        bloom: 0.68,
+        curvature: 0.048,
+      }),
+    [],
+  );
+  const status = useRef({ rendered: false, loaded: false, fallback: false });
+  const ready = useCallback(() => {
+    const state = status.current;
+    if (state.rendered && state.loaded)
+      finishBootAsset("scene", state.fallback ? "fallback" : "ready");
+  }, []);
+  const onLoaded = useCallback(
+    (fallback: boolean) => {
+      status.current.loaded = true;
+      status.current.fallback = fallback;
+      ready();
+    },
+    [ready],
+  );
+  const onFirstFrame = useCallback(() => {
+    status.current.rendered = true;
+    ready();
+  }, [ready]);
+
+  return (
+    <>
+      <color attach="background" args={["#000000"]} />
+      <PortfolioGlyphField />
+      <AvatarBust assets={avatarAssets} eyes={eyes} onLoaded={onLoaded} />
+      <AsciiEffect
+        controls={controls}
+        enableBloom={!light}
+        sceneSignal={heroSignal}
+        eyes={eyes}
+        onFirstFrame={onFirstFrame}
+      />
+    </>
+  );
 }
 
-export default function Scene() {
+export default function Scene({
+  avatarAssets,
+}: {
+  avatarAssets: AvatarAsset[];
+}) {
   const [tier, setTier] = useState<GpuTier | null>(null);
   useEffect(() => {
     const media = [
@@ -64,30 +125,18 @@ export default function Scene() {
       <CanvasBoundary>
         <Canvas
           dpr={tier === "light" ? 1 : [1, 1.35]}
+          camera={{ position: [0, 0, 6.65], fov: 39 }}
           gl={{
             antialias: false,
-            alpha: true,
+            alpha: false,
             powerPreference: "high-performance",
           }}
-          performance={{ min: 0.75 }}
           fallback={<ReadyFallback />}
         >
-          <Suspense fallback={null}>
-            <PortfolioGlyphField light={tier === "light"} />
-            {tier === "full" && (
-              <>
-                <AdaptiveDpr />
-                <EffectComposer multisampling={0}>
-                  <Bloom
-                    intensity={0.24}
-                    luminanceThreshold={0.36}
-                    mipmapBlur
-                  />
-                  <CrtEffect />
-                </EffectComposer>
-              </>
-            )}
-          </Suspense>
+          <PortfolioScene
+            light={tier === "light"}
+            avatarAssets={avatarAssets}
+          />
         </Canvas>
       </CanvasBoundary>
     </div>

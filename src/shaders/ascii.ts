@@ -20,6 +20,12 @@ export const asciiEffectFragment = /* glsl */ `
   uniform float wakeStrength;
   uniform vec3 phosphor;
   uniform vec3 phosphorGlow;
+  uniform vec2 leftEye;
+  uniform vec2 rightEye;
+  uniform float eyeScramble;
+  uniform float alertAmount;
+  uniform vec3 alertTint;
+  uniform float handoffAmount;
 
   float hashCell(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -33,7 +39,7 @@ export const asciiEffectFragment = /* glsl */ `
     return texture2D(glyphAtlas, (tile + glyphUv) / atlasGrid).a;
   }
 
-  vec3 drawCell(vec2 pixel, vec2 cell, float scramble) {
+  vec3 drawCell(vec2 pixel, vec2 cell, float scramble, float alert) {
     vec2 address = floor(pixel / cell);
     vec2 center = clamp((address + 0.5) * cell / viewportSize, 0.001, 0.999);
     vec2 offset = cell * 0.21 / viewportSize;
@@ -61,6 +67,9 @@ export const asciiEffectFragment = /* glsl */ `
     float energy = (0.012 + seed * 0.01 + pow(level, 1.55) * 1.92 + scramble * 0.18) * flicker;
     vec3 tint = mix(phosphorGlow, phosphor, smoothstep(0.0, 0.76, level));
     // True scene colors preserve hue on lit glyphs while shadows retain a readable phosphor field.
+    tint = mix(tint, alertTint, alert);
+    energy += alert * (0.062 + seed * 0.10);
+    energy += handoffAmount * seed * 0.25;
     vec3 glyphColor = mix(tint * energy, max(source, vec3(0.0)) * flicker,
       sceneColorMix * smoothstep(0.03, 0.25, level));
     return vec3(0.0015, 0.0023, 0.0031) + glyphColor * ink;
@@ -92,11 +101,16 @@ export const asciiEffectFragment = /* glsl */ `
     }
 
     vec2 cell = vec2(cellHeight * 0.69, cellHeight);
-    vec3 color = drawCell(bent, cell, wake);
+    float eyeDist = min(length(pixel - leftEye * viewportSize), length(pixel - rightEye * viewportSize));
+    float blink = (1.0 - smoothstep(8.0, 25.0, eyeDist)) * eyeScramble;
+    float row = (floor((1.0 - uv.y) * viewportSize.y / cellHeight) + 0.5) * cellHeight / viewportSize.y;
+    float alert = step(row, alertAmount);
+    float scramble = max(max(wake, blink), max(alert * 0.58, handoffAmount * 0.69));
+    vec3 color = drawCell(bent, cell, scramble, alert);
     float lens = (1.0 - smoothstep(lensRadius * 0.55, lensRadius, length(pixel - cursor)))
       * mousePresence * lensStrength;
     if (lens > 0.015) {
-      vec3 detail = drawCell(bent, cell * 0.54, wake * 0.5);
+      vec3 detail = drawCell(bent, cell * 0.54, scramble * 0.5, alert);
       color = mix(color, detail * 1.46 + phosphorGlow * 0.008, lens);
     }
 

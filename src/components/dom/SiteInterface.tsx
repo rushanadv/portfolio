@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { gsap, registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { scrollSignal, startSmoothScroll } from "@/lib/lenis";
+import type { AvatarAsset } from "@/lib/avatarAssets";
 import { isTheme } from "@/lib/themes";
 import { sectionIds, useSiteStore } from "@/store/useSiteStore";
 import { Gate } from "./Gate";
@@ -16,7 +17,13 @@ const Scene = dynamic(() => import("@/components/canvas/Scene"), {
   loading: SignalFallback,
 });
 
-export function SiteInterface({ githubStatus }: { githubStatus: string }) {
+export function SiteInterface({
+  githubStatus,
+  avatarAssets,
+}: {
+  githubStatus: string;
+  avatarAssets: AvatarAsset[];
+}) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem("signal-theme");
@@ -87,7 +94,7 @@ export function SiteInterface({ githubStatus }: { githubStatus: string }) {
 
   return (
     <>
-      <Scene />
+      <Scene avatarAssets={avatarAssets} />
       <div className="crt-overlay" aria-hidden="true" />
       <Gate githubStatus={githubStatus} />
       <Hud />

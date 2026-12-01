@@ -2,17 +2,15 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { site } from "@/content/site";
 import { preloadCrtAudio } from "./audio";
 
-type BootAsset = "mono" | "display" | "audio" | "scene" | "portrait";
+type BootAsset = "mono" | "display" | "audio" | "scene";
 type AssetStatus = "ready" | "fallback";
 type AssetResults = Partial<Record<BootAsset, AssetStatus>>;
 
 const useAssetResults = create<AssetResults>(() => ({}));
 
 const bootAssets: BootAsset[] = ["mono", "display", "audio", "scene"];
-if (site.portraitImage) bootAssets.push("portrait");
 
 export function finishBootAsset(
   asset: BootAsset,
@@ -25,7 +23,6 @@ export function finishBootAsset(
 
 export function markSceneFallback() {
   finishBootAsset("scene", "fallback");
-  if (site.portraitImage) finishBootAsset("portrait", "fallback");
 }
 
 export function useBootProgress() {
