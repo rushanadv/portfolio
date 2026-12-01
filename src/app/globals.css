@@ -2458,16 +2458,16 @@ html[data-signal-god] .scene-fallback pre {
   will-change: transform;
 }
 .sticker[data-i="0"] {
-  right: 6%;
-  top: 14%;
+  left: 50%;
+  top: 16%;
 }
 .sticker[data-i="1"] {
-  right: 30%;
-  bottom: 12%;
+  left: 46%;
+  bottom: 14%;
 }
 .sticker[data-i="2"] {
-  right: 3%;
-  bottom: 24%;
+  right: 4%;
+  bottom: 5%;
 }
 @media (max-width: 800px) {
   .about-stickers {
@@ -3168,6 +3168,7 @@ html[data-signal-god] .scene-fallback pre {
   font-size: 0.78rem;
 }
 .reel-label {
+  white-space: nowrap;
   color: var(--muted);
   letter-spacing: 0.12em;
 }
@@ -3408,5 +3409,27 @@ html[data-signal-god] .scene-fallback pre {
   .boot-extras[data-ready="true"] .boot-pulse,
   .boot-extras[data-ready="true"] ~ * {
     animation: none;
+  }
+}
+
+/* Polish pass */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--phosphor) 55%, transparent) #050607;
+}
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #050607;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--phosphor) 50%, transparent);
+  border-radius: 0;
+}
+@media (max-width: 1280px) {
+  .flow-rail a[aria-current] span {
+    max-width: 0;
+    opacity: 0;
   }
 }

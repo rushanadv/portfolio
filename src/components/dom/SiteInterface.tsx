@@ -10,6 +10,7 @@ import { Gate } from "./Gate";
 import { Hud } from "./Hud";
 import { Cursor } from "./Cursor";
 import { SectionFlow } from "./SectionFlow";
+import { ConsoleSignature } from "./ConsoleSignature";
 import { TerminalShortcuts } from "./TerminalShortcuts";
 import { SceneMount } from "@/components/canvas/SceneMount";
 
@@ -42,6 +43,7 @@ export function SiteInterface({
       <Hud />
       <Cursor />
       <SectionFlow />
+      <ConsoleSignature />
       <TerminalShortcuts />
     </>
   );
