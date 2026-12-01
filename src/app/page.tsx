@@ -11,6 +11,8 @@ import { Hero } from "@/components/dom/Hero";
 import { SiteInterface } from "@/components/dom/SiteInterface";
 import { Stack } from "@/components/dom/Stack";
 import { Terminal } from "@/components/dom/Terminal";
+import { features } from "@/lib/features";
+import { WorkDeck } from "@/components/dom/WorkDeck";
 import { Work } from "@/components/dom/Work";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -54,7 +56,7 @@ export default async function Home() {
         <div className="scroll-tunnel" aria-hidden="true" />
         <About />
         <MotionMarquee />
-        <Work />
+        {features.workDeck ? <WorkDeck /> : <Work />}
         <Stack />
         <Experience />
         <Terminal />
