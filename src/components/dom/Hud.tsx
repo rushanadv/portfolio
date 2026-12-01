@@ -5,7 +5,6 @@ import { site } from "@/content/site";
 import { useSiteStore } from "@/store/useSiteStore";
 import { scrollSignal } from "@/lib/lenis";
 import { gsap } from "@/lib/gsap";
-import { playCue } from "@/lib/audio";
 import { SectionLink } from "./SectionLink";
 import { ClockTime } from "./ClockTime";
 import { SignalControls } from "./SignalControls";
@@ -53,10 +52,7 @@ function ScrollMeter() {
 }
 
 export function Hud() {
-  const sound = useSiteStore((state) => state.soundOn);
   const active = useSiteStore((state) => state.activeSection);
-
-  const cue = sound ? playCue : undefined;
 
   return (
     <>
@@ -64,7 +60,6 @@ export function Hud() {
         <SectionLink
           className="hud-logo"
           section="hero"
-          onFollow={cue}
           aria-label={`${site.initials}, home`}
         >
           <span>{site.initials}</span>
@@ -77,7 +72,6 @@ export function Hud() {
                 key={id}
                 section={id}
                 aria-current={active === id ? "location" : undefined}
-                onFollow={cue}
               >
                 {label}
               </SectionLink>

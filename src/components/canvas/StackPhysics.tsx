@@ -1,5 +1,7 @@
 "use client";
 
+import { playSound } from "@/lib/audio";
+
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -331,6 +333,10 @@ function Playground({
         args={[WIDTH / 2, 0.18, 2]}
         position={[0, FLOOR - 0.18, 0]}
         friction={0.92}
+        onCollisionEnter={({ other }) => {
+          const speed = other.rigidBody?.linvel().y ?? 0;
+          if (active && Math.abs(speed) >= 1.3) playSound("stack-thud");
+        }}
       />
       <CuboidCollider
         args={[0.18, 4, 2]}

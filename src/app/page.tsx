@@ -1,20 +1,46 @@
+import type { Metadata } from "next";
+import { site, socialLinks } from "@/content/site";
+import { siteOrigin } from "@/lib/siteUrl";
 import { getGithubStats } from "@/lib/githubStats";
 import { findAvatarAssets } from "@/lib/findAvatarAssets";
 import { About } from "@/components/dom/About";
 import { Experience } from "@/components/dom/Experience";
+import { Footer } from "@/components/dom/Footer";
 import { Hero } from "@/components/dom/Hero";
 import { SiteInterface } from "@/components/dom/SiteInterface";
 import { Stack } from "@/components/dom/Stack";
 import { Terminal } from "@/components/dom/Terminal";
 import { Work } from "@/components/dom/Work";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export const revalidate = 86400;
 
 export default async function Home() {
   const github = await getGithubStats();
   const avatarAssets = findAvatarAssets();
+  const person = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: site.name,
+    jobTitle: site.role,
+    description: site.bio,
+    url: siteOrigin.href,
+    ...(avatarAssets.some(({ kind }) => kind === "portrait")
+      ? { image: new URL(site.avatar.image, siteOrigin).href }
+      : {}),
+    sameAs: socialLinks
+      .map(({ href }) => href)
+      .filter((href) => /^https?:\/\//.test(href)),
+  };
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(person).replace(/</g, "\u003c"),
+        }}
+      />
       <noscript>
         <style>{".boot { display: none }"}</style>
       </noscript>
@@ -31,6 +57,7 @@ export default async function Home() {
         <Experience />
         <Terminal />
       </main>
+      <Footer />
     </>
   );
 }

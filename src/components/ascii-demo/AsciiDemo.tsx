@@ -50,15 +50,22 @@ export function AsciiDemo() {
       matchMedia("(prefers-reduced-motion: reduce)"),
       matchMedia("(max-width: 760px), (pointer: coarse)"),
     ];
-    const update = () => setTier(getGpuTier());
+    let revision = 0;
+    const update = () => {
+      const current = ++revision;
+      void getGpuTier().then((tier) => {
+        if (revision === current) setTier(tier);
+      });
+    };
     update();
     for (const query of media) query.addEventListener("change", update);
     return () => {
+      revision++;
       for (const query of media) query.removeEventListener("change", update);
     };
   }, [setTheme]);
 
-  const interactive = tier === "full" || tier === "light";
+  const interactive = tier === "high" || tier === "mid";
 
   return (
     <main className={styles.page}>
@@ -67,7 +74,7 @@ export function AsciiDemo() {
           <DemoCanvas
             controls={controls}
             charset={charset}
-            light={tier === "light"}
+            light={tier === "mid"}
             onQualityChange={setQuality}
           />
         ) : (
@@ -148,13 +155,13 @@ export function AsciiDemo() {
         <span>Torus knot / ASCII</span>
         <span role="status">
           <i aria-hidden="true" />
-          {tier === "fallback"
+          {tier === "static" || tier === "2d"
             ? "Static preview"
             : tier === null
               ? "Loading"
               : quality === "reduced"
                 ? "Reduced quality"
-                : tier === "light"
+                : tier === "mid"
                   ? "Lightweight rendering"
                   : "Live rendering"}
         </span>

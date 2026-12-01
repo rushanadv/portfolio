@@ -1,3 +1,4 @@
+import { RevealTitle } from "./RevealTitle";
 import { site } from "@/content/site";
 import { ExperienceMotion } from "./ExperienceMotion";
 
@@ -28,7 +29,7 @@ export function Experience() {
       aria-labelledby="experience-title"
     >
       <div className="section-copy experience-heading">
-        <h2 id="experience-title">Experience</h2>
+        <RevealTitle id="experience-title">Experience</RevealTitle>
         <p className="git-command">
           <span aria-hidden="true">$ </span>git log --graph
         </p>

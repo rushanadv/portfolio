@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    @keyframes pulse { 50% { opacity: .43 } }
+    @media (prefers-reduced-motion: no-preference) {
+      .block { animation: pulse 2.4s steps(1, end) infinite }
+    }
+  </style>
+  <rect width="64" height="64" rx="12" fill="#050607"/>
+  <rect class="block" x="20" y="12" width="24" height="40" rx="2" fill="#6cf6ff"/>
+</svg>

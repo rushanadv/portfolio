@@ -16,6 +16,8 @@ export type Section = (typeof sectionIds)[number];
 interface SiteState {
   theme: Theme;
   soundOn: boolean;
+  noFlash: boolean;
+  setNoFlash: (enabled: boolean) => void;
   introState: "boot" | "gate" | "live";
   activeSection: Section;
   setTheme: (theme: Theme) => void;
@@ -27,6 +29,14 @@ interface SiteState {
 export const useSiteStore = create<SiteState>((set) => ({
   theme: "ice",
   soundOn: false,
+  noFlash: false,
+  setNoFlash: (enabled) => {
+    document.documentElement.toggleAttribute("data-no-flash", enabled);
+    try {
+      localStorage.setItem("signal-no-flash", enabled ? "1" : "0");
+    } catch {}
+    set({ noFlash: enabled });
+  },
   introState: "boot",
   activeSection: "hero",
   setTheme: (theme) => {

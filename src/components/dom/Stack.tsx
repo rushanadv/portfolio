@@ -1,5 +1,6 @@
 "use client";
 
+import { RevealTitle } from "./RevealTitle";
 import { useEffect, useState } from "react";
 import { site, type StackCategory } from "@/content/site";
 import { selectStackGroup, stackGroups, stackSignal } from "@/lib/stackSignal";
@@ -101,7 +102,7 @@ export function Stack() {
       aria-labelledby="stack-title"
     >
       <div className="stack-copy section-copy">
-        <h2 id="stack-title">Stack</h2>
+        <RevealTitle id="stack-title">Stack</RevealTitle>
         <ul className="stack-legend" aria-label="Technology groups">
           {stackGroups.map(({ id, label }) => (
             <li key={id}>

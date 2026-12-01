@@ -11,6 +11,7 @@ import {
 import { site } from "@/content/site";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import { heroSignal } from "@/lib/heroSignal";
+import { terminalSignal } from "@/lib/terminalSignal";
 import { workSignal } from "@/lib/workSignal";
 import { scrollSignal } from "@/lib/lenis";
 import { themes } from "@/lib/themes";
@@ -23,6 +24,7 @@ export interface AvatarEyes {
   left: Vector2;
   right: Vector2;
   scramble: number;
+  wink: number;
 }
 
 const defaultEyes: [number, number, number][] = [
@@ -199,6 +201,8 @@ export function AvatarBust({
     const sectionFade =
       (1 - MathUtils.smoothstep(scrollSignal.section, 0.6, 1.04)) *
       (1 - MathUtils.smoothstep(workSignal.tunnel, 0.05, 0.36));
+    const now = performance.now() / 1000;
+    const winkAge = now - terminalSignal.winkAt;
     const sizeFactor = Math.min(1.1, width * (mobile ? 0.43 : 0.24));
     // A photo portrait needs more glyphs across the face to stay recognisable.
     const portraitBoost = isPortrait ? (gate ? 1.2 : 1.08) : 1;
@@ -228,7 +232,6 @@ export function AvatarBust({
     );
     root.current.scale.setScalar(scale);
     // When the cursor rests, drift into a slow idle glance so the head never freezes.
-    const now = performance.now() / 1000;
     const time = clock.elapsedTime;
     motion.idle = MathUtils.damp(
       motion.idle,
@@ -272,7 +275,12 @@ export function AvatarBust({
     );
 
     const t = (clock.elapsedTime + 2.5) % 4.35;
-    const blink = 1 - MathUtils.smoothstep(Math.abs(t - 4), 0.024, 0.142);
+    const wink = 1 - MathUtils.smoothstep(Math.abs(winkAge - 0.37), 0.07, 0.24);
+    const blink =
+      winkAge < 0.85
+        ? 0
+        : 1 - MathUtils.smoothstep(Math.abs(t - 4), 0.024, 0.142);
+    eyes.wink = root.current.visible && anchors.length ? wink : 0;
     const flare = heroSignal.hover * (gate ? 1 : 0);
     eyes.scramble =
       root.current.visible && anchors.length ? Math.max(blink, flare * 0.3) : 0;
@@ -287,9 +295,10 @@ export function AvatarBust({
           anchor[2],
         );
       }
-      lens.scale.y = (1 - blink * 0.87) * (1 + flare * 0.22);
+      const closed = index === 0 ? Math.max(blink, wink) : blink;
+      lens.scale.y = (1 - closed * 0.87) * (1 + flare * 0.22);
       (lens.material as MeshStandardMaterial).emissiveIntensity =
-        (gate ? (isPortrait ? 1.5 : 2.35) : 0.92) * (1 - blink * 0.46) +
+        (gate ? (isPortrait ? 1.5 : 2.35) : 0.92) * (1 - closed * 0.46) +
         flare * 3.2;
       lens.getWorldPosition(projected).project(camera);
       (index === 0 ? eyes.left : eyes.right).set(

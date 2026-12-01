@@ -1,7 +1,7 @@
 const gaussian = (value: number, center: number, width: number) =>
   Math.exp(-Math.pow((value - center) / width, 2));
 
-export function avatarLuminance(x: number, y: number) {
+export function avatarLuminance(x: number, y: number, wink = false) {
   const shiftedX = x + 0.09;
   const jaw = 1 - Math.max(0, y - 0.14) * 0.5;
   const z = 1 - (shiftedX / (0.52 * jaw)) ** 2 - ((y + 0.15) / 0.74) ** 2;
@@ -13,7 +13,8 @@ export function avatarLuminance(x: number, y: number) {
 
   const depth = Math.sqrt(z);
   const eyeX = Math.abs(shiftedX - 0.045);
-  const eyes = gaussian(y, -0.13, 0.068) * gaussian(eyeX, 0.2, 0.109);
+  const eyeHeight = wink && shiftedX < 0.045 ? 0.022 : 0.068;
+  const eyes = gaussian(y, -0.13, eyeHeight) * gaussian(eyeX, 0.2, 0.109);
   const brow = gaussian(y, -0.23, 0.048) * gaussian(eyeX, 0.21, 0.16);
   const nose = gaussian(shiftedX, 0.087, 0.076) * gaussian(y, 0.025, 0.19);
   const nostrils = gaussian(y, 0.157, 0.025) * gaussian(shiftedX, 0.07, 0.12);
@@ -38,9 +39,16 @@ export function avatarLuminance(x: number, y: number) {
 }
 
 const glyphs = " .:;+=xX#@";
-export const avatarText = Array.from({ length: 38 }, (_, row) =>
-  Array.from({ length: 65 }, (_, column) => {
-    const light = avatarLuminance((column / 64) * 2 - 1, (row / 37) * 2 - 1);
-    return glyphs[Math.round(light * (glyphs.length - 1))];
-  }).join(""),
-).join("\n");
+export const asciiAvatar = (wink = false) =>
+  Array.from({ length: 38 }, (_, row) =>
+    Array.from({ length: 65 }, (_, column) => {
+      const light = avatarLuminance(
+        (column / 64) * 2 - 1,
+        (row / 37) * 2 - 1,
+        wink,
+      );
+      return glyphs[Math.round(light * (glyphs.length - 1))];
+    }).join(""),
+  ).join("\n");
+
+export const avatarText = asciiAvatar();

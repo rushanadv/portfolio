@@ -23,6 +23,9 @@ export const asciiEffectFragment = /* glsl */ `
   uniform vec2 leftEye;
   uniform vec2 rightEye;
   uniform float eyeScramble;
+  uniform float eyeWink;
+  uniform float godMode;
+  uniform float fireworksAge;
   uniform float sceneReveal;
   uniform vec4 projectFrame;
   uniform float scrollScramble;
@@ -70,6 +73,11 @@ export const asciiEffectFragment = /* glsl */ `
     float energy = (0.012 + seed * 0.01 + pow(level, 1.55) * 1.92 + scramble * 0.18) * flicker;
     vec3 tint = mix(phosphorGlow, phosphor, smoothstep(0.0, 0.76, level));
     // True scene colors preserve hue on lit glyphs while shadows retain a readable phosphor field.
+    if (godMode > 0.5) {
+      float hue = elapsed * 1.4 + center.x * 7.0 + center.y * 4.5;
+      tint = 0.57 + 0.43 * cos(hue + vec3(0.0, 2.0944, 4.1888));
+      energy += 0.11;
+    }
     tint = mix(tint, alertTint, alert);
     energy += alert * (0.062 + seed * 0.10);
     energy += handoffAmount * seed * 0.25;
@@ -104,8 +112,12 @@ export const asciiEffectFragment = /* glsl */ `
     }
 
     vec2 cell = vec2(cellHeight * 0.69, cellHeight);
-    float eyeDist = min(length(pixel - leftEye * viewportSize), length(pixel - rightEye * viewportSize));
-    float blink = (1.0 - smoothstep(8.0, 25.0, eyeDist)) * eyeScramble;
+    float leftDist = length(pixel - leftEye * viewportSize);
+    float rightDist = length(pixel - rightEye * viewportSize);
+    float blink = max(
+      (1.0 - smoothstep(8.0, 25.0, leftDist)) * max(eyeScramble, eyeWink),
+      (1.0 - smoothstep(8.0, 25.0, rightDist)) * eyeScramble
+    );
     float row = (floor((1.0 - uv.y) * viewportSize.y / cellHeight) + 0.5) * cellHeight / viewportSize.y;
     float alert = step(row, alertAmount);
     float scatter = scrollScramble * smoothstep(0.33, 0.82,
@@ -124,6 +136,29 @@ export const asciiEffectFragment = /* glsl */ `
     if (sceneReveal > 0.001 && all(greaterThanEqual(media, vec2(0.0))) &&
         all(lessThanEqual(media, projectFrame.zw))) {
       color = mix(color, texture2D(inputBuffer, uv).rgb, sceneReveal);
+    }
+    if (fireworksAge < 1.4) {
+      vec2 unit = vec2(1.0, viewportSize.y / viewportSize.x);
+      for (int burst = 0; burst < 3; burst++) {
+        float n = float(burst);
+        float age = fireworksAge - n * 0.11;
+        if (age > 0.0) {
+          vec2 address = floor(pixel / cell);
+          vec2 center = (address + 0.5) * cell / viewportSize;
+          vec2 origin = vec2(0.34 + n * 0.16, 0.48 + sin(n * 2.5) * 0.16);
+          vec2 delta = (center - origin) * unit;
+          float angle = atan(delta.y, delta.x);
+          float spoke = floor(angle * (4.5 + n));
+          float seed = hashCell(vec2(spoke, n + 4.0));
+          float radius = sqrt(age) * mix(0.08, 0.23, seed);
+          float flare = (1.0 - smoothstep(0.003, 0.025, abs(length(delta) - radius)))
+            * smoothstep(0.45, 0.81, hashCell(address + seed))
+            * (1.0 - smoothstep(0.42, 1.3, age));
+          float index = rampLength + floor(hashCell(address) * codeLength);
+          color += mix(phosphor, vec3(1.0, 0.34, 0.67), n * 0.45)
+            * flare * glyphInk(index, fract(pixel / cell)) * 2.4;
+        }
+      }
     }
     outputColor = vec4(color, 1.0);
   }

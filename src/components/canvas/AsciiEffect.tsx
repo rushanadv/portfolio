@@ -30,6 +30,7 @@ import { createGlyphAtlas } from "@/lib/glyphAtlas";
 import { themes, type Theme } from "@/lib/themes";
 import { asciiEffectFragment } from "@/shaders/ascii";
 import { asciiCrtFragment } from "@/shaders/asciiCrt";
+import { terminalSignal } from "@/lib/terminalSignal";
 import { useSiteStore } from "@/store/useSiteStore";
 
 export { createAsciiControls, type AsciiControls } from "@/lib/asciiControls";
@@ -52,6 +53,7 @@ interface AsciiEyes {
   left: Vector2;
   right: Vector2;
   scramble: number;
+  wink: number;
 }
 
 export interface AsciiProjectSignal {
@@ -113,6 +115,9 @@ function createUniforms() {
       leftEye: new Uniform(new Vector2(-1, -1)),
       rightEye: new Uniform(new Vector2(-1, -1)),
       eyeScramble: new Uniform(0),
+      eyeWink: new Uniform(0),
+      godMode: new Uniform(0),
+      fireworksAge: new Uniform(2),
       sceneReveal: new Uniform(0),
       projectFrame: new Uniform(new Vector4()),
       scrollScramble: new Uniform(0),
@@ -129,6 +134,7 @@ function createUniforms() {
       scanlines: new Uniform(0.12),
       rgbSplit: new Uniform(1),
       tearAmount: new Uniform(0),
+      rewindAmount: new Uniform(0),
       screenScale: new Uniform(new Vector2(1, 1)),
       blackLevel: new Uniform(0),
     },
@@ -344,38 +350,52 @@ export function AsciiEffect({
     const reduced = quality.current === "reduced";
     const step = Math.min(dt, 0.1);
 
+    const safe = Boolean(sceneSignal && useSiteStore.getState().noFlash);
     ascii.elapsed.value +=
-      step *
+      (safe ? 0 : step) *
       (1 + (sceneSignal?.hover ?? 0) * 3.9 + (sceneSignal?.alert ?? 0) * 1.3);
-    ascii.alertAmount.value = sceneSignal?.alert ?? 0;
+    ascii.alertAmount.value = safe ? 0 : (sceneSignal?.alert ?? 0);
     ascii.handoffAmount.value = sceneSignal?.handoff ?? 0;
     if (eyes) {
       ascii.leftEye.value.copy(eyes.left);
       ascii.rightEye.value.copy(eyes.right);
-      ascii.eyeScramble.value = eyes.scramble;
+      ascii.eyeScramble.value = safe ? 0 : eyes.scramble;
+      ascii.eyeWink.value = eyes.wink;
     }
     const capture = frameCapture?.request;
+    const god = Boolean(
+      sceneSignal && !safe && terminalSignal.godMode && !capture,
+    );
+    ascii.godMode.value = Number(god);
+    ascii.fireworksAge.value =
+      sceneSignal && !safe && !capture
+        ? Math.min(2, performance.now() / 1000 - terminalSignal.fireworksAt)
+        : 2;
     ascii.cellHeight.value =
-      MathUtils.clamp(project?.cellSize ?? settings.cellSize, 4, 64) *
-      (reduced ? 1.45 : 1);
+      MathUtils.clamp(
+        god ? 4 : (project?.cellSize ?? settings.cellSize),
+        4,
+        64,
+      ) * (reduced ? 1.45 : 1);
     if (project) {
       ascii.projectFrame.value.copy(project.frame);
-      ascii.sceneReveal.value = capture ? 0 : clamp01(project.reveal);
-      ascii.scrollScramble.value = project.scramble;
+      ascii.sceneReveal.value = capture || god ? 0 : clamp01(project.reveal);
+      ascii.scrollScramble.value = safe ? 0 : project.scramble;
       const [phosphor, glow] = palette[project.theme ?? theme];
       const blend = 1 - Math.exp(-6 * step);
       ascii.phosphor.value.lerp(phosphor, blend);
       ascii.phosphorGlow.value.lerp(glow, blend);
     }
     ascii.supersample.value = reduced || !enableBloom ? 0 : 1;
-    ascii.sceneColorMix.value = capture
-      ? 0
-      : clamp01(
-          Math.max(
-            settings.colorMix,
-            project?.cellSize ? 1 : (project?.reveal ?? 0),
-          ),
-        );
+    ascii.sceneColorMix.value =
+      capture || god
+        ? 0
+        : clamp01(
+            Math.max(
+              settings.colorMix,
+              project?.cellSize ? 1 : (project?.reveal ?? 0),
+            ),
+          );
     ascii.lensRadius.value = Math.max(1, settings.lensRadius);
     ascii.lensStrength.value =
       settings.lensRadius <= 0 ? 0 : clamp01(settings.lensStrength);
@@ -413,12 +433,12 @@ export function AsciiEffect({
       reduced || !enableBloom ? 0 : clamp01(settings.bloom);
     crt.curvature.value = MathUtils.clamp(settings.curvature, 0, 0.2);
     crt.scanlines.value = MathUtils.clamp(settings.scanlines, 0, 0.45);
-    crt.rgbSplit.value = MathUtils.clamp(settings.rgbSplit, 0, 1.5);
+    crt.rgbSplit.value = safe ? 0 : MathUtils.clamp(settings.rgbSplit, 0, 1.5);
 
-    crt.tearAmount.value = Math.max(
-      sceneSignal?.tear ?? 0,
-      (project?.wipe ?? 0) * 0.62,
-    );
+    crt.rewindAmount.value = sceneSignal && !safe ? terminalSignal.rewind : 0;
+    crt.tearAmount.value = safe
+      ? 0
+      : Math.max(sceneSignal?.tear ?? 0, (project?.wipe ?? 0) * 0.62);
     crt.screenScale.value.set(
       sceneSignal?.screenX ?? 1,
       sceneSignal?.screenY ?? 1,

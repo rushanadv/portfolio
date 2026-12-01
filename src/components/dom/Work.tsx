@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { RevealTitle } from "./RevealTitle";
+import { switchChannel } from "./InterfacePolish";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { site, type Project } from "@/content/site";
 import { projectCover } from "@/lib/projectMedia";
 import { startProjectTransfer } from "@/lib/projectTransfer";
@@ -18,9 +20,16 @@ function ProjectChannel({
 }) {
   const cover = useRef<HTMLImageElement>(null);
   const router = useRouter();
+  const [preview, setPreview] = useState(false);
   const hold = (active: boolean) => {
-    if (active) workSignal.held = index;
-    else if (workSignal.held === index) workSignal.held = -1;
+    if (active) {
+      workSignal.held = index;
+      if (!document.documentElement.hasAttribute("data-work-webgl"))
+        setPreview(true);
+    } else {
+      if (workSignal.held === index) workSignal.held = -1;
+      setPreview(false);
+    }
   };
 
   return (
@@ -51,11 +60,22 @@ function ProjectChannel({
           <img
             ref={cover}
             src={projectCover(project, index)}
-            alt=""
+            alt={project.coverAlt || ""}
             width={1000}
             height={680}
             loading="lazy"
           />
+          {preview && project.previewVideo && (
+            <video
+              className="work-fallback-preview"
+              src={project.previewVideo}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+            />
+          )}
           {project.previewVideo && (
             <button
               type="button"
@@ -95,7 +115,9 @@ function ProjectChannel({
             {String(index + 1).padStart(2, "0")}
             <small>/{String(site.projects.length).padStart(2, "0")}</small>
           </span>
-          <h3 id={`channel-${project.slug}`}>{project.title}</h3>
+          <RevealTitle as="h3" id={`channel-${project.slug}`}>
+            {project.title}
+          </RevealTitle>
           <p>
             {project.year} / {project.role}
           </p>
@@ -110,6 +132,7 @@ function ProjectChannel({
             aria-label={`View case for ${project.title}`}
             scroll={false}
             onNavigate={(event) => {
+              switchChannel();
               if (
                 !cover.current ||
                 matchMedia("(prefers-reduced-motion: reduce)").matches

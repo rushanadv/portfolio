@@ -1,3 +1,4 @@
+import { RevealTitle } from "./RevealTitle";
 import { site } from "@/content/site";
 import { ClockTime } from "./ClockTime";
 import { DecryptText } from "./DecryptText";
@@ -12,7 +13,7 @@ export function About() {
     >
       <div data-scroll-pin className="panel section-panel about-panel">
         <div className="section-copy">
-          <h2 id="about-title">About</h2>
+          <RevealTitle id="about-title">About</RevealTitle>
           <DecryptText text={site.bio} phrases={site.bioHighlights} />
         </div>
         <aside className="about-system" aria-label="System info">

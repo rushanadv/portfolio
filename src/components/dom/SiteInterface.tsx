@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { registerScrollTrigger } from "@/lib/gsap";
 import { startChoreography } from "@/lib/scrollChoreography";
@@ -10,12 +9,8 @@ import { useSiteStore } from "@/store/useSiteStore";
 import { Gate } from "./Gate";
 import { Hud } from "./Hud";
 import { Cursor } from "./Cursor";
-import { SignalFallback } from "@/components/canvas/SignalFallback";
-
-const Scene = dynamic(() => import("@/components/canvas/Scene"), {
-  ssr: false,
-  loading: SignalFallback,
-});
+import { TerminalShortcuts } from "./TerminalShortcuts";
+import { SceneMount } from "@/components/canvas/SceneMount";
 
 export function SiteInterface({
   githubStatus,
@@ -27,6 +22,9 @@ export function SiteInterface({
   useEffect(() => {
     try {
       const stored = localStorage.getItem("signal-theme");
+      useSiteStore
+        .getState()
+        .setNoFlash(localStorage.getItem("signal-no-flash") === "1");
       if (isTheme(stored)) useSiteStore.getState().setTheme(stored);
     } catch {
       // The default theme remains available.
@@ -37,11 +35,12 @@ export function SiteInterface({
 
   return (
     <>
-      <Scene avatarAssets={avatarAssets} />
+      <SceneMount avatarAssets={avatarAssets} />
       <div className="crt-overlay" aria-hidden="true" />
       <Gate githubStatus={githubStatus} />
       <Hud />
       <Cursor />
+      <TerminalShortcuts />
     </>
   );
 }

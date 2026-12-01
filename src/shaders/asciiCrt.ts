@@ -7,6 +7,7 @@ export const asciiCrtFragment = /* glsl */ `
   uniform float scanlines;
   uniform float rgbSplit;
   uniform float tearAmount;
+  uniform float rewindAmount;
   uniform vec2 screenScale;
   uniform float blackLevel;
 
@@ -15,6 +16,7 @@ export const asciiCrtFragment = /* glsl */ `
     float band = floor(uv.y * 33.0);
     float noise = fract(sin(band * 17.4 + floor(elapsed * 29.0) * 31.9) * 43758.54);
     float tear = (noise - 0.5) * step(0.20, noise) * tearAmount * 0.35;
+    tear += sin(uv.y * 140.0 + elapsed * 90.0) * rewindAmount * 0.008;
     uv = (centered + vec2(tear, 0.0)) / max(screenScale, vec2(0.002)) + 0.5;
     uv += centered * dot(centered, centered) * curvature;
   }
@@ -22,7 +24,7 @@ export const asciiCrtFragment = /* glsl */ `
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
     vec2 px = 1.0 / viewportSize;
     float fringe = rgbSplit * (0.44 + 3.8 * clamp(abs(scrollSpeed) / 1900.0, 0.0, 1.0));
-    fringe += tearAmount * 5.0;
+    fringe += tearAmount * 5.0 + rewindAmount * 12.0;
     vec3 color = inputColor.rgb;
     if (fringe > 0.01) {
       float red = texture2D(inputBuffer, uv + vec2(px.x * fringe, 0.0)).r;
@@ -47,6 +49,8 @@ export const asciiCrtFragment = /* glsl */ `
     float vignette = 1.0 - smoothstep(0.38, 1.47, length(edge)) * 0.55;
     float bezel = 1.0 - smoothstep(0.984, 1.006, max(edge.x, edge.y));
     float beam = (1.0 - smoothstep(0.007, 0.07, screenScale.y)) * step(0.0021, screenScale.y);
+    float streak = smoothstep(0.93, 1.0, cos(uv.y * 86.0 + elapsed * 70.0));
+    color += vec3(0.42, 0.64, 0.93) * streak * rewindAmount * 0.19;
     color += vec3(0.78, 0.42, 0.62) * beam * 0.64;
     outputColor = vec4(color * (1.0 - scanlines * line) * roll * vignette * bezel * (1.0 - blackLevel), 1.0);
   }

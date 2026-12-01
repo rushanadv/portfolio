@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import localFont from "next/font/local";
+import { AudioExperience } from "@/components/dom/AudioExperience";
+import { InterfacePolish } from "@/components/dom/InterfacePolish";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -17,8 +21,17 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: siteOrigin,
   title: { default: `SIGNAL — ${site.name}`, template: "%s | SIGNAL" },
   description: site.tagline,
+  robots: { index: isIndexable, follow: isIndexable },
+  openGraph: {
+    type: "profile",
+    siteName: "SIGNAL",
+    title: `SIGNAL — ${site.name}`,
+    description: site.tagline,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
@@ -26,7 +39,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${display.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AudioExperience />
+        <InterfacePolish />
+        {process.env.VERCEL === "1" && <Analytics />}
+      </body>
     </html>
   );
 }

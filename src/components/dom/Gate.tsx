@@ -7,7 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { unlockCrtAudio } from "@/lib/audio";
+import {
+  activateLiveAudio,
+  enableBootSound,
+  prepareCrashAudio,
+} from "@/lib/audio";
 import { useBootPreload, useBootProgress } from "@/lib/bootPreload";
 import { gsap } from "@/lib/gsap";
 import { heroSignal, resetHeroSignal } from "@/lib/heroSignal";
@@ -19,6 +23,7 @@ import { CrashSequence } from "./CrashSequence";
 const visitKey = "signal-visited";
 
 export function Gate({ githubStatus }: { githubStatus: string }) {
+  const noFlash = useSiteStore((state) => state.noFlash);
   const phase = useSiteStore((state) => state.introState);
   const progress = useBootProgress();
   const [mode, setMode] = useState<"full" | "condensed" | null>(null);
@@ -35,6 +40,7 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
     gsap.killTweensOf(heroSignal);
     resetHeroSignal();
     useSiteStore.getState().setIntro("live");
+    activateLiveAudio();
     try {
       localStorage.setItem(visitKey, "1");
     } catch {
@@ -50,8 +56,7 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
   const enter = useCallback(() => {
     const state = useSiteStore.getState();
     if (state.introState !== "boot" || queued) return;
-    state.setSound(true);
-    unlockCrtAudio();
+    enableBootSound();
     setQueued(true);
     if (ready) state.setIntro("gate");
   }, [queued, ready]);
@@ -59,6 +64,7 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
   const revealGate = useCallback(() => {
     overlay.current?.focus({ preventScroll: true });
     setGateReady(true);
+    prepareCrashAudio();
   }, []);
 
   const setFlare = useCallback((active: boolean) => {
@@ -72,20 +78,25 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
   const startCrash = useCallback(() => {
     if (!gateReady || crashing || useSiteStore.getState().introState !== "gate")
       return;
+    if (useSiteStore.getState().noFlash) {
+      finish();
+      return;
+    }
     overlay.current?.focus({ preventScroll: true });
     gsap.killTweensOf(heroSignal);
     heroSignal.hover = 0;
     setCrashing(true);
-  }, [crashing, gateReady]);
+  }, [crashing, finish, gateReady]);
 
   useLayoutEffect(() => {
     if (useSiteStore.getState().introState === "live") return;
-    if (location.hash) {
+    if (location.hash || noFlash) {
       finish();
       return;
     }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       useSiteStore.getState().setIntro("live");
+      activateLiveAudio();
       return;
     }
 
@@ -99,7 +110,7 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
     if (document.activeElement === document.body) {
       overlay.current?.focus({ preventScroll: true });
     }
-  }, [finish]);
+  }, [finish, noFlash]);
 
   useEffect(() => {
     if (!queued || !ready || phase !== "boot") return;

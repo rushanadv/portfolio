@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import { ChannelBackLink } from "@/components/dom/ChannelBackLink";
+import { RevealTitle } from "@/components/dom/RevealTitle";
 import { notFound } from "next/navigation";
 import { CaseChoreography } from "@/components/dom/CaseChoreography";
 import { DecryptText } from "@/components/dom/DecryptText";
@@ -17,7 +18,26 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const project = site.projects.find((entry) => entry.slug === slug);
-  return project ? { title: project.title, description: project.summary } : {};
+  if (!project) return {};
+  const url = `/work/${project.slug}`;
+  return {
+    title: project.title,
+    description: project.summary,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      siteName: "SIGNAL",
+      url,
+      title: project.title,
+      description: project.summary,
+      images: [
+        {
+          url: projectCover(project, site.projects.indexOf(project)),
+          alt: project.coverAlt || project.title,
+        },
+      ],
+    },
+  };
 }
 
 export default async function ProjectPage({ params }: Props) {
@@ -57,14 +77,12 @@ export default async function ProjectPage({ params }: Props) {
           <img
             className="case-cover-image"
             src={projectCover(project, index)}
-            alt=""
+            alt={project.coverAlt || ""}
             width={1000}
             height={680}
             fetchPriority="high"
           />
-          <Link className="read-link case-back" href="/#work">
-            <span aria-hidden="true">↖</span> All work
-          </Link>
+          <ChannelBackLink />
           <div className="case-identity">
             <p className="identity">
               {project.year} / {project.role}
@@ -80,7 +98,7 @@ export default async function ProjectPage({ params }: Props) {
         <div className="case-body">
           {sections.map(([title, text]) => (
             <section key={title} className="case-section" aria-label={title}>
-              <h2>{title}</h2>
+              <RevealTitle>{title}</RevealTitle>
               <DecryptText text={text} />
             </section>
           ))}
@@ -90,6 +108,8 @@ export default async function ProjectPage({ params }: Props) {
               key={src}
               src={src}
               alt={alt}
+              sizes="(max-width: 768px) 100vw, 1050px"
+              loading="lazy"
               width={1200}
               height={800}
             />

@@ -16,7 +16,7 @@ import { Vector2, Vector4 } from "three";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import { finishBootAsset, markSceneFallback } from "@/lib/bootPreload";
 import { createAsciiControls } from "@/lib/asciiControls";
-import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
+import { observeRenderVisibility } from "@/lib/renderVisibility";
 import { projectFrameCapture } from "@/lib/projectTransfer";
 import { heroSignal } from "@/lib/heroSignal";
 import { AsciiEffect, type AsciiProjectSignal } from "./AsciiEffect";
@@ -74,18 +74,19 @@ function PortfolioScene({
       left: new Vector2(-1, -1),
       right: new Vector2(-1, -1),
       scramble: 0,
+      wink: 0,
     }),
     [],
   );
   const controls = useMemo(
     () =>
       createAsciiControls({
-        cellSize: 8.4,
+        cellSize: light ? 13.5 : 8.4,
         lensRadius: 0,
         bloom: 0.68,
         curvature: 0.048,
       }),
-    [],
+    [light],
   );
   const project = useMemo<AsciiProjectSignal>(
     () => ({
@@ -138,30 +139,28 @@ function PortfolioScene({
 
 export default function Scene({
   avatarAssets,
+  light,
 }: {
   avatarAssets: AvatarAsset[];
+  light: boolean;
 }) {
-  const [tier, setTier] = useState<GpuTier | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const [running, setRunning] = useState(true);
   useEffect(() => {
-    const media = [
-      matchMedia("(prefers-reduced-motion: reduce)"),
-      matchMedia("(max-width: 760px), (pointer: coarse)"),
-    ];
-    const update = () => setTier(getGpuTier());
-    update();
-    for (const query of media) query.addEventListener("change", update);
-    return () => {
-      for (const query of media) query.removeEventListener("change", update);
-    };
+    if (surface.current)
+      return observeRenderVisibility(surface.current, setRunning);
   }, []);
-
-  if (tier === null) return <SignalFallback />;
-  if (tier === "fallback") return <ReadyFallback />;
   return (
-    <div className="scene" aria-hidden="true">
+    <div
+      className="scene"
+      ref={surface}
+      aria-hidden="true"
+      data-gpu-tier={light ? "mid" : "high"}
+    >
       <CanvasBoundary>
         <Canvas
-          dpr={tier === "light" ? 1 : [1, 1.35]}
+          dpr={light ? 1 : [1, 1.35]}
+          frameloop={running ? "always" : "never"}
           camera={{ position: [0, 0, 6.65], fov: 39 }}
           gl={{
             antialias: false,
@@ -170,10 +169,7 @@ export default function Scene({
           }}
           fallback={<ReadyFallback />}
         >
-          <PortfolioScene
-            light={tier === "light"}
-            avatarAssets={avatarAssets}
-          />
+          <PortfolioScene light={light} avatarAssets={avatarAssets} />
         </Canvas>
       </CanvasBoundary>
     </div>

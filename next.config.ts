@@ -6,7 +6,16 @@ const config: NextConfig = {
   devIndicators: false,
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
-    "/": [site.avatar.model, site.avatar.image, site.avatar.depth]
+    "/opengraph-image": [
+      `./public${site.avatar.image}`,
+      "./public/fonts/JetBrainsMono-Regular.ttf",
+    ],
+    "/": [
+      site.avatar.model,
+      site.avatar.image,
+      site.avatar.depth,
+      site.avatar.detail,
+    ]
       .filter(Boolean)
       .map((url) => `./public${url}`),
   },
