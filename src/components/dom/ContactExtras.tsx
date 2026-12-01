@@ -54,32 +54,37 @@ function launchRocket(from: HTMLElement) {
 function burst(from: HTMLElement) {
   if (calm()) return;
   const rect = from.getBoundingClientRect();
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     const span = document.createElement("span");
-    span.textContent = "✓";
     Object.assign(span.style, {
       position: "fixed",
       left: `${rect.left + rect.width / 2}px`,
       top: `${rect.top + rect.height / 2}px`,
+      width: "5px",
+      height: "5px",
+      borderRadius: "50%",
       zIndex: "9999",
       pointerEvents: "none",
-      color: "var(--phosphor)",
-      fontSize: "0.8rem",
+      background: "var(--phosphor)",
     });
     document.body.append(span);
-    const angle = (i / 14) * Math.PI * 2;
+    const angle = (i / 8) * Math.PI * 2;
     span
       .animate(
         [
           { transform: "translate(0,0)", opacity: 1 },
           {
-            transform: `translate(${Math.cos(angle) * 70}px, ${
-              Math.sin(angle) * 70
-            }px) scale(0.4)`,
+            transform: `translate(${Math.cos(angle) * 36}px, ${
+              Math.sin(angle) * 36
+            }px) scale(0.3)`,
             opacity: 0,
           },
         ],
-        { duration: 600, easing: "ease-out", fill: "forwards" },
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "forwards",
+        },
       )
       .finished.then(() => span.remove())
       .catch(() => span.remove());

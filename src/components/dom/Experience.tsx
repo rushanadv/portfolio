@@ -1,5 +1,5 @@
 import { ComingSoon } from "./PhaseTen";
-import { CommitLine, GlyphRain } from "./SoonExtras";
+import { CommitLine } from "./SoonExtras";
 import { RevealTitle } from "./RevealTitle";
 import { site } from "@/content/site";
 import { ExperienceMotion } from "./ExperienceMotion";
@@ -31,7 +31,6 @@ export function Experience() {
       className={`panel experience-panel${empty ? " compact-soon" : ""}`}
       aria-labelledby="experience-title"
     >
-      {empty && <GlyphRain />}
       <div className="section-copy experience-heading">
         <RevealTitle id="experience-title">Experience</RevealTitle>
         {!empty && (
