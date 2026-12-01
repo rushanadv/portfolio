@@ -169,9 +169,11 @@ async function generate() {
 function render(sound: SoundSpec, input: string, wave: string) {
   const target = sound.id.startsWith("soundtrack-")
     ? -20
-    : sound.ambient
-      ? -24
-      : -16;
+    : sound.id === "boot-drone"
+      ? -18
+      : sound.ambient
+        ? -24
+        : -16;
   const length = sound.durationSeconds;
   const staging = wave + ".trim.wav";
   const trim =

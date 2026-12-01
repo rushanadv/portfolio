@@ -4,7 +4,11 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { site } from "@/content/site";
 import { projectCover } from "./projectMedia";
-import { preloadBootAudio } from "./audio";
+import {
+  preloadBootAudio,
+  setBootProgress,
+  startBootSoundscape,
+} from "./audio";
 
 type BootAsset = "mono" | "display" | "audio" | "scene" | "covers";
 type AssetStatus = "ready" | "fallback";
@@ -36,7 +40,14 @@ export function useBootProgress() {
   return { settled, total: bootAssets.length, fallbacks };
 }
 
-export function useBootPreload(enabled: boolean) {
+export function useBootPreload(enabled: boolean, typed = false) {
+  const { settled, total } = useBootProgress();
+  useEffect(() => {
+    if (enabled) return startBootSoundscape();
+  }, [enabled]);
+  useEffect(() => {
+    if (enabled) setBootProgress(settled / total, typed && settled === total);
+  }, [enabled, settled, total, typed]);
   useEffect(() => {
     if (!enabled) return;
     const css = getComputedStyle(document.documentElement);

@@ -216,7 +216,189 @@ export function prepareCrashAudio() {
   });
 }
 
+const bootCueIds = [
+  "boot-sub-boom",
+  "boot-drone",
+  "boot-kick",
+  "boot-riser",
+  "boot-drop",
+  "boot-standby",
+];
+type BootCue = { howl: Howl; id: number; filter?: BiquadFilterNode };
+let bootMix: ReturnType<typeof createBootMix> | undefined;
+
+function createBootMix() {
+  let progress = 0;
+  let ready = false;
+  let previousProgress = 0;
+  let previousTime = 0;
+  let millisecondsPerUnit = 0;
+  let began = false;
+  let stopped = false;
+  let dropped = false;
+  let riserAttempted = false;
+  let drone: BootCue | undefined;
+  let riser: BootCue | undefined;
+  const playing: BootCue[] = [];
+
+  function cue(key: string, level?: number): BootCue | undefined {
+    const asset = manifest?.sounds[key];
+    if (!asset || !audible()) return;
+    const howl = track(asset);
+    const entry = { howl, id: howl.play() };
+    howl.volume(level ?? asset.volume, entry.id);
+    playing.push(entry);
+    return entry;
+  }
+
+  function update() {
+    if (!began || !audible()) return;
+    if (ready) {
+      if (dropped) return;
+      dropped = true;
+      if (drone) {
+        drone.howl.fade(readVolume(drone.howl, drone.id), 0, 140, drone.id);
+        drone.howl.once("fade", () => drone?.howl.stop(drone.id), drone.id);
+      }
+      if (riser) riser.howl.stop(riser.id);
+      cue("boot-drop");
+      cue("boot-standby");
+      return;
+    }
+    if (!drone) {
+      drone = cue("boot-drone", 0);
+      const current = drone;
+      current?.howl.once(
+        "play",
+        () => {
+          if (!began || !Howler.ctx || !Howler.usingWebAudio) return;
+          const node = (
+            current.howl as Howl & {
+              _sounds?: { _id: number; _node: GainNode }[];
+            }
+          )._sounds?.find((entry) => entry._id === current.id)?._node;
+          if (!node || typeof node.connect !== "function") return;
+          const filter = Howler.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 300 + 3700 * progress;
+          node.disconnect();
+          node.connect(filter);
+          filter.connect(Howler.masterGain);
+          current.filter = filter;
+        },
+        current.id,
+      );
+    }
+    if (drone) {
+      drone.howl.fade(
+        readVolume(drone.howl, drone.id),
+        0.035 + progress * 0.12,
+        350,
+        drone.id,
+      );
+      if (drone.filter && Howler.ctx) {
+        drone.filter.frequency.setTargetAtTime(
+          300 + 3700 * progress,
+          Howler.ctx.currentTime,
+          0.16,
+        );
+      }
+    }
+    const riserAsset = manifest?.sounds["boot-riser"];
+    if (!riserAttempted && progress >= 0.7 && progress < 1 && riserAsset) {
+      riserAttempted = true;
+      riser = cue("boot-riser");
+      if (riser) {
+        const remaining = (millisecondsPerUnit * (1 - progress)) / 1000 || 1;
+        riser.howl.rate(
+          Math.min(2, Math.max(0.65, riserAsset.duration / remaining)),
+          riser.id,
+        );
+      }
+    }
+  }
+
+  return {
+    arm() {
+      if (stopped || began || useSiteStore.getState().introState !== "boot")
+        return;
+      let preference: string | null = null;
+      try {
+        preference = localStorage.getItem("signal-sound");
+      } catch {}
+      if (
+        preference === "off" ||
+        (preference === null &&
+          matchMedia("(prefers-reduced-motion: reduce)").matches)
+      )
+        return;
+      began = true;
+      // Unlock in the gesture handler, including when the manifest is still loading.
+      unlocked = true;
+      useSiteStore.getState().setSound(true);
+      void Howler.ctx?.resume().catch(() => {});
+      Howler.mute(!audible());
+      void readManifest().then(() => {
+        if (!began || !audible()) return;
+        cue("boot-sub-boom");
+        update();
+      });
+    },
+    progress(value: number, isReady: boolean) {
+      const now = performance.now();
+      if (value > previousProgress) {
+        if (previousTime)
+          millisecondsPerUnit =
+            (now - previousTime) / (value - previousProgress);
+        previousProgress = value;
+        previousTime = now;
+      }
+      if (progress === value && ready === isReady) return;
+      progress = value;
+      ready = isReady;
+      update();
+    },
+    kick() {
+      if (began && !dropped) cue("boot-kick");
+    },
+    stop() {
+      stopped = true;
+      began = false;
+      for (const entry of playing) {
+        entry.howl.stop(entry.id);
+        entry.filter?.disconnect();
+      }
+      playing.length = 0;
+    },
+  };
+}
+
+export function startBootSoundscape() {
+  const mix = createBootMix();
+  bootMix = mix;
+  void readManifest().then((assets) => {
+    if (bootMix !== mix) return;
+    for (const key of bootCueIds) {
+      const asset = assets?.sounds[key];
+      if (asset) track(asset);
+    }
+  });
+  window.addEventListener("pointerdown", mix.arm);
+  window.addEventListener("keydown", mix.arm);
+  return () => {
+    window.removeEventListener("pointerdown", mix.arm);
+    window.removeEventListener("keydown", mix.arm);
+    mix.stop();
+    if (bootMix === mix) bootMix = undefined;
+  };
+}
+
+export function setBootProgress(progress: number, ready = progress >= 1) {
+  bootMix?.progress(Math.max(0, Math.min(1, progress)), ready);
+}
+
 export function enableBootSound() {
+  bootMix?.stop();
   let preference: string | null = null;
   try {
     preference = localStorage.getItem("signal-sound");
@@ -230,6 +412,7 @@ export function enableBootSound() {
 
 export function playSound(id: string, fallback?: string, rate?: number) {
   if (!audible()) return;
+  if (id === "boot-ok") bootMix?.kick();
   const isEarly =
     bootSounds.includes(id) ||
     location.pathname === "/work" ||
@@ -378,6 +561,7 @@ async function startAmbient() {
 }
 
 export function activateLiveAudio() {
+  if (useSiteStore.getState().introState === "live") bootMix?.stop();
   bootFinished = true;
   // The remaining sounds are requested on demand after the hero becomes live.
   void startAmbient();

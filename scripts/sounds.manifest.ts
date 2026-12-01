@@ -55,6 +55,45 @@ const soundtrackPrompt =
   "Dark minimal ambient electronica for a futuristic portfolio website. 84 BPM. Warm analog pads, soft sub bass pulse, gentle glitchy granular textures, distant tape-saturated piano notes, subtle vinyl/CRT hiss. Calm, confident, mysterious, hypnotic, no drums drop, no vocals, no build-ups, steady energy, seamless loop.";
 
 export const sounds: Sound[] = [
+  sfx(
+    "boot-sub-boom",
+    3,
+    0.28,
+    "Massive deep cinematic sub bass boom, clean, long rumble tail, 3s.",
+  ),
+  sfx(
+    "boot-drone",
+    8,
+    0.15,
+    "Dark pulsing bass drone with rising tension, analog synth, seamless loop, 8s.",
+    { loop: true },
+  ),
+  sfx(
+    "boot-kick",
+    0.6,
+    0.18,
+    "Punchy distorted 808 kick with short sub tail, 0.6s.",
+  ),
+  sfx(
+    "boot-riser",
+    3,
+    0.23,
+    "Aggressive cinematic riser, white noise plus synth sweep, builds to a peak, 3s, ends abruptly.",
+  ),
+  sfx(
+    "boot-drop",
+    2,
+    0.29,
+    "Huge bass drop impact with reversed cymbal swell before it, distorted sub, 2s.",
+  ),
+  sfx(
+    "boot-standby",
+    4,
+    0.085,
+    "Slow heavy heartbeat sub pulse with faint digital crackle, seamless loop, 4s.",
+    { loop: true },
+  ),
+
   sfx("ig-sub-drop", 2, 0.42, "Deep cinematic sub bass drop, clean."),
   sfx(
     "ig-heartbeat",

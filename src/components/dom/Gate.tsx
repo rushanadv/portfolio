@@ -27,8 +27,8 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
   const phase = useSiteStore((state) => state.introState);
   const progress = useBootProgress();
   const [mode, setMode] = useState<"full" | "condensed" | null>(null);
-  useBootPreload(mode !== null);
   const [typed, setTyped] = useState(false);
+  useBootPreload(mode !== null && phase === "boot", typed);
   const [queued, setQueued] = useState(false);
   const [gateReady, setGateReady] = useState(false);
   const [crashing, setCrashing] = useState(false);
