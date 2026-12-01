@@ -213,6 +213,7 @@ export function WorkDeck() {
           } as React.CSSProperties
         }
       >
+        <p className={styles.label}>03 / work</p>
         <h2 id="work-title">Work</h2>
         <div className={styles.grid}>
           <div className={styles.list}>

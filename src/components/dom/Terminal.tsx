@@ -13,6 +13,7 @@ export function Terminal() {
       aria-labelledby="contact-title"
     >
       <div className={styles.header}>
+        <p className="section-label">06 / contact</p>
         <RevealTitle id="contact-title">Contact</RevealTitle>
         <a className={styles.email} href={`mailto:${site.email}`}>
           Say hello <span aria-hidden="true">→</span>
