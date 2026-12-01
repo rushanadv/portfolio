@@ -1,3 +1,4 @@
+import { setDestructEye } from "./eyeFavicon";
 import { gsap } from "./gsap";
 import { playSound, setDestructMix, stopDestructCues } from "./audio";
 
@@ -18,6 +19,7 @@ export const destructCues = [...cues, "boot-kick", "ig-sub-drop", "vhs-rewind"];
 
 export function resetDestruct() {
   Object.assign(destructSignal, { age: -1, shake: 0, rewind: 0 });
+  setDestructEye();
   stopDestructCues(cues);
   setDestructMix("normal");
 }
@@ -27,6 +29,7 @@ export function createDestructTimeline(
   rich: boolean,
   ready: () => void,
 ) {
+  setDestructEye("warning");
   const query = gsap.utils.selector(root);
   const tl = gsap.timeline({ onComplete: ready });
   const now = { value: 0 };
@@ -99,6 +102,7 @@ export function createDestructTimeline(
       .call(() => setDestructMix("silence"), [], 3.3)
       .call(
         () => {
+          setDestructEye("crossed");
           setDestructMix("blast");
           playSound("dnp-explosion");
           playSound("ig-sub-drop");
@@ -199,6 +203,7 @@ export function createDestructTimeline(
       4.2,
     );
   const aftermath = rich ? 5.75 : 1.15;
+  if (!rich) tl.call(() => setDestructEye("crossed"), [], aftermath);
   tl.call(() => playSound("vo-told-you"), [], aftermath + 0.3)
     .set(query("[data-aftermath]"), { visibility: "visible" }, aftermath)
     .fromTo(

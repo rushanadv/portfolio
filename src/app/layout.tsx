@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import localFont from "next/font/local";
 import { AudioExperience } from "@/components/dom/AudioExperience";
+import { EyeFavicon } from "@/components/dom/EyeFavicon";
 import { InterfacePolish } from "@/components/dom/InterfacePolish";
 import { site } from "@/content/site";
 import "./globals.css";
@@ -43,6 +44,7 @@ export default function RootLayout({
         {children}
         <AudioExperience />
         <InterfacePolish />
+        <EyeFavicon />
         {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
