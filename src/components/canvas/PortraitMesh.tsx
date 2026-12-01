@@ -1,6 +1,10 @@
+import { editProgress } from "@/lib/selectCutPaste";
+import { themes } from "@/lib/themes";
+import { useSiteStore } from "@/store/useSiteStore";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  Color,
   Quaternion,
   ShaderMaterial,
   Vector2,
@@ -66,7 +70,8 @@ const fragmentShader = /* glsl */ `
   uniform float gain;
   uniform float time;
   uniform float scanAmount;
-  uniform float handoff;
+  uniform float handoff, selectRow;
+  uniform vec3 selectAccent;
   varying vec2 vUv;
 
   void main() {
@@ -101,7 +106,11 @@ const fragmentShader = /* glsl */ `
     value *= smoothstep(0.0, 0.22, y);
 
     // The ASCII pass applies a square root, so square here to keep the map's contrast.
-    gl_FragColor = vec4(vec3(value * value * gain), 1.0 - handoff);
+    float line = floor((1.-y)*75.)/75.;
+    float selected = step(line,selectRow + sin(line*31.)*.008) * step(0.,selectRow);
+    vec3 source = vec3(value * value * gain);
+    // A chroma marker preserves luminance for the ASCII pass while marking selected rows.
+    gl_FragColor = vec4(mix(source,vec3(.86+source.r*.15,.01,.76+selectAccent.b*.16),selected),1.0-handoff);
   }
 `;
 
@@ -144,6 +153,8 @@ export function PortraitMesh({
         gain: { value: 0.62 },
         time: { value: 0 },
         handoff: { value: 0 },
+        selectRow: { value: -1 },
+        selectAccent: { value: new Color() },
         scanAmount: { value: 0.35 },
       },
       toneMapped: false,
@@ -155,7 +166,13 @@ export function PortraitMesh({
   useFrame(({ clock }) => {
     if (!mesh.current) return;
     const { lightDir, time } = material.uniforms;
-    time.value = clock.elapsedTime;
+    const p = editProgress();
+    time.value = p > 0 ? p * 10 : clock.elapsedTime;
+    material.uniforms.selectRow.value =
+      p > 0.1 ? Math.min(1, (p - 0.1) / 0.25) : -1;
+    material.uniforms.selectAccent.value.set(
+      themes[useSiteStore.getState().theme].phosphor,
+    );
     material.uniforms.handoff.value = handoff?.() ?? 0;
     mesh.current.visible = material.uniforms.handoff.value < 0.999;
     // Light comes from where the cursor is, expressed in the mesh's own frame.

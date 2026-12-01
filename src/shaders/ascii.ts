@@ -10,7 +10,7 @@ export const asciiEffectFragment = /* glsl */ `
   uniform float shockAge;
   uniform float mousePresence;
   uniform float cellHeight;
-  uniform float portraitProgress;
+  uniform float editStage;
   uniform float velocitySmear;
   uniform float crashHeat, crashPhase;
   uniform float supersample;
@@ -59,6 +59,8 @@ export const asciiEffectFragment = /* glsl */ `
         + texture2D(inputBuffer, clamp(center - offset, 0.001, 0.999)).rgb * 0.26;
     }
 
+    bool selected = editStage > .10 && editStage < .395 && source.r > .32 && source.b > source.g*2.4;
+    if(selected) source = vec3(max(.04,(source.r-source.b*.46)*.91));
     float light = dot(max(source, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
     float level = clamp(sqrt(light / (1.0 + light * 0.3)), 0.0, 1.0);
     float seed = hashCell(address + 17.0);
@@ -73,6 +75,7 @@ export const asciiEffectFragment = /* glsl */ `
     float codeInk = glyphInk(code, local);
     float rampInk = glyphInk(ramp, local);
     float ink = mix(codeInk, rampInk, localContrast * (1.0 - scramble * 0.93));
+    if(selected) return mix(phosphor*1.2,vec3(.003,.005,.006),ink);
     float energy = (0.012 + seed * 0.01 + pow(level, 1.55) * 1.92 + scramble * 0.18) * flicker;
     vec3 tint = mix(phosphorGlow, phosphor, smoothstep(0.0, 0.76, level));
     // True scene colors preserve hue on lit glyphs while shadows retain a readable phosphor field.
@@ -170,10 +173,11 @@ export const asciiEffectFragment = /* glsl */ `
         }
       }
     }
-    float lock = smoothstep(.01,.08,portraitProgress) * (1.0-smoothstep(.135,.19,portraitProgress));
-    float eyeLine = .5 * (leftEye.y + rightEye.y);
-    float beam = exp(-abs(uv.y-eyeLine)*viewportSize.y*.58);
-    color += phosphor * beam * lock * .54 * smoothstep(.43,.65,uv.x);
+    if(editStage >= .395 && editStage < 1.) {
+      vec3 letters = texture2D(inputBuffer,uv).rgb;
+      float mark = smoothstep(.035,.3,letters.b-letters.r*2.);
+      color = mix(color,phosphor * (.3+letters.g*1.7),mark);
+    }
     color = mix(color, vec3(dot(color,vec3(.4,.42,.18))*2.1,color.r*.06,color.r*.09),step(.001,crashHeat));
     outputColor = vec4(color, 1.0);
   }

@@ -31,6 +31,7 @@ export default function Canvas2D() {
     let tiltY = 0;
     let ripple: { x: number; y: number; at: number } | null = null;
     let marked = false;
+    const hero = document.getElementById("hero");
 
     const tick = () => {
       if (!running) return;
@@ -51,6 +52,20 @@ export default function Canvas2D() {
       const cy = height * (state.introState === "live" ? 0.34 : 0.49) + tiltY;
       const visible =
         state.introState !== "live" || state.activeSection === "hero";
+      const edit =
+        safe || state.introState !== "live" || !hero
+          ? 0
+          : Math.max(
+              0,
+              Math.min(
+                1,
+                -hero.getBoundingClientRect().top /
+                  Math.max(1, hero.offsetHeight),
+              ),
+            );
+      const selection = Math.min(1, Math.max(0, (edit - 0.1) / 0.25));
+      const fade = 1 - Math.min(1, Math.max(0, (edit - 0.35) / 0.42));
+      ctx.globalAlpha = 1;
       ctx.fillStyle = "#050607";
       ctx.fillRect(0, 0, width, height);
       ctx.font = `600 ${step}px monospace`;
@@ -100,7 +115,16 @@ export default function Canvas2D() {
             light > 0.08
               ? Math.max(1, Math.min(9, Math.round(light * 11)))
               : 1 + (noise % 8);
+          if (visible && light > 0.12 && selection > 0 && v < selection) {
+            ctx.globalAlpha = fade * 0.86;
+            ctx.fillStyle = accent.phosphor;
+            ctx.fillRect(x - step * 0.5, y - step * 0.63, step, step * 1.28);
+            ctx.fillStyle = "#050607";
+          } else if (light > 0.12) {
+            ctx.globalAlpha *= fade;
+          }
           ctx.fillText(glyphs[index], x, y);
+          ctx.fillStyle = accent.phosphor;
         }
       }
       if (!marked) {

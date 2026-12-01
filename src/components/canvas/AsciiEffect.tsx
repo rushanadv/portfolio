@@ -1,6 +1,7 @@
 "use client";
 
 import { crashEscalation } from "@/lib/crashSignal";
+import { editProgress } from "@/lib/selectCutPaste";
 import { portraitTransition } from "@/lib/portraitTransition";
 
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -104,7 +105,7 @@ function createUniforms() {
       phosphor: new Uniform(new Color(themes.ice.phosphor)),
       phosphorGlow: new Uniform(new Color(themes.ice.glow)),
       cellHeight: new Uniform(12),
-      portraitProgress: new Uniform(0),
+      editStage: new Uniform(0),
       velocitySmear: new Uniform(0),
       crashHeat: new Uniform(0),
       crashPhase: new Uniform(0),
@@ -372,19 +373,17 @@ export function AsciiEffect({
     ascii.crashHeat.value = crt.crashHeat.value = heat;
     ascii.crashPhase.value = crt.crashPhase.value = crashEscalation.phase;
     const cinematic = sceneSignal && !safe && portraitTransition.enabled;
-    const progress = cinematic ? portraitTransition.progress : 0;
     const velocity = cinematic ? portraitTransition.velocity : 0;
-    const kick =
-      MathUtils.smoothstep(progress, 0.15, 0.175) *
-      (1 - MathUtils.smoothstep(progress, 0.175, 0.235));
-    ascii.portraitProgress.value = progress;
-    ascii.velocitySmear.value = velocity;
+    const edit = sceneSignal && !safe ? editProgress() : 0;
+    ascii.editStage.value = edit;
+    ascii.velocitySmear.value = edit > 0 && edit < 1 ? 0 : velocity;
     ascii.elapsed.value +=
       (safe ? 0 : step) *
       (1 +
         Math.abs(velocity) * 1.7 +
         (sceneSignal?.hover ?? 0) * 3.9 +
         (sceneSignal?.alert ?? 0) * 1.3);
+    if (edit > 0.001 && edit < 1) ascii.elapsed.value = edit * 12;
     ascii.alertAmount.value = safe ? 0 : (sceneSignal?.alert ?? 0);
     ascii.handoffAmount.value = sceneSignal?.handoff ?? 0;
     if (eyes) {
@@ -404,7 +403,7 @@ export function AsciiEffect({
         : 2;
     ascii.cellHeight.value =
       MathUtils.clamp(
-        god ? 4 : (project?.cellSize ?? settings.cellSize) * (1 + kick * 0.42),
+        god ? 4 : (project?.cellSize ?? settings.cellSize),
         4,
         64,
       ) * (reduced ? 1.45 : 1);
@@ -452,9 +451,7 @@ export function AsciiEffect({
     crt.scrollSpeed.value = MathUtils.damp(
       crt.scrollSpeed.value,
       MathUtils.clamp(
-        (getScrollVelocity?.() ?? nativeScroll.current) +
-          velocity * 800 +
-          kick * 1300,
+        (getScrollVelocity?.() ?? nativeScroll.current) + velocity * 800,
         -3600,
         3600,
       ),
@@ -478,11 +475,7 @@ export function AsciiEffect({
     crt.rewindAmount.value = sceneSignal && !safe ? terminalSignal.rewind : 0;
     crt.tearAmount.value = safe
       ? 0
-      : Math.max(
-          sceneSignal?.tear ?? 0,
-          (project?.wipe ?? 0) * 0.62,
-          kick * 0.31,
-        );
+      : Math.max(sceneSignal?.tear ?? 0, (project?.wipe ?? 0) * 0.62);
     crt.screenScale.value.set(
       sceneSignal?.screenX ?? 1,
       sceneSignal?.screenY ?? 1,

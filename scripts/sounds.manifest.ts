@@ -56,6 +56,25 @@ const soundtrackPrompt =
 
 export const sounds: Sound[] = [
   sfx(
+    "face-cut",
+    0.8,
+    0.24,
+    "Sharp scissor snip mixed with a heavy digital whoosh and sub thump, 0.8 seconds.",
+  ),
+  sfx(
+    "face-vortex",
+    3,
+    0.22,
+    "Swirling airy digital vortex, filtered, 3 seconds.",
+  ),
+  sfx(
+    "face-paste",
+    0.6,
+    0.23,
+    "Satisfying digital paste pop, glassy, 0.6 seconds.",
+  ),
+
+  sfx(
     "crash-tapestop",
     0.5,
     0.26,

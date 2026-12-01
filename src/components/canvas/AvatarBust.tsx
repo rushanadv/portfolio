@@ -1,5 +1,6 @@
-import { portraitTransition, portraitHandoff } from "@/lib/portraitTransition";
-import { PortraitParticles } from "./PortraitParticles";
+import { portraitTransition } from "@/lib/portraitTransition";
+import { SelectCutPaste } from "./SelectCutPaste";
+import { cutAt, editProgress } from "@/lib/selectCutPaste";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -271,7 +272,9 @@ export function AvatarBust({
       MathUtils.clamp(-gaze.y * pitchRange, -pitchRange, pitchRange),
       dt,
     );
-    bust.current.rotation.x *= 1 - lock;
+    bust.current.rotation.x =
+      bust.current.rotation.x * (1 - lock) +
+      (cinematic ? Math.sin(Math.PI * Math.min(1, p / 0.1)) * 0.13 : 0);
     bust.current.rotation.y *= 1 - lock;
     // Lean slightly into the turn and breathe.
     bust.current.rotation.z = -motion.yaw.velocity * 0.035 * (1 - lock);
@@ -299,7 +302,7 @@ export function AvatarBust({
       root.current.visible && anchors.length ? Math.max(blink, flare * 0.3) : 0;
     lenses.current.forEach((lens, index) => {
       if (!lens) return;
-      lens.visible = !cinematic || portraitHandoff(MathUtils.smoothstep) < 0.85;
+      lens.visible = !cinematic || p < cutAt;
       const anchor = anchors[index];
       if (anchor) {
         // Pupils glance toward the cursor a little ahead of the head.
@@ -352,11 +355,21 @@ export function AvatarBust({
                 look={gaze}
                 handoff={() =>
                   portraitTransition.enabled
-                    ? portraitHandoff(MathUtils.smoothstep)
+                    ? Math.max(
+                        1 -
+                          MathUtils.smoothstep(
+                            portraitTransition.assembly,
+                            0.91,
+                            1,
+                          ),
+                        lightTier
+                          ? MathUtils.smoothstep(editProgress(), 0.35, 0.65)
+                          : Number(editProgress() >= cutAt),
+                      )
                     : 0
                 }
               />
-              <PortraitParticles asset={asset} light={lightTier} />
+              <SelectCutPaste asset={asset} light={lightTier} />
             </>
           ) : (
             <PlaceholderBust />

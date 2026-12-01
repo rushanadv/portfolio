@@ -67,6 +67,7 @@ export function createGlyphAtlas(charset: string) {
     texture,
     grid: new Vector2(columns, canvas.height / glyphHeight),
     inset: new Vector2(0.5 / glyphWidth, 0.5 / glyphHeight),
+    characters: ramp.map(({ character }) => character),
     rampLength: ramp.length,
     codeLength: filler.length,
   };

@@ -1,3 +1,4 @@
+import { cutAt, editProgress } from "@/lib/selectCutPaste";
 import { portraitTransition } from "@/lib/portraitTransition";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -111,6 +112,18 @@ export function GlyphTunnel({ light }: { light: boolean }) {
       : 0;
     camera.position.x += Math.sin(clock.elapsedTime * 64) * shake * 0.025;
     camera.position.y = Math.cos(clock.elapsedTime * 55) * shake * 0.018;
+    const edit = editProgress();
+    const kick = Math.max(0, 1 - Math.abs(edit - cutAt) * 145);
+    const orbit =
+      MathUtils.smoothstep(edit, 0.45, 0.65) *
+      (1 - MathUtils.smoothstep(edit, 0.74, 0.92));
+    const rich = !light && edit > 0.001;
+    if (rich) {
+      camera.position.x += orbit * Math.sin(edit * 18) * 0.38 + kick * 0.07;
+      camera.position.y += orbit * 0.24;
+      camera.position.z -= orbit * 0.55;
+      camera.rotation.z += orbit * 0.028;
+    }
     camera.updateMatrixWorld();
     uniforms.progress.value = progress;
     uniforms.elapsed.value = clock.elapsedTime;

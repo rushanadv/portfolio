@@ -1,3 +1,4 @@
+import { createEditTimeline } from "./selectCutPaste";
 import { portraitTransition } from "./portraitTransition";
 import { gsap, ScrollTrigger } from "./gsap";
 import { startSmoothScroll, scrollSignal, readLenisVelocity } from "./lenis";
@@ -36,7 +37,6 @@ export function startChoreography() {
   let cleanup: (() => void) | undefined;
   let initial = true;
 
-  const lockLabel = document.querySelector<HTMLElement>(".portrait-lock");
   const heading = about.querySelector<HTMLElement>("#about-title");
   const hero = nodes[0];
   const contact = nodes[5];
@@ -76,22 +76,19 @@ export function startChoreography() {
       }
     };
     gsap.ticker.add(tick);
+    const editor = cinematic ? createEditTimeline(hero) : null;
     const heroMotion = cinematic
       ? gsap.to(portraitTransition, {
           progress: 1,
           ease: "none",
           onUpdate: () => {
             const p = portraitTransition.progress;
-            if (lockLabel) {
-              const text = "TARGET LOCKED";
-              const count = Math.floor(smooth(p / 0.115) * text.length);
-              lockLabel.textContent =
-                text.slice(0, count) +
-                "▰░░#░".repeat(3).slice(0, text.length - count);
-              lockLabel.style.opacity = String(
-                smooth(p / 0.06) * (1 - smooth((p - 0.16) / 0.07)),
-              );
-            }
+            editor?.update(p);
+            main.style.setProperty(
+              "--edit-paste",
+              String(smooth((p - 0.81) / 0.19)),
+            );
+            main.dataset.edit = p > 0.7 && p < 1 ? "paste" : "";
             if (heading) {
               heading.dataset.arrival = p > 0.84 && p < 1 ? "decrypting" : "";
               heading.style.setProperty(
@@ -99,23 +96,14 @@ export function startChoreography() {
                 String(smooth((p - 0.84) / 0.16)),
               );
             }
-            if (heading && p > 0.76 && p < 1) {
-              const rect = heading.getBoundingClientRect();
-              portraitTransition.targetX =
-                ((rect.left + rect.width / 2) / innerWidth) * 2 - 1;
-              portraitTransition.targetY = gsap.utils.clamp(
-                -0.67,
-                0.84,
-                1 - ((rect.top + rect.height / 2) / innerHeight) * 2,
-              );
-            }
           },
           scrollTrigger: {
             trigger: hero,
             start: "top top",
-            end: "+=135%",
+            end: "+=170%",
+            anticipatePin: 1,
             pin: true,
-            scrub: true,
+            scrub: 1.2,
             refreshPriority: 2,
           },
         })
@@ -169,7 +157,7 @@ export function startChoreography() {
       const playing = useSiteStore.getState().introState === "live";
       workSignal.tunnel =
         playing && cinematic
-          ? local(portraitTransition.progress, 0.55, 0.94)
+          ? 0
           : playing && enhanced
             ? local(position, tunnelStart, starts[1])
             : 0;
@@ -177,11 +165,16 @@ export function startChoreography() {
       if (insideTunnel && !tunnelAudible) playSound("tunnel-whoosh");
       tunnelAudible = insideTunnel;
       paintBiography(
-        local(
-          position,
-          starts[1] - viewport * 0.08,
-          starts[1] + viewport * 1.55,
-        ),
+        cinematic && portraitTransition.progress > 0.75
+          ? Math.max(
+              local(portraitTransition.progress, 0.82, 1),
+              local(position, starts[1], starts[1] + viewport),
+            )
+          : local(
+              position,
+              starts[1] - viewport * 0.08,
+              starts[1] + viewport * 1.55,
+            ),
       );
       const next =
         position < projectStarts[0] - viewport * 0.28 ||
@@ -283,7 +276,9 @@ export function startChoreography() {
       contactReveal?.revert();
       portraitTransition.progress = 0;
       portraitTransition.velocity = 0;
-      if (lockLabel) lockLabel.style.opacity = "0";
+      editor?.dispose();
+      delete main.dataset.edit;
+      main.style.removeProperty("--edit-paste");
       heading?.style.removeProperty("--arrival");
       heading?.removeAttribute("data-arrival");
       document.documentElement.style.removeProperty("--title-skew");

@@ -2161,3 +2161,119 @@ html[data-signal-god] .scene-fallback pre {
 [data-portrait-transition] .content-layer[data-choreography] .scroll-about {
   margin-top: -74svh;
 }
+
+.edit-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  color: var(--phosphor);
+}
+.edit-overlay[data-stage="idle"] {
+  visibility: hidden;
+}
+.edit-caret {
+  position: absolute;
+  top: 24%;
+  right: 10%;
+  font:
+    900 clamp(1.2rem, 3vw, 3rem) var(--font-jetbrains),
+    monospace;
+}
+.edit-rich .edit-caret {
+  animation: edit-cursor 0.95s step-end infinite;
+}
+@keyframes edit-cursor {
+  50% {
+    opacity: 0.13;
+  }
+}
+.edit-status {
+  position: absolute;
+  right: 9%;
+  top: 17%;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--phosphor);
+  background: #050607dc;
+  text-transform: uppercase;
+  font:
+    700 clamp(0.63rem, 1.2vw, 1rem) var(--font-jetbrains),
+    monospace;
+  letter-spacing: 0.07em;
+}
+.edit-overlay[data-stage="select"] .edit-caret {
+  top: 64%;
+}
+.edit-overlay[data-stage="vortex"] .edit-caret {
+  top: 50%;
+  right: 25%;
+}
+.edit-overlay[data-stage="paste"] .edit-status {
+  top: 26%;
+}
+.edit-keys {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-content: center;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 2rem);
+  font:
+    900 clamp(2.2rem, 15vw, 12rem)/1 var(--font-display),
+    sans-serif;
+  filter: drop-shadow(0 0.18em 0.24em #000d);
+  transform: scale(calc(0.77 + var(--edit-press, 0) * 0.23));
+}
+.edit-rich:is([data-stage="cut"], [data-stage="paste"]) .edit-keys {
+  display: grid;
+}
+.edit-rich[data-stage="paste"] .edit-keys {
+  align-content: start;
+  padding-top: 14svh;
+  font-size: clamp(2rem, 9vw, 9rem);
+  opacity: calc(0.28 + var(--edit-press, 0) * 0.72);
+}
+.edit-keys kbd {
+  display: block;
+  padding: 0.16em 0.29em;
+  background: linear-gradient(160deg, #19282c, #080b0d);
+  border: 1px solid var(--phosphor);
+  border-radius: 0.16em;
+  box-shadow:
+    0 calc(0.14em - var(--edit-press, 0) * 0.1em) 0 var(--phosphor-glow),
+    inset 0 1px #fff6;
+}
+.edit-keys b {
+  font-size: 0.32em;
+}
+.edit-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: var(--edit-flash, 0);
+}
+[data-portrait-transition] .content-layer[data-choreography] .scroll-about {
+  margin-top: -94svh;
+}
+[data-edit="paste"] .scroll-about {
+  position: relative;
+  z-index: 2;
+}
+[data-edit="paste"] .about-panel {
+  background: transparent;
+}
+[data-edit="paste"] .about-panel .decrypt-text {
+  opacity: var(--edit-paste, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .edit-overlay {
+    display: none;
+  }
+}
+[data-edit="paste"] .hero-copy {
+  opacity: calc(1 - var(--edit-paste, 0) * 0.86);
+}
+.edit-rich[data-stage="paste"] .edit-keys {
+  opacity: calc(0.5 + var(--edit-press, 0) * 0.5);
+}
