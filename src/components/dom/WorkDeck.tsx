@@ -48,6 +48,20 @@ export function WorkDeck() {
   const noFlash = useSiteStore((state) => state.noFlash);
   const project = featuredProjects[index];
   const monitor = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const row = links.current[index]?.parentElement;
+    const node = bar.current;
+    if (!row || !node) return;
+    const place = {
+      y: row.offsetTop,
+      height: row.offsetHeight,
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      gsap.set(node, place);
+    else gsap.to(node, { ...place, duration: 0.55, ease: "expo.out" });
+  }, [index]);
   const [onAir, setOnAir] = useState(project?.title ?? "");
 
   // Scramble the on-air title into place whenever the channel changes.
@@ -84,8 +98,8 @@ export function WorkDeck() {
     const rect = node.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width - 0.5;
     const y = (event.clientY - rect.top) / rect.height - 0.5;
-    node.style.setProperty("--tilt-x", `${(-y * 10).toFixed(2)}deg`);
-    node.style.setProperty("--tilt-y", `${(x * 14).toFixed(2)}deg`);
+    node.style.setProperty("--tilt-x", `${(-y * 4).toFixed(2)}deg`);
+    node.style.setProperty("--tilt-y", `${(x * 6).toFixed(2)}deg`);
     node.style.setProperty("--glare-x", `${(x + 0.5) * 100}%`);
     node.style.setProperty("--glare-y", `${(y + 0.5) * 100}%`);
   }, []);
@@ -201,46 +215,49 @@ export function WorkDeck() {
       >
         <h2 id="work-title">Work</h2>
         <div className={styles.grid}>
-          <ol className={styles.channels} aria-label="Featured channels">
-            {featuredProjects.map((entry, i) => (
-              <li key={entry.slug}>
-                <Link
-                  href={`/work/${entry.slug}`}
-                  aria-current={i === index ? "true" : undefined}
-                  ref={(node) => {
-                    links.current[i] = node;
-                  }}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === "mouse") tune(i);
-                  }}
-                  onFocus={() => tune(i)}
-                  onClick={() => tune(i)}
-                  onKeyDown={(event) => {
-                    const offsets: Record<string, number> = {
-                      ArrowUp: -1,
-                      ArrowLeft: -1,
-                      ArrowDown: 1,
-                      ArrowRight: 1,
-                    };
-                    const offset = offsets[event.key];
-                    if (!offset) return;
-                    event.preventDefault();
-                    links.current[
-                      (i + offset + featuredProjects.length) %
-                        featuredProjects.length
-                    ]?.focus();
-                  }}
-                >
-                  <span>CH.{String(i + 1).padStart(2, "0")}</span>
-                  <strong>{entry.title}</strong>
-                  <small>{entry.role}</small>
-                  <span>
-                    {entry.year} <b aria-hidden="true">↗</b>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
+          <div className={styles.list}>
+            <span className={styles.bar} ref={bar} aria-hidden="true" />
+            <ol className={styles.channels} aria-label="Featured channels">
+              {featuredProjects.map((entry, i) => (
+                <li key={entry.slug}>
+                  <Link
+                    href={`/work/${entry.slug}`}
+                    aria-current={i === index ? "true" : undefined}
+                    ref={(node) => {
+                      links.current[i] = node;
+                    }}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") tune(i);
+                    }}
+                    onFocus={() => tune(i)}
+                    onClick={() => tune(i)}
+                    onKeyDown={(event) => {
+                      const offsets: Record<string, number> = {
+                        ArrowUp: -1,
+                        ArrowLeft: -1,
+                        ArrowDown: 1,
+                        ArrowRight: 1,
+                      };
+                      const offset = offsets[event.key];
+                      if (!offset) return;
+                      event.preventDefault();
+                      links.current[
+                        (i + offset + featuredProjects.length) %
+                          featuredProjects.length
+                      ]?.focus();
+                    }}
+                  >
+                    <span>CH.{String(i + 1).padStart(2, "0")}</span>
+                    <strong>{entry.title}</strong>
+                    <small>{entry.role}</small>
+                    <span>
+                      {entry.year} <b aria-hidden="true">↗</b>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
           <div className={styles.output}>
             <div
               className={styles.monitor}
