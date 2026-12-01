@@ -50,7 +50,38 @@ function voice(id: string, text: string, durationSeconds: number): Sound {
   };
 }
 
+const soundtrackPrompt =
+  "Dark minimal ambient electronica for a futuristic portfolio website. 84 BPM. Warm analog pads, soft sub bass pulse, gentle glitchy granular textures, distant tape-saturated piano notes, subtle vinyl/CRT hiss. Calm, confident, mysterious, hypnotic, no drums drop, no vocals, no build-ups, steady energy, seamless loop.";
+
 export const sounds: Sound[] = [
+  sfx(
+    "contour-riser",
+    4,
+    0.28,
+    "Smooth cinematic sub riser with soft digital shimmer, building tension, no impact, 4 seconds.",
+  ),
+  sfx(
+    "contour-land",
+    1.5,
+    0.27,
+    "Deep soft sub thump with airy digital sparkle tail, 1.5 seconds.",
+  ),
+  sfx(
+    "archive-open",
+    1.2,
+    0.24,
+    "Futuristic vault door unlocking, layered mechanical clicks then a clean digital whoosh, 1.2 seconds.",
+  ),
+  ...["soundtrack-standby", "soundtrack-standby-alt"].map((id): Sound => ({
+    id,
+    kind: "music",
+    durationSeconds: 120,
+    loop: true,
+    ambient: true,
+    promptInfluence: 0.7,
+    volume: 0.22,
+    prompt: soundtrackPrompt,
+  })),
   sfx(
     "crt-on",
     2,

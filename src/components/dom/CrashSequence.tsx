@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
-import { playSound, playVoice } from "@/lib/audio";
+import { playSound, playVoice, setCrashAudio } from "@/lib/audio";
 import { gsap } from "@/lib/gsap";
 import { heroSignal, resetHeroSignal } from "@/lib/heroSignal";
 
@@ -14,6 +14,7 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
     const fallback = document.querySelector(".scene-fallback pre");
     if (!root || !report || !dark) return;
 
+    setCrashAudio(true);
     const context = gsap.context(() => {
       const timeline = gsap.timeline({
         onComplete: () => {
@@ -90,6 +91,7 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
     }, root);
     return () => {
       context.revert();
+      setCrashAudio(false);
       resetHeroSignal();
     };
   }, [onComplete]);

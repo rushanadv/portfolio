@@ -64,6 +64,7 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
   const revealGate = useCallback(() => {
     overlay.current?.focus({ preventScroll: true });
     setGateReady(true);
+    activateLiveAudio();
     prepareCrashAudio();
   }, []);
 

@@ -167,7 +167,11 @@ async function generate() {
 }
 
 function render(sound: SoundSpec, input: string, wave: string) {
-  const target = sound.ambient ? -24 : -16;
+  const target = sound.id.startsWith("soundtrack-")
+    ? -20
+    : sound.ambient
+      ? -24
+      : -16;
   const length = sound.durationSeconds;
   const staging = wave + ".trim.wav";
   const trim =
@@ -177,7 +181,11 @@ function render(sound: SoundSpec, input: string, wave: string) {
       ? ",highpass=f=180,lowpass=f=3400,acrusher=bits=12:mix=0.08,aecho=0.9:0.85:37|71:0.14|0.08"
       : "";
   if (sound.loop) {
-    const fade = sound.kind === "music" ? 1.8 : 0.32;
+    const fade = sound.id.startsWith("soundtrack-")
+      ? 3
+      : sound.kind === "music"
+        ? 1.8
+        : 0.32;
     const usable = Math.min(duration(input), length);
     const tempo = Math.max(0.5, (usable - fade) / length);
     ffmpeg(
@@ -332,7 +340,10 @@ function pack() {
     }));
     console.table(bytes);
     const budget = bytes
-      .filter(({ file }) => !file.startsWith("ambient-bed."))
+      .filter(
+        ({ file }) =>
+          !file.startsWith("ambient-bed.") && !file.startsWith("soundtrack-"),
+      )
       .reduce((sum, entry) => sum + entry.bytes, 0);
     console.log(
       `Non-ambient total: ${budget.toLocaleString()} / 400,000 bytes`,

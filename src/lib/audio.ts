@@ -1,6 +1,11 @@
 import { Howl, Howler } from "howler";
 import { useSiteStore } from "@/store/useSiteStore";
-import type { AudioAsset, AudioManifest } from "./audioManifest";
+import {
+  soundtrackId,
+  legacySoundtrackId,
+  type AudioAsset,
+  type AudioManifest,
+} from "./audioManifest";
 
 type Caption = { text: string; duration: number } | null;
 const captionListeners = new Set<(caption: Caption) => void>();
@@ -11,7 +16,64 @@ let unlocked = false;
 let music: { howl: Howl; id: number }[] = [];
 let voice: { howl: Howl; id: number } | null = null;
 let captionTimeout: number | undefined;
-let progress = 0;
+let scrollEnergy = 0;
+let previousScroll = 0;
+let contour = 0;
+let bootFinished = false;
+let crashed = false;
+let riser: { howl: Howl; id: number } | undefined;
+let hideTimer = 0;
+const soundtrackVolume = () => (voice || crashed ? 0.08 : 0.22);
+
+function updateFilter() {
+  if (!bedFilter || !Howler.ctx) return;
+  const base = /^\/work\/?$/.test(location.pathname) ? 4200 : 2500;
+  const cutoff =
+    contour > 0.12 && contour < 0.99
+      ? 1500 + (10500 * (contour - 0.12)) / 0.87
+      : base + (12000 - base) * scrollEnergy;
+  bedFilter.frequency.setTargetAtTime(cutoff, Howler.ctx.currentTime, 0.2);
+}
+
+export function updateContourAudio(progress: number) {
+  const previous = contour;
+  contour = progress;
+  updateFilter();
+  if (previous < 0.12 && progress >= 0.12 && progress < 0.95 && audible()) {
+    const asset = manifest?.sounds["contour-riser"];
+    if (asset) {
+      const howl = track(asset);
+      const id = howl.play();
+      riser = { howl, id };
+      howl.once(
+        "end",
+        () => {
+          if (riser?.id === id) riser = undefined;
+        },
+        id,
+      );
+    }
+  }
+  if (riser) {
+    const { howl, id } = riser;
+    if (progress < previous || progress < 0.12 || progress >= 0.95) {
+      howl.fade(readVolume(howl, id), 0, 260, id);
+      howl.once("fade", () => howl.stop(id), id);
+      riser = undefined;
+    } else {
+      const advance = Math.max(0, Math.min(1, (progress - 0.12) / 0.83));
+      howl.rate(0.85 + advance * 0.3, id);
+      howl.volume(0.12 + advance * 0.18, id);
+    }
+  }
+  if (previous < 0.95 && progress >= 0.95) playSound("contour-land");
+}
+
+export function setCrashAudio(active: boolean) {
+  crashed = active;
+  mix();
+}
+
 let bedFilter: BiquadFilterNode | undefined;
 const effectTimes = new Map<string, number>();
 
@@ -122,7 +184,12 @@ export function setSoundPreference(enabled: boolean) {
   }
   Howler.mute(!audible());
   if (!enabled) stopCue();
-  if (enabled && useSiteStore.getState().introState === "live")
+  if (
+    enabled &&
+    (bootFinished ||
+      location.pathname === "/work" ||
+      useSiteStore.getState().introState === "live")
+  )
     void startAmbient();
 }
 
@@ -151,7 +218,7 @@ export function enableBootSound() {
 
 export function playSound(id: string) {
   if (!audible()) return;
-  const isEarly = bootSounds.includes(id);
+  const isEarly = bootSounds.includes(id) || location.pathname === "/work";
   if (
     !isEarly &&
     useSiteStore.getState().introState !== "live" &&
@@ -167,7 +234,9 @@ export function playSound(id: string) {
   effectTimes.set(id, now);
   function play(assets: AudioManifest | null) {
     if (!audible()) return;
-    const asset = assets?.sounds[id];
+    const asset =
+      assets?.sounds[id] ??
+      (id === "archive-open" ? assets?.sounds["channel-switch"] : undefined);
     if (!asset) return;
     const howl = track(asset);
     const random = id === "key-tick" || id === "stack-thud";
@@ -211,30 +280,15 @@ export function playVoice(
 }
 
 function mix() {
-  if (bedFilter && Howler.ctx) {
-    bedFilter.frequency.setTargetAtTime(
-      300 + 5100 * progress ** 1.35,
-      Howler.ctx.currentTime,
-      0.18,
-    );
-  }
-  const dip = voice ? 0.34 : 1;
-  const blend = Math.min(1, progress * 1.55 + 0.22);
-  for (const [i, entry] of music.entries()) {
-    const asset = manifest?.sounds[i === 0 ? "hum-loop" : "ambient-bed"];
-    if (!asset) continue;
-    const volume =
-      asset.volume * (i === 0 ? Math.sqrt(1 - blend) : Math.sqrt(blend)) * dip;
-    if (voice || Math.abs(readVolume(entry.howl, entry.id) - volume) > 0.035) {
-      // Gain ramps on the Howler loop instances keep the mix quiet under voice.
-      entry.howl.fade(
-        readVolume(entry.howl, entry.id),
-        volume,
-        voice ? 170 : 420,
-        entry.id,
-      );
-    }
-  }
+  const bed = music[1];
+  if (!bed || document.hidden) return;
+  bed.howl.fade(
+    readVolume(bed.howl, bed.id),
+    soundtrackVolume(),
+    voice || crashed ? 180 : 1500,
+    bed.id,
+  );
+  updateFilter();
 }
 
 // Howler accepts the sound ID as its single argument when reading instance volume.
@@ -242,9 +296,15 @@ const readVolume = (howl: Howl, id: number) =>
   (howl.volume as unknown as (id: number) => number).call(howl, id);
 
 export function setAudioProgress(value: number) {
-  if (Math.abs(value - progress) < 0.018) return;
-  progress = Math.max(0, Math.min(1, value));
-  mix();
+  const next = Math.min(1, Math.abs(value - previousScroll) * 130);
+  previousScroll = value;
+  scrollEnergy = scrollEnergy * 0.7 + next * 0.3;
+  updateFilter();
+}
+
+export function setAudioMotion(velocity: number) {
+  scrollEnergy = Math.max(Math.abs(velocity), scrollEnergy * 0.91);
+  updateFilter();
 }
 
 function patchBedFilter(howl: Howl, id: number) {
@@ -258,7 +318,7 @@ function patchBedFilter(howl: Howl, id: number) {
   if (!node || typeof node.connect !== "function") return;
   bedFilter ??= ctx.createBiquadFilter();
   bedFilter.type = "lowpass";
-  bedFilter.frequency.value = 300 + 5100 * progress ** 1.35;
+  bedFilter.frequency.value = 2500;
   bedFilter.disconnect();
   node.disconnect();
   node.connect(bedFilter);
@@ -271,41 +331,60 @@ async function startAmbient() {
   startingAmbient = true;
   try {
     const assets = await readManifest();
-    if (!audible() || useSiteStore.getState().introState !== "live") return;
-    const sources = [assets?.sounds["hum-loop"], assets?.sounds["ambient-bed"]];
+    if (!audible()) return;
+    const sources = [
+      assets?.sounds["hum-loop"],
+      assets?.sounds[soundtrackId] ?? assets?.sounds[legacySoundtrackId],
+    ];
     if (!sources[0] || !sources[1]) return;
     music = sources.map((asset, i) => {
       const howl = track(asset!);
       const id = howl.play();
       howl.volume(0, id);
       if (i === 1) howl.once("play", () => patchBedFilter(howl, id), id);
+      howl.fade(0, i === 0 ? 0.035 : soundtrackVolume(), 4000, id);
       return { howl, id };
     });
-    mix();
+    updateFilter();
   } finally {
     startingAmbient = false;
   }
 }
 
 export function activateLiveAudio() {
+  bootFinished = true;
   // The remaining sounds are requested on demand after the hero becomes live.
   void startAmbient();
 }
 
 export function bindAudioLifecycle() {
   const visibility = () => {
-    Howler.mute(!audible());
+    clearTimeout(hideTimer);
     if (document.hidden) {
       if (voice) {
         voice.howl.stop(voice.id);
         voice = null;
         caption(null);
-        mix();
       }
-      for (const entry of music) entry.howl.pause(entry.id);
+      for (const entry of music)
+        entry.howl.fade(readVolume(entry.howl, entry.id), 0, 180, entry.id);
+      hideTimer = window.setTimeout(() => {
+        for (const entry of music) entry.howl.pause(entry.id);
+        Howler.mute(true);
+      }, 200);
     } else {
-      for (const entry of music) entry.howl.play(entry.id);
-      if (useSiteStore.getState().introState === "live") activateLiveAudio();
+      Howler.mute(!audible());
+      if (!audible()) return;
+      for (const [i, entry] of music.entries()) {
+        if (!entry.howl.playing(entry.id)) entry.howl.play(entry.id);
+        entry.howl.fade(
+          readVolume(entry.howl, entry.id),
+          i === 0 ? 0.035 : soundtrackVolume(),
+          1500,
+          entry.id,
+        );
+      }
+      if (bootFinished || location.pathname === "/work") void startAmbient();
     }
   };
   document.addEventListener("visibilitychange", visibility);
@@ -317,6 +396,7 @@ export function stopCue() {
   for (const sound of tracks.values()) sound.stop();
   bedFilter?.disconnect();
   music = [];
+  riser = undefined;
   voice = null;
   caption(null);
 }

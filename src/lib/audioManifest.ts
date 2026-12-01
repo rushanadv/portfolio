@@ -12,3 +12,6 @@ export interface AudioManifest {
   voice_id: string | null;
   sounds: Record<string, AudioAsset>;
 }
+
+export const soundtrackId = "soundtrack-standby";
+export const legacySoundtrackId = "ambient-bed";
