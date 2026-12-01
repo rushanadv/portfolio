@@ -2,8 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { heroSignal } from "@/lib/heroSignal";
 import { gsap } from "@/lib/gsap";
-import { playCrtCue } from "@/lib/audio";
-import { useSiteStore } from "@/store/useSiteStore";
+import { playSound } from "@/lib/audio";
 
 const log = [
   { label: "whoami", dots: 32, result: `${site.name}, ${site.role}` },
@@ -33,10 +32,6 @@ function Characters({ text }: { text: string }) {
       </span>
     ),
   );
-}
-
-function tick() {
-  if (useSiteStore.getState().soundOn) playCrtCue("tick");
 }
 
 interface Props {
@@ -114,9 +109,10 @@ export function BootSequence({
           start,
         );
 
+        tl.call(() => playSound("key-tick"), [], start + 0.06 * speed);
         const ok = row.querySelector(".boot-ok");
         if (ok) {
-          tl.call(tick, [], start + 0.48 * speed);
+          tl.call(() => playSound("boot-ok"), [], start + 0.48 * speed);
           tl.fromTo(
             ok,
             { textShadow: "0 0 14px var(--phosphor), 0 0 3px currentColor" },

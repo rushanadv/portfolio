@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { useSiteStore } from "@/store/useSiteStore";
 import { site } from "@/content/site";
-import { playCrtCue, stopCue } from "@/lib/audio";
+import { playSound, playVoice } from "@/lib/audio";
 import { gsap } from "@/lib/gsap";
 import { heroSignal, resetHeroSignal } from "@/lib/heroSignal";
 
@@ -27,7 +26,8 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
 
       timeline.call(
         () => {
-          if (useSiteStore.getState().soundOn) playCrtCue("crash");
+          playSound("crash-alarm");
+          playVoice("voice-crash");
         },
         [],
         0.018,
@@ -60,6 +60,7 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
       }
       timeline
         .addLabel("tear", 0.75)
+        .call(() => playSound("glitch-burst"), [], "tear")
         .to(
           heroSignal,
           { tear: 0.87, duration: 0.4, ease: "power2.in" },
@@ -82,7 +83,7 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
           { screenX: 0.004, tear: 0, duration: 0.22, ease: "power3.in" },
           1.58,
         )
-        .call(stopCue, [], 1.77)
+        .call(() => playSound("crt-off"), [], 1.28)
         .set(heroSignal, { blackout: 1 }, 1.82)
         .set(dark, { autoAlpha: 1 }, 1.82)
         .to(heroSignal, { blackout: 1, duration: 0.35 }, 1.82);
@@ -90,7 +91,6 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
     return () => {
       context.revert();
       resetHeroSignal();
-      stopCue();
     };
   }, [onComplete]);
 

@@ -1,0 +1,170 @@
+type Sound = {
+  id: string;
+  kind: "sfx" | "music" | "voice";
+  prompt: string;
+  durationSeconds: number;
+  loop: boolean;
+  promptInfluence: number;
+  volume: number;
+  variants?: number;
+  sprite?: boolean;
+  ambient?: boolean;
+  text?: string;
+};
+
+const sfx = (
+  id: string,
+  durationSeconds: number,
+  volume: number,
+  prompt: string,
+  options: Partial<
+    Pick<Sound, "variants" | "sprite" | "loop" | "ambient" | "promptInfluence">
+  > = {},
+): Sound => ({
+  id,
+  kind: "sfx",
+  prompt,
+  durationSeconds,
+  loop: false,
+  promptInfluence: 0.66,
+  volume,
+  ...options,
+});
+
+export const systemVoice = {
+  voice_id: "JBFqnCBsd6RMkjVDRZzb",
+  prompt:
+    "calm low-pitched androgynous AI system voice, slightly robotic, clean studio quality",
+};
+
+function voice(id: string, text: string, durationSeconds: number): Sound {
+  return {
+    id,
+    kind: "voice",
+    text,
+    prompt: systemVoice.prompt,
+    durationSeconds,
+    loop: false,
+    promptInfluence: 0,
+    volume: 0.58,
+  };
+}
+
+export const sounds: Sound[] = [
+  sfx(
+    "crt-on",
+    2,
+    0.35,
+    "Close-miked vintage CRT television power relay. One soft electrical thunk, rising thin flyback whine, short static crackle, then clean decay. Dry, no music or voices.",
+  ),
+  sfx(
+    "crt-off",
+    1,
+    0.27,
+    "One old CRT shutdown: descending deflection zap, soft relay snap, then abrupt silence. Dry isolated electronics.",
+  ),
+  sfx(
+    "hum-loop",
+    10,
+    0.21,
+    "Seamless steady 60 Hz CRT electrical hum, faint harmonic transformer buzz and almost inaudible flyback whine. Constant level, no transients, no room or music.",
+    { loop: true, ambient: true },
+  ),
+  {
+    id: "ambient-bed",
+    kind: "music",
+    prompt:
+      "Dark minimal instrumental analog synth drone. Slow evolving warm detuned pads over a low pedal tone, small stereo movement, no drums, no melody, no voices or crescendos. Start and end at the same harmony and texture for a seamless ambient loop.",
+    durationSeconds: 60,
+    loop: true,
+    promptInfluence: 0.7,
+    volume: 0.34,
+    ambient: true,
+  },
+  sfx(
+    "key-tick",
+    0.14,
+    0.16,
+    "Exactly one soft mechanical keyboard key pressed close to a microphone; tight muted plastic tick in the first 50 ms followed by silence. Dry with no release click.",
+    { variants: 6, sprite: true },
+  ),
+  sfx(
+    "boot-ok",
+    0.24,
+    0.19,
+    "A tiny positive retro BIOS acknowledgment. Two unobtrusive ascending 8-bit sine notes with fast decay, first transient immediately. No music.",
+    { sprite: true },
+  ),
+  sfx(
+    "ui-hover",
+    0.1,
+    0.09,
+    "One almost subliminal digital glitch tick at the start. Quiet dry high-frequency blip, under 70 milliseconds, immediately silent.",
+    { sprite: true },
+  ),
+  sfx(
+    "ui-click",
+    0.18,
+    0.19,
+    "Single crisp close digital switch click in the first instant with a tiny narrow static tail, no echo.",
+    { sprite: true },
+  ),
+  sfx(
+    "glitch-burst",
+    0.6,
+    0.27,
+    "Short digital corruption: three stuttering pulses of chopped square wave and packet static, ends abruptly. No voices.",
+  ),
+  sfx(
+    "channel-switch",
+    0.5,
+    0.23,
+    "Old analog TV channel change, soft relay then compressed band-limited static bursts into a short low whoosh, ends clean.",
+  ),
+  sfx(
+    "tunnel-whoosh",
+    1.5,
+    0.32,
+    "Fast airy digital fly-through, a rising pitch and rushing filtered air with tiny data flecks, one smooth pass with a clean tail.",
+  ),
+  sfx(
+    "crash-alarm",
+    1.5,
+    0.23,
+    "Retro system failure alarm, two spaced low distorted buzz pulses, slight pitch instability, sharply cut silence, no shouting.",
+  ),
+  sfx(
+    "stack-thud",
+    0.32,
+    0.27,
+    "One small dense plastic block hits a wooden desk immediately, a deep soft knock with a little crisp plastic attack, no bounce or room echo.",
+    { variants: 3, sprite: true },
+  ),
+  sfx(
+    "vhs-rewind",
+    1.5,
+    0.3,
+    "VHS tape transport rewinding: a motor spins up into a mechanical tape squeal and a soft stop click. Dry and close.",
+  ),
+  sfx(
+    "hire-me-fireworks",
+    2,
+    0.27,
+    "Tiny retro arcade victory cue with an original rising square-wave arpeggio and a brief burst of glittering digital fireworks. Clean tail, no speech.",
+  ),
+  sfx(
+    "konami",
+    3,
+    0.28,
+    "Original chiptune power-up fanfare: quick ascending pulse-wave notes, a triangle bass answer and a short bright held ending. No recognizable game melody.",
+  ),
+  voice("voice-boot", "Signal acquired. Welcome.", 2.5),
+  voice("voice-crash", "Critical error. Rebooting in creative mode.", 3.6),
+  voice("voice-hire-me", "Permission granted. Let's talk.", 2.7),
+  voice("voice-god-mode", "God mode enabled.", 2.3),
+];
+
+export type SoundSpec = (typeof sounds)[number];
+export function variantCount(sound: SoundSpec) {
+  return sound.variants ?? (sound.kind === "sfx" ? 3 : 1);
+}

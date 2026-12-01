@@ -1,7 +1,7 @@
 import { gsap, ScrollTrigger } from "./gsap";
 import { startSmoothScroll, scrollSignal } from "./lenis";
 import { createDecryptPainter } from "./decryption";
-import { playChannelCue } from "./audio";
+import { playChannelCue, playSound, setAudioProgress } from "./audio";
 import { resetWorkSignal, workSignal } from "./workSignal";
 import { sectionIds, useSiteStore } from "@/store/useSiteStore";
 
@@ -60,6 +60,7 @@ export function startChoreography() {
     let projectStarts: number[] = [];
     let tunnelStart = 0;
     let previousChannel = -1;
+    let tunnelAudible = false;
     let changedAt = 0;
 
     const measure = () => {
@@ -75,6 +76,9 @@ export function startChoreography() {
       const position = timelinePosition.progress * end;
       const playing = useSiteStore.getState().introState === "live";
       workSignal.tunnel = playing ? local(position, tunnelStart, starts[1]) : 0;
+      const insideTunnel = workSignal.tunnel > 0.08 && workSignal.tunnel < 0.95;
+      if (insideTunnel && !tunnelAudible) playSound("tunnel-whoosh");
+      tunnelAudible = insideTunnel;
       paintBiography(
         local(
           position,
@@ -127,6 +131,7 @@ export function startChoreography() {
           : local(position, starts[index], starts[index + 1]);
       scrollSignal.section = index + Math.max(0, (span - 0.55) / 0.45);
       scrollSignal.progress = self.progress;
+      setAudioProgress(self.progress);
       workSignal.velocity = self.getVelocity();
       scrollSignal.velocity = gsap.utils.clamp(
         -1,

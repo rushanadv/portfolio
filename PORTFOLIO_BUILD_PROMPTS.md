@@ -237,19 +237,62 @@ PHASE 7: Contact as a REAL interactive terminal + easter eggs.
 ## PHASE 8: Sound design + micro-interactions polish
 
 ```
-PHASE 8: Sound + polish.
+PHASE 8: Sound design with ElevenLabs + polish.
 
-1. Sound (Howler, all off until ENTER/sound toggle, global volume, persisted preference):
-   - Ambient: low CRT hum + very subtle generative drone that shifts pitch slightly with scroll position.
-   - UI: soft keyboard ticks on typed text, a click on buttons, static bursts on project switches, a "thunk" on power-on/off, a whoosh in the tunnel.
-   - Keep files tiny (ogg + mp3 fallback, < 300 KB total). Placeholders are fine; list what I need to source (e.g. from freesound/zapsplat).
-2. Micro-interactions audit:
+I have an ElevenLabs Pro account. Use it to GENERATE the sound assets ONCE, at build/dev time, and ship them as static files. The site must never call ElevenLabs from the browser, and must not call it per visitor (cost + API key exposure).
+
+1. GENERATION SCRIPT: scripts/generate-sounds.ts (run with `npx tsx scripts/generate-sounds.ts`)
+   - Uses the official SDK `@elevenlabs/elevenlabs-js` (as a devDependency only) and reads the key from the shell for that one run: `ELEVENLABS_API_KEY=... npx tsx scripts/generate-sounds.ts`. Do NOT add the key to .env.local or any Next.js config; the website itself never needs it.
+   - A typed manifest (scripts/sounds.manifest.ts) lists every sound: { id, kind: 'sfx' | 'music' | 'voice', prompt, durationSeconds, loop, promptInfluence, volume }.
+   - SFX via the Text-to-Sound-Effects endpoint; ambient beds via the Music endpoint (instrumental); voice lines via Text-to-Speech.
+   - Generate 3 variations per SFX into /sounds-src/<id>/v1..v3.mp3 so I can pick the best; a `--only <id>` flag re-generates one sound; skip ids that already exist unless `--force`.
+   - Post-process with ffmpeg: trim silence, loudness-normalise (-16 LUFS for UI, -24 LUFS for ambient), short fades, seamless crossfade for loops, export .webm (opus) + .mp3 to /public/sounds/. Print a size table; total for everything except the ambient bed must stay < 400 KB.
+   - Write /public/sounds/manifest.json (id → files, duration, loop, default volume) that the runtime reads.
+
+2. SOUND LIST (write these as ElevenLabs prompts, make them specific; tune the wording):
+   - crt-on: old CRT television powering on, high-pitched whine rising, electrical thunk and static crackle, 2s
+   - crt-off: CRT switching off, collapsing electrical zap to silence, 1s
+   - hum-loop: low 60Hz CRT hum with faint electrical buzz, seamless loop, 10s
+   - ambient-bed (music): dark minimal ambient synth drone, analog, slow evolving pads, no drums, 60s, seamless loop
+   - key-tick (x6 variants): single soft mechanical keyboard key press, close mic, very short
+   - boot-ok: tiny retro computer confirmation beep, 8-bit, short
+   - ui-hover: very subtle digital glitch tick, 0.1s
+   - ui-click: crisp digital click with tiny static tail
+   - glitch-burst: digital data corruption glitch, stuttering static, 0.6s
+   - channel-switch: analog TV channel change, static burst whoosh, 0.5s
+   - tunnel-whoosh: fast airy digital whoosh with rising pitch, 1.5s
+   - crash-alarm: system failure alarm, distorted error buzz, 1.5s
+   - stack-thud (x3): small heavy plastic block landing on desk
+   - vhs-rewind: VHS tape rewinding, whirring mechanical squeal, 1.5s
+   - hire-me-fireworks: retro arcade victory jingle with sparkle, 2s
+   - konami: chiptune power-up fanfare, 3s
+
+3. VOICE (the WOW moment, keep it rare):
+   - Pick or design ONE voice: calm, low, slightly synthetic "system AI" (voice design prompt: "calm low-pitched androgynous AI system voice, slightly robotic, clean studio quality"). Save the voice_id in the manifest.
+   - Lines, generated once:
+     - boot: "Signal acquired. Welcome."
+     - crash: "Critical error. Rebooting in creative mode."
+     - hire-me: "Permission granted. Let's talk."
+     - god-mode: "God mode enabled."
+   - Process voice with a light bitcrush/radio band-pass + short reverb via ffmpeg so it fits the CRT world.
+   - Subtitles: show the line typed out in the terminal font while it plays.
+
+4. RUNTIME (src/lib/audio.ts, Howler):
+   - Everything muted until ENTER (user gesture) / sound toggle; persist preference; respect prefers-reduced-motion by defaulting sound off.
+   - Lazy-load: only crt-on, key-tick, ui-* and boot preload; the rest load after the hero is live.
+   - Sprite the short UI sounds into one file to cut requests.
+   - Random variant + slight pitch/rate randomisation (±6%) on ticks/thuds so repeats never sound robotic.
+   - Ambient: hum-loop + ambient-bed crossfaded; bed low-pass filter opens with scroll progress; duck the bed under voice lines (sidechain-style volume dip).
+   - Mute automatically when the tab is hidden.
+   - Replace the placeholder .wav files in /public/sounds and remove them.
+
+5. Micro-interactions audit:
    - Every link/button: glitch-scramble text on hover (characters randomize then resolve left to right).
    - Magnetic buttons.
    - Section titles: split-text reveals.
    - Page transitions between / and /work/[slug] use the channel-switch effect.
-3. Loading: real asset preload manager feeding the boot log; nothing pops in late.
-4. Make sure every animation has an easing that feels intentional (expo.out / power4.inOut). No linear tweens except where they're meant to be mechanical.
+6. Loading: real asset preload manager feeding the boot log; nothing pops in late.
+7. Make sure every animation has an easing that feels intentional (expo.out / power4.inOut). No linear tweens except where they're meant to be mechanical.
 ```
 
 ---

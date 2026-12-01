@@ -1,0 +1,272 @@
+{
+  "source": "elevenlabs",
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "sounds": {
+    "crt-on": {
+      "files": [
+        "/sounds/crt-on.webm",
+        "/sounds/crt-on.mp3"
+      ],
+      "duration": 1.515583,
+      "loop": false,
+      "volume": 0.35
+    },
+    "crt-off": {
+      "files": [
+        "/sounds/crt-off.webm",
+        "/sounds/crt-off.mp3"
+      ],
+      "duration": 0.850583,
+      "loop": false,
+      "volume": 0.27
+    },
+    "hum-loop": {
+      "files": [
+        "/sounds/hum-loop.webm",
+        "/sounds/hum-loop.mp3"
+      ],
+      "duration": 10,
+      "loop": true,
+      "volume": 0.21
+    },
+    "ambient-bed": {
+      "files": [
+        "/sounds/ambient-bed.webm",
+        "/sounds/ambient-bed.mp3"
+      ],
+      "duration": 60,
+      "loop": true,
+      "volume": 0.34
+    },
+    "key-tick": {
+      "files": [
+        "/sounds/ui.webm",
+        "/sounds/ui.mp3"
+      ],
+      "duration": 0.14,
+      "loop": false,
+      "volume": 0.16,
+      "sprite": [
+        [
+          0,
+          140
+        ],
+        [
+          230,
+          140
+        ],
+        [
+          460,
+          140
+        ],
+        [
+          690.0000000000001,
+          140
+        ],
+        [
+          920,
+          140
+        ],
+        [
+          1150.0000000000002,
+          140
+        ]
+      ]
+    },
+    "boot-ok": {
+      "files": [
+        "/sounds/ui.webm",
+        "/sounds/ui.mp3"
+      ],
+      "duration": 0.24,
+      "loop": false,
+      "volume": 0.19,
+      "sprite": [
+        [
+          1380.0000000000002,
+          240
+        ],
+        [
+          1710.0000000000002,
+          240
+        ],
+        [
+          2040,
+          240
+        ]
+      ]
+    },
+    "ui-hover": {
+      "files": [
+        "/sounds/ui.webm",
+        "/sounds/ui.mp3"
+      ],
+      "duration": 0.1,
+      "loop": false,
+      "volume": 0.09,
+      "sprite": [
+        [
+          2370,
+          100
+        ],
+        [
+          2560,
+          100
+        ],
+        [
+          2750,
+          100
+        ]
+      ]
+    },
+    "ui-click": {
+      "files": [
+        "/sounds/ui.webm",
+        "/sounds/ui.mp3"
+      ],
+      "duration": 0.18,
+      "loop": false,
+      "volume": 0.19,
+      "sprite": [
+        [
+          2940,
+          125.146
+        ],
+        [
+          3155.1459999999997,
+          180
+        ],
+        [
+          3425.1459999999997,
+          134.438
+        ]
+      ]
+    },
+    "glitch-burst": {
+      "files": [
+        "/sounds/glitch-burst.webm",
+        "/sounds/glitch-burst.mp3"
+      ],
+      "duration": 0.6,
+      "loop": false,
+      "volume": 0.27
+    },
+    "channel-switch": {
+      "files": [
+        "/sounds/channel-switch.webm",
+        "/sounds/channel-switch.mp3"
+      ],
+      "duration": 0.480042,
+      "loop": false,
+      "volume": 0.23
+    },
+    "tunnel-whoosh": {
+      "files": [
+        "/sounds/tunnel-whoosh.webm",
+        "/sounds/tunnel-whoosh.mp3"
+      ],
+      "duration": 1.480042,
+      "loop": false,
+      "volume": 0.32
+    },
+    "crash-alarm": {
+      "files": [
+        "/sounds/crash-alarm.webm",
+        "/sounds/crash-alarm.mp3"
+      ],
+      "duration": 1.480042,
+      "loop": false,
+      "volume": 0.23
+    },
+    "stack-thud": {
+      "files": [
+        "/sounds/stack-thud.webm",
+        "/sounds/stack-thud.mp3"
+      ],
+      "duration": 0.32,
+      "loop": false,
+      "volume": 0.27,
+      "sprite": [
+        [
+          0,
+          320
+        ],
+        [
+          410,
+          267.688
+        ],
+        [
+          767.6879999999999,
+          320
+        ]
+      ]
+    },
+    "vhs-rewind": {
+      "files": [
+        "/sounds/vhs-rewind.webm",
+        "/sounds/vhs-rewind.mp3"
+      ],
+      "duration": 1.480042,
+      "loop": false,
+      "volume": 0.3
+    },
+    "hire-me-fireworks": {
+      "files": [
+        "/sounds/hire-me-fireworks.webm",
+        "/sounds/hire-me-fireworks.mp3"
+      ],
+      "duration": 2,
+      "loop": false,
+      "volume": 0.27
+    },
+    "konami": {
+      "files": [
+        "/sounds/konami.webm",
+        "/sounds/konami.mp3"
+      ],
+      "duration": 3,
+      "loop": false,
+      "volume": 0.28
+    },
+    "voice-boot": {
+      "files": [
+        "/sounds/voice-boot.webm",
+        "/sounds/voice-boot.mp3"
+      ],
+      "duration": 1.719021,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "Signal acquired. Welcome."
+    },
+    "voice-crash": {
+      "files": [
+        "/sounds/voice-crash.webm",
+        "/sounds/voice-crash.mp3"
+      ],
+      "duration": 2.844604,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "Critical error. Rebooting in creative mode."
+    },
+    "voice-hire-me": {
+      "files": [
+        "/sounds/voice-hire-me.webm",
+        "/sounds/voice-hire-me.mp3"
+      ],
+      "duration": 1.7885,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "Permission granted. Let's talk."
+    },
+    "voice-god-mode": {
+      "files": [
+        "/sounds/voice-god-mode.webm",
+        "/sounds/voice-god-mode.mp3"
+      ],
+      "duration": 1.282229,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "God mode enabled."
+    }
+  }
+}

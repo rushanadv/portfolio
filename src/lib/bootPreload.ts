@@ -2,15 +2,17 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { preloadCrtAudio } from "./audio";
+import { site } from "@/content/site";
+import { projectCover } from "./projectMedia";
+import { preloadBootAudio } from "./audio";
 
-type BootAsset = "mono" | "display" | "audio" | "scene";
+type BootAsset = "mono" | "display" | "audio" | "scene" | "covers";
 type AssetStatus = "ready" | "fallback";
 type AssetResults = Partial<Record<BootAsset, AssetStatus>>;
 
 const useAssetResults = create<AssetResults>(() => ({}));
 
-const bootAssets: BootAsset[] = ["mono", "display", "audio", "scene"];
+const bootAssets: BootAsset[] = ["mono", "display", "audio", "scene", "covers"];
 
 export function finishBootAsset(
   asset: BootAsset,
@@ -50,8 +52,34 @@ export function useBootPreload(enabled: boolean) {
       );
     }
 
-    preloadCrtAudio().then((source) =>
+    let alive = true;
+    const timeout = window.setTimeout(
+      () => finishBootAsset("covers", "fallback"),
+      5500,
+    );
+    void Promise.allSettled(
+      site.projects.map((project, index) => {
+        const image = new Image();
+        image.src = projectCover(project, index);
+        return image.decode();
+      }),
+    ).then((results) => {
+      if (!alive) return;
+      clearTimeout(timeout);
+      finishBootAsset(
+        "covers",
+        results.every(({ status }) => status === "fulfilled")
+          ? "ready"
+          : "fallback",
+      );
+    });
+
+    preloadBootAudio().then((source) =>
       finishBootAsset("audio", source ? "ready" : "fallback"),
     );
+    return () => {
+      alive = false;
+      clearTimeout(timeout);
+    };
   }, [enabled]);
 }
