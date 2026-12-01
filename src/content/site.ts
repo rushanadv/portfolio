@@ -2,6 +2,7 @@ import type { Theme } from "@/lib/themes";
 
 export interface Project {
   slug: string;
+  featured?: boolean;
   title: string;
   year: number;
   role: string;
@@ -122,6 +123,7 @@ export const site: SiteContent = {
   projects: [
     {
       slug: "docsdrive",
+      featured: true,
       title: "DocsDrive",
       year: 2026,
       role: "Developer",
@@ -135,6 +137,7 @@ export const site: SiteContent = {
     },
     {
       slug: "vaani",
+      featured: true,
       title: "Vaani",
       year: 2026,
       role: "Developer",
@@ -148,6 +151,7 @@ export const site: SiteContent = {
     },
     {
       slug: "nyaylink",
+      featured: true,
       title: "NyayLink",
       year: 2026,
       role: "Developer",

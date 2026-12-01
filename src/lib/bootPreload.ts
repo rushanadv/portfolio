@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { site } from "@/content/site";
-import { projectCover } from "./projectMedia";
+import { featuredProjects, projectCover } from "./projectMedia";
 import { preloadBootAudio } from "./audio";
 
 type BootAsset = "mono" | "display" | "audio" | "scene" | "covers";
@@ -58,7 +57,7 @@ export function useBootPreload(enabled: boolean) {
       5500,
     );
     void Promise.allSettled(
-      site.projects.map((project, index) => {
+      featuredProjects.map((project, index) => {
         const image = new Image();
         image.src = projectCover(project, index);
         return image.decode();

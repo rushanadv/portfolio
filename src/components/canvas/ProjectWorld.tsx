@@ -12,10 +12,9 @@ import {
   type Mesh,
   type Texture,
 } from "three";
-import { projectCover } from "@/lib/projectMedia";
+import { featuredProjects, projectCover } from "@/lib/projectMedia";
 import { projectFrame, workSignal } from "@/lib/workSignal";
 import { projectFragment, projectVertex } from "@/shaders/projectMedia";
-import { site } from "@/content/site";
 import { useSiteStore } from "@/store/useSiteStore";
 import type { AsciiProjectSignal } from "./AsciiEffect";
 
@@ -58,7 +57,7 @@ export function ProjectWorld({ display }: { display: AsciiProjectSignal }) {
     const textures = images.current;
     const videoCache = videos.current;
     const loader = new TextureLoader();
-    site.projects.forEach((project, i) =>
+    featuredProjects.forEach((project, i) =>
       loader.load(
         projectCover(project, i),
         (texture) => {
@@ -115,7 +114,7 @@ export function ProjectWorld({ display }: { display: AsciiProjectSignal }) {
   useFrame(({ size, clock }, dt) => {
     const live = useSiteStore.getState().introState === "live";
     const next = live ? workSignal.index : -1;
-    const project = site.projects[next];
+    const project = featuredProjects[next];
     const step = Math.min(dt, 0.08);
     const held = Boolean(project && next === workSignal.held);
     if (next !== index.current) {
