@@ -1,9 +1,10 @@
 import { RevealTitle } from "./RevealTitle";
 import { site } from "@/content/site";
-import { ClockTime } from "./ClockTime";
+import { AboutIdCard } from "./AboutIdCard";
+import { AboutStickers } from "./AboutStickers";
 import { DecryptText } from "./DecryptText";
 
-export function About() {
+export function About({ commits = null }: { commits?: number | null }) {
   return (
     <section
       id="about"
@@ -16,27 +17,8 @@ export function About() {
           <RevealTitle id="about-title">About</RevealTitle>
           <DecryptText text={site.bio} phrases={site.bioHighlights} />
         </div>
-        <aside className="about-system" aria-label="System info">
-          <h3>
-            <span aria-hidden="true">┌─</span> SYSTEM INFO
-          </h3>
-          <dl>
-            <div>
-              <dt>Location</dt>
-              <dd>{site.location}</dd>
-            </div>
-            <div>
-              <dt>Local time</dt>
-              <dd>
-                <ClockTime /> <span>{site.timeZone}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Currently</dt>
-              <dd>Building {site.currentlyBuilding}</dd>
-            </div>
-          </dl>
-        </aside>
+        <AboutIdCard />
+        <AboutStickers commits={commits} />
       </div>
     </section>
   );

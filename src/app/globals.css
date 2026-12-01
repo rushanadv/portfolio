@@ -2315,3 +2315,178 @@ html[data-signal-god] .scene-fallback pre {
     border-inline-start: 0;
   }
 }
+
+/* Phase 16 part 1: About dossier */
+.id-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s ease-out;
+  overflow: hidden;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--phosphor) 14%, transparent);
+}
+.id-card:not([data-live]) {
+  opacity: 0;
+  transform: perspective(900px) rotateY(-80deg) translateX(40px);
+}
+.id-card[data-live] {
+  animation: id-flip 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes id-flip {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-80deg) translateX(40px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.id-card dl > div {
+  opacity: 0;
+}
+.id-card[data-live] dl > div {
+  animation: id-row 0.5s steps(8, end) both;
+  animation-delay: calc(0.55s + var(--row) * 0.14s);
+}
+@keyframes id-row {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+.id-badge {
+  float: right;
+  padding: 0 0.5rem;
+  border: 1px solid var(--phosphor);
+  letter-spacing: 0.1em;
+}
+.id-online {
+  color: var(--phosphor);
+  animation: id-pulse 1.6s ease-in-out infinite;
+}
+@keyframes id-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.id-ping {
+  color: var(--phosphor);
+  font-variant-numeric: tabular-nums;
+}
+.id-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--shine-x, 50%) var(--shine-y, 0%),
+    rgb(255 255 255 / 14%),
+    transparent 45%
+  );
+  mix-blend-mode: screen;
+}
+.id-print {
+  position: relative;
+  height: 74px;
+  margin: 0.4rem 1rem 1rem;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: end start;
+  padding: 0.3rem 0.5rem;
+}
+.id-print small {
+  position: relative;
+  z-index: 1;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.id-print-lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse at 50% 120%,
+    var(--phosphor) 0 1px,
+    transparent 1px 5px
+  );
+  opacity: 0.35;
+}
+.id-print-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 0;
+  background: var(--phosphor);
+  box-shadow: 0 0 12px var(--phosphor);
+  opacity: 0;
+}
+.id-card[data-live] .id-print-scan {
+  animation: id-scan 1.6s ease-in-out 1.6s 2 both;
+}
+@keyframes id-scan {
+  0%,
+  100% {
+    top: 0;
+    opacity: 1;
+  }
+  50% {
+    top: calc(100% - 2px);
+    opacity: 1;
+  }
+}
+.about-stickers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.sticker {
+  position: absolute;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--phosphor);
+  background: rgb(5 6 7 / 85%);
+  color: var(--phosphor);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  will-change: transform;
+}
+.sticker[data-i="0"] {
+  right: 6%;
+  top: 14%;
+}
+.sticker[data-i="1"] {
+  right: 30%;
+  bottom: 12%;
+}
+.sticker[data-i="2"] {
+  right: 3%;
+  bottom: 24%;
+}
+@media (max-width: 800px) {
+  .about-stickers {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .id-card:not([data-live]),
+  .id-card dl > div {
+    opacity: 1;
+    transform: none;
+  }
+  .id-card[data-live],
+  .id-card[data-live] dl > div,
+  .id-online {
+    animation: none;
+  }
+}
+
+.about-panel {
+  position: relative;
+}
