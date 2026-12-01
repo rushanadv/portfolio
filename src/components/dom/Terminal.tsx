@@ -1,35 +1,32 @@
-import { site } from "@/content/site";
-
-const socials = [
-  ["GitHub", site.socials.github],
-  ["LinkedIn", site.socials.linkedin],
-  ["X", site.socials.x],
-  ["Résumé", site.socials.resume],
-].filter(([, href]) => href);
+import { RevealTitle } from "./RevealTitle";
+import { site, socialLinks } from "@/content/site";
+import { TerminalWindow } from "./TerminalWindow";
+import styles from "./terminal.module.css";
 
 export function Terminal() {
   return (
     <section
       id="contact"
       tabIndex={-1}
-      className="panel section-panel"
+      className={`panel ${styles.contact}`}
       aria-labelledby="contact-title"
     >
-      <div className="section-copy">
-        <h2 id="contact-title">Contact</h2>
-        <a className="read-link contact-email" href={`mailto:${site.email}`}>
-          <span aria-hidden="true">↗</span> {site.email}
+      <div className={styles.header}>
+        <RevealTitle id="contact-title">Contact</RevealTitle>
+        <a className={styles.email} href={`mailto:${site.email}`}>
+          Say hello <span aria-hidden="true">→</span>
         </a>
-        {socials.length > 0 && (
+        {socialLinks.length > 0 && (
           <ul className="socials">
-            {socials.map(([name, href]) => (
-              <li key={name}>
-                <a href={href}>{name}</a>
+            {socialLinks.map(({ label, href }) => (
+              <li key={label}>
+                <a href={href}>{label}</a>
               </li>
             ))}
           </ul>
         )}
       </div>
+      <TerminalWindow />
     </section>
   );
 }

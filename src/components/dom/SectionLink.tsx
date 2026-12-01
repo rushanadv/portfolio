@@ -29,8 +29,8 @@ export function SectionLink({
           return;
         event.preventDefault();
         if (location.hash !== href) history.pushState(null, "", href);
-        scrollToSection(section);
         onFollow?.();
+        scrollToSection(section);
       }}
     />
   );

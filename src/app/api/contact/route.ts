@@ -1,93 +1,155 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import {
+  contactFields,
+  type ContactMessage,
+  validateContactField,
+} from "@/lib/contactFields";
 
-const maxBodyBytes = 8192;
+const maxBodyBytes = 20_000;
+const windowMs = 10 * 60_000;
+const maxRequests = 5;
+const maxClients = 4096;
+const clients = new Map<string, { attempts: number; expiresAt: number }>();
+
+function retryAfter(request: Request) {
+  const client =
+    (process.env.VERCEL === "1"
+      ? request.headers.get("x-vercel-forwarded-for")
+      : null
+    )
+      ?.split(",")[0]
+      ?.trim() || "local";
+  const now = Date.now();
+  const existing = clients.get(client);
+  if (existing && existing.expiresAt > now) {
+    if (existing.attempts >= maxRequests) {
+      return Math.ceil((existing.expiresAt - now) / 1000);
+    }
+    existing.attempts++;
+    return 0;
+  }
+
+  if (clients.size >= maxClients) {
+    for (const [key, entry] of clients) {
+      if (entry.expiresAt <= now) clients.delete(key);
+    }
+    if (clients.size >= maxClients) return 60;
+  }
+  clients.set(client, { attempts: 1, expiresAt: now + windowMs });
+  return 0;
+}
+
+async function readMessage(request: Request): Promise<unknown> {
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("Missing body");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0;
+  let body = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return JSON.parse(body + decoder.decode());
+      bytes += value.byteLength;
+      if (bytes > maxBodyBytes) throw new Error("Body too large");
+      body += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
 
 export async function POST(request: Request) {
-  const webhook = process.env.CONTACT_WEBHOOK_URL;
-  const token = process.env.CONTACT_WEBHOOK_TOKEN;
-  if (!webhook || !token) {
+  if (
+    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+    "application/json"
+  ) {
     return NextResponse.json(
-      {
-        error:
-          "Contact submissions are unavailable. Please use the email link.",
-      },
-      { status: 503 },
+      { error: "Send a JSON message." },
+      { status: 415 },
     );
   }
 
-  if (request.headers.get("authorization") !== `Bearer ${token}`) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-
-  const length = Number(request.headers.get("content-length"));
-  if (!Number.isInteger(length) || length <= 0 || length > maxBodyBytes) {
+  const delay = retryAfter(request);
+  if (delay) {
     return NextResponse.json(
-      { error: "Invalid request size." },
-      { status: 400 },
+      {
+        error:
+          "Too many requests. Try again in a few minutes or use the email link.",
+      },
+      { status: 429, headers: { "Retry-After": String(delay) } },
     );
   }
 
   let data: unknown;
   try {
-    const body = await request.text();
-    if (Buffer.byteLength(body, "utf8") > maxBodyBytes) {
-      return NextResponse.json(
-        { error: "Invalid request size." },
-        { status: 400 },
-      );
-    }
-    data = JSON.parse(body);
+    data = await readMessage(request);
   } catch {
     return NextResponse.json(
-      { error: "Send a valid JSON object." },
+      { error: "Send a valid JSON message under 20 KB." },
       { status: 400 },
     );
   }
 
-  if (
-    !data ||
-    typeof data !== "object" ||
-    !("name" in data) ||
-    !("email" in data) ||
-    !("message" in data)
-  ) {
+  const body =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const payload: ContactMessage = { name: "", email: "", message: "" };
+  for (const field of contactFields) {
+    const value = body[field];
+    payload[field] = typeof value === "string" ? value.trim() : "";
+    const error = validateContactField(field, payload[field]);
+    if (error) return NextResponse.json({ error }, { status: 422 });
+  }
+
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  const to = process.env.CONTACT_TO_EMAIL;
+  if (!apiKey || !from || !to) {
     return NextResponse.json(
-      { error: "Name, email, and message are required." },
-      { status: 422 },
+      { error: "Terminal delivery is unavailable. Please use the email link." },
+      { status: 503 },
     );
   }
 
-  const name = typeof data.name === "string" ? data.name.trim() : "";
-  const email = typeof data.email === "string" ? data.email.trim() : "";
-  const message = typeof data.message === "string" ? data.message.trim() : "";
-  if (
-    !name ||
-    name.length > 120 ||
-    email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    !message ||
-    message.length > 4000
-  ) {
-    return NextResponse.json(
-      { error: "Check the name, email address, and message." },
-      { status: 422 },
-    );
-  }
+  const submissionId = request.headers.get("idempotency-key");
+  const idempotencyKey =
+    submissionId && /^[0-9a-f-]{36}$/i.test(submissionId)
+      ? createHash("sha256")
+          .update(submissionId)
+          .update(JSON.stringify(payload))
+          .digest("hex")
+      : null;
 
   try {
-    const response = await fetch(webhook, {
+    const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, message }),
-      signal: AbortSignal.timeout(5000),
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        ...(idempotencyKey
+          ? { "Idempotency-Key": `signal/${idempotencyKey}` }
+          : {}),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        reply_to: payload.email,
+        subject: "New SIGNAL portfolio message",
+        text: `From: ${payload.name} <${payload.email}>\n\n${payload.message}`,
+      }),
+      signal: AbortSignal.timeout(8000),
       redirect: "error",
     });
     if (response.ok) return NextResponse.json({ ok: true });
   } catch {
-    // External transport failures share the same response.
+    // A timeout and a rejected delivery use the same public response.
   }
   return NextResponse.json(
-    { error: "The message could not be delivered." },
+    {
+      error:
+        "Delivery could not be confirmed. Try again or use the email link.",
+    },
     { status: 502 },
   );
 }

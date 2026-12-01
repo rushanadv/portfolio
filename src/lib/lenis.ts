@@ -31,3 +31,8 @@ export function scrollToSection(section: Section) {
     target.scrollIntoView();
   }
 }
+
+export function scrollImmediately(top: number) {
+  if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+  else window.scrollTo({ top, behavior: "instant" });
+}
