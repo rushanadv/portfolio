@@ -23,6 +23,7 @@ import { AsciiEffect, type AsciiProjectSignal } from "./AsciiEffect";
 import { GlyphTunnel } from "./GlyphTunnel";
 import { ProjectWorld } from "./ProjectWorld";
 import { AvatarBust } from "./AvatarBust";
+import { site } from "@/content/site";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { useSiteStore } from "@/store/useSiteStore";
 import { SignalFallback } from "./SignalFallback";
@@ -122,7 +123,7 @@ function PortfolioScene({
       <GlyphTunnel light={light} />
       <PortfolioGlyphField />
       <ProjectWorld display={project} />
-      <StackSlot display={project} />
+      {!site.stackComingSoon && <StackSlot display={project} />}
       <AvatarBust
         lightTier={light}
         assets={avatarAssets}

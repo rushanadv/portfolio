@@ -78,6 +78,7 @@ interface SiteContent {
   crashLog: [string, string, string];
   socials: { github: string; linkedin: string; x: string; resume: string };
   projects: Project[];
+  stackComingSoon: boolean;
   stack: StackItem[];
   experience: ExperienceItem[];
 }
@@ -176,6 +177,7 @@ export const site: SiteContent = {
       previewVideo: "/img/projects/channel-4-preview.mp4",
     },
   ],
+  stackComingSoon: true,
   stack: [
     { name: "React", mark: "(*)", category: "frontend", level: "Advanced" },
     {

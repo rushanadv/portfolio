@@ -1,5 +1,6 @@
 "use client";
 
+import { ComingSoon } from "./PhaseTen";
 import { RevealTitle } from "./RevealTitle";
 import { useEffect, useState } from "react";
 import { site, type StackCategory } from "@/content/site";
@@ -10,6 +11,33 @@ type OrientationConstructor = typeof DeviceOrientationEvent & {
 };
 
 export function Stack() {
+  if (!site.stackComingSoon) return <InteractiveStack />;
+  const focus = new Set(["Three.js", "GLSL", "Next.js", "TypeScript"]);
+  const learning = site.stack
+    .filter(({ name }) => focus.has(name))
+    .sort(
+      (a, b) => Number(b.level === "Learning") - Number(a.level === "Learning"),
+    )
+    .map(({ name }) => name);
+
+  return (
+    <section
+      id="stack"
+      tabIndex={-1}
+      className="panel experience-panel"
+      aria-labelledby="stack-title"
+    >
+      <div className="section-copy">
+        <RevealTitle id="stack-title">Stack</RevealTitle>
+      </div>
+      <ComingSoon>
+        <p>&gt; still compiling… currently learning: {learning.join(" · ")}</p>
+      </ComingSoon>
+    </section>
+  );
+}
+
+function InteractiveStack() {
   const [category, setCategory] = useState<StackCategory | null>(null);
   const [tiltState, setTiltState] = useState<
     "available" | "listening" | "active" | "unavailable" | null

@@ -66,7 +66,7 @@ export function MotionMarquee() {
 const coming = "COMING SOON";
 const glyphs = "01▓▒░{}%#×";
 
-export function ComingSoon() {
+export function ComingSoon({ children }: { children?: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!root.current) return;
@@ -139,10 +139,12 @@ export function ComingSoon() {
   }, []);
   return (
     <div className="git-empty" ref={root}>
-      <p className="git-fatal">
-        fatal: your current branch &apos;main&apos; does not have any commits
-        yet
-      </p>
+      {!children && (
+        <p className="git-fatal">
+          fatal: your current branch &apos;main&apos; does not have any commits
+          yet
+        </p>
+      )}
       <h3>
         <span className="sr-only">{coming}</span>
         <span aria-hidden="true">
@@ -158,16 +160,20 @@ export function ComingSoon() {
           ))}
         </span>
       </h3>
-      <p className="git-head">
-        HEAD → main{" "}
-        <span className="git-caret" aria-hidden="true">
-          █
-        </span>
-      </p>
-      <p>&gt; awaiting first commit… open to internships &amp; freelance</p>
-      <SectionLink className="read-link" section="contact">
-        git checkout contact
-      </SectionLink>
+      {children ?? (
+        <>
+          <p className="git-head">
+            HEAD → main{" "}
+            <span className="git-caret" aria-hidden="true">
+              █
+            </span>
+          </p>
+          <p>&gt; awaiting first commit… open to internships &amp; freelance</p>
+          <SectionLink className="read-link" section="contact">
+            git checkout contact
+          </SectionLink>
+        </>
+      )}
     </div>
   );
 }
