@@ -11,7 +11,7 @@ import {
 import { createGlyphAtlas } from "@/lib/glyphAtlas";
 import { destructSignal } from "@/lib/selfDestruct";
 
-const count = 20000;
+const count = 60000;
 function Glyphs() {
   const mesh = useRef<InstancedMesh>(null);
   const material = useMemo(
@@ -34,15 +34,16 @@ function Glyphs() {
       varying vec2 mark;
       varying float heat,life,code;
       void main(){
-        float t=max(0.,time-3.6);
+        float start=mix(3.6,6.6,step(.5,fract(seed.y*13.7)));
+        float t=max(0.,time-start);
         float a=seed.x*6.2831853;
         vec2 ray=vec2(cos(a),sin(a));
-        float dist=(.35+seed.y*1.9)*(1.-exp(-t*2.6));
+        float dist=(.35+seed.y*(start>5.?2.8:1.9))*(1.-exp(-t*2.6));
         vec2 p=ray*dist;
         float ember=smoothstep(1.1,2.45,t);
         p=mix(p,p*.48+vec2(sin(seed.z*37.+t)*.08,(t-1.)*.2-.4),ember);
         heat=max(0.,1.-t*(.24+seed.y*.56));
-        life=step(3.6,time)*mix(1.-smoothstep(.35,1.6+seed.z,t),.25*step(.94,seed.z)*max(0.,1.-t*.105),ember);
+        life=step(start,time)*mix(1.-smoothstep(.35,1.6+seed.z,t),.25*step(.94,seed.z)*max(0.,1.-t*.105),ember);
         float lengthwise=.0035+heat*.019*seed.y;
         p+=ray*position.y*lengthwise+vec2(ray.y,-ray.x)*position.x*.004;
         gl_Position=vec4(p.x/aspect,p.y,0.,1.);

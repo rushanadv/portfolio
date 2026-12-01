@@ -328,3 +328,62 @@
     box-shadow: 0 0 0.7rem #ed573a66;
   }
 }
+
+/* Phase 16 part 6: bigger blast */
+.crack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+}
+.crack path {
+  fill: none;
+  stroke: #fff5df;
+  stroke-width: 0.35;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px #ff7a3a);
+}
+.fireball {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 46vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  opacity: 0;
+  z-index: 2;
+  background: radial-gradient(
+    circle,
+    #fff6c8 0%,
+    #ffb23a 28%,
+    #f04a14 58%,
+    #6a0c08 78%,
+    transparent 100%
+  );
+  filter: blur(6px);
+  mix-blend-mode: screen;
+}
+.stem {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 12vmin;
+  height: 55%;
+  translate: -50% 0;
+  opacity: 0;
+  z-index: 2;
+  background: linear-gradient(
+    to top,
+    #ff6a1a 0%,
+    #c0270f 45%,
+    transparent 100%
+  );
+  filter: blur(10px);
+  mix-blend-mode: screen;
+}

@@ -39,6 +39,22 @@ class ParticleBoundary extends Component<
   }
 }
 
+// Deterministic radial cracks from the centre of the screen.
+const cracks = Array.from({ length: 18 }, (_, i) => {
+  const angle = (i / 18) * Math.PI * 2 + (i % 3) * 0.07;
+  const reach = 38 + ((i * 17) % 26);
+  let x = 50;
+  let y = 50;
+  let d = "M50 50";
+  for (let step = 1; step <= 5; step += 1) {
+    const jitter = (((i * 7 + step * 13) % 11) - 5) * 0.012;
+    x += Math.cos(angle + jitter * step) * (reach / 5);
+    y += Math.sin(angle + jitter * step) * (reach / 5);
+    d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d;
+});
+
 function cinematicAllowed() {
   return Boolean(
     document.querySelector('.scene[data-gpu-tier="high"]') &&
@@ -85,6 +101,7 @@ export function DoNotPress() {
   const hum = useRef<(() => void) | undefined>(undefined);
   const clicks = useRef({ first: -Infinity, last: -Infinity });
   const rewinding = useRef(false);
+  const nukeTimer = useRef(0);
   const rewindTween = useRef<gsap.core.Timeline | null>(null);
 
   function stopHum() {
@@ -104,6 +121,11 @@ export function DoNotPress() {
     }
     stopHum();
     setArmed(false);
+    try {
+      const presses = Number(sessionStorage.getItem("signal-dnp") ?? "0") + 1;
+      sessionStorage.setItem("signal-dnp", String(presses));
+      if (presses >= 3) setAchievement(true);
+    } catch {}
     const rich = cinematicAllowed();
     setSequence({ rich, debris: rich ? collectDebris() : [] });
   }
@@ -228,6 +250,15 @@ export function DoNotPress() {
           armed ? "Press the red button" : "Open the red button safety cover"
         }
         onClick={activate}
+        onPointerDown={() => {
+          if (!armed) return;
+          window.clearTimeout(nukeTimer.current);
+          nukeTimer.current = window.setTimeout(() => {
+            destructSignal.nuke = true;
+            trigger.current?.setAttribute("data-nuke", "true");
+          }, 3000);
+        }}
+        onPointerUp={() => window.clearTimeout(nukeTimer.current)}
         onPointerEnter={approaches}
         onPointerLeave={stopHum}
         onFocus={approaches}
@@ -275,6 +306,20 @@ export function DoNotPress() {
               <div className={styles.effects} aria-hidden="true">
                 <div data-warning className={styles.warning} />
                 <div data-ring className={styles.ring} />
+                <div data-ring className={styles.ring} />
+                <div data-ring className={styles.ring} />
+                <svg
+                  data-crack
+                  className={styles.crack}
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                >
+                  {cracks.map((d, i) => (
+                    <path key={i} d={d} pathLength={1} />
+                  ))}
+                </svg>
+                <div data-fireball className={styles.fireball} />
+                <div data-stem className={styles.stem} />
                 <div data-hot-point className={styles.hotPoint} />
                 <div data-smoke className={styles.smoke} />
                 <div data-flash className={styles.flash} />
@@ -302,16 +347,18 @@ export function DoNotPress() {
               </div>
             )}
             <div data-aftermath className={styles.aftermath}>
-              <p aria-label="well. you pressed it.">
-                {["well.", "you pressed it."].map((line) => (
-                  <span key={line} className={styles.line} aria-hidden="true">
-                    {Array.from(line, (letter, index) => (
-                      <span data-letter key={index}>
-                        {letter}
-                      </span>
-                    ))}
-                  </span>
-                ))}
+              <p aria-label="well. you pressed it. i told you not to.">
+                {["well.", "you pressed it.", "i told you not to."].map(
+                  (line) => (
+                    <span key={line} className={styles.line} aria-hidden="true">
+                      {Array.from(line, (letter, index) => (
+                        <span data-letter key={index}>
+                          {letter}
+                        </span>
+                      ))}
+                    </span>
+                  ),
+                )}
               </p>
               {ready && (
                 <button

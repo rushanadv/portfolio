@@ -356,6 +356,24 @@ export const sounds: Sound[] = [
     "Colossal cinematic explosion, massive sub bass boom, fluttering debris, long rumbling tail, no music or voice.",
   ),
   sfx(
+    "dnp-chain",
+    3,
+    0.3,
+    "Second, bigger cinematic explosion layered over a rumbling aftermath, massive sub boom, rolling secondary blasts, no music or voice.",
+  ),
+  sfx(
+    "dnp-debris",
+    2.5,
+    0.22,
+    "Heavy metal and concrete debris raining down after a huge explosion, scattered impacts and rattling, no music or voice.",
+  ),
+  sfx(
+    "dnp-glass",
+    1.5,
+    0.25,
+    "Sharp large window glass shattering with falling shards, bright and crisp, no music or voice.",
+  ),
+  sfx(
     "dnp-tinnitus",
     3,
     0.1,
