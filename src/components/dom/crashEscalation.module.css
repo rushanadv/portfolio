@@ -1,0 +1,55 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.window {
+  position: absolute;
+  width: min(35ch, 72vw);
+  color: #ffd5dc;
+  border: 1px solid #ff627c;
+  background: #16060bf5;
+  box-shadow: 0.3rem 0.3rem #000a;
+  visibility: hidden;
+  font:
+    0.8rem var(--font-jetbrains),
+    monospace;
+}
+.window strong {
+  display: block;
+  padding: 0.44rem 0.6rem;
+  background: #310910;
+  color: #ff627c;
+}
+.window p {
+  padding: 0.65rem;
+}
+.flood {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+  line-height: 1.25;
+  color: #ff416c;
+  opacity: 0.54;
+  font-size: clamp(0.62rem, 1.55vw, 1.2rem);
+  white-space: nowrap;
+}
+.bsod {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.7rem;
+  visibility: hidden;
+  color: #0b0204;
+  background: #e6304b;
+  padding: 5vw;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 6.3vw, 6.5rem);
+  overflow-wrap: anywhere;
+}
+.bsod small {
+  font-size: 0.4em;
+}

@@ -1,3 +1,10 @@
+import {
+  appendCrashEscalation,
+  CrashEscalation,
+  crashEndingAt,
+  resetEscalation,
+} from "./CrashEscalation";
+import { useSiteStore } from "@/store/useSiteStore";
 import { useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { playSound, playVoice } from "@/lib/audio";
@@ -14,14 +21,37 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
     const fallback = document.querySelector(".scene-fallback pre");
     if (!root || !report || !dark) return;
 
+    const calm =
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      useSiteStore.getState().noFlash;
+    const rich =
+      !calm &&
+      Boolean(
+        document.querySelector(
+          '[data-gpu-tier="high"],[data-gpu-tier="mid"] canvas',
+        ),
+      );
+    let skip = () => {};
     const context = gsap.context(() => {
-      const timeline = gsap.timeline({
+      const master = gsap.timeline({
         onComplete: () => {
+          resetEscalation();
           resetHeroSignal();
           heroSignal.rebooted = true;
           onComplete();
         },
       });
+      if (rich) appendCrashEscalation(master, root);
+      const timeline = gsap.timeline();
+      master.add(timeline, rich ? crashEndingAt : 0);
+      if (rich) timeline.timeScale(1.8);
+      skip = () => {
+        if (!rich || master.time() >= crashEndingAt) return;
+        master.seek(crashEndingAt, true);
+        resetEscalation();
+        playSound("crash-alarm");
+        playVoice("voice-crash");
+      };
       const log = gsap.utils.toArray<HTMLElement>(".crash-line");
 
       timeline.call(
@@ -46,7 +76,7 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
         );
       });
 
-      if (fallback) {
+      if (fallback && !calm) {
         timeline.to(
           fallback,
           { scaleY: 0.007, duration: 0.35, ease: "power3.in" },
@@ -60,27 +90,49 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
       }
       timeline
         .addLabel("tear", 0.75)
-        .call(() => playSound("glitch-burst"), [], "tear")
+        .call(
+          () => {
+            if (!calm) playSound("glitch-burst");
+          },
+          [],
+          "tear",
+        )
         .to(
           heroSignal,
-          { tear: 0.87, duration: 0.4, ease: "power2.in" },
+          { tear: calm ? 0 : 0.87, duration: 0.4, ease: "power2.in" },
           "tear",
         )
         .to(
           report,
-          { x: -12, skewX: 5, duration: 0.055, repeat: 6, yoyo: true },
+          {
+            x: calm ? 0 : -12,
+            skewX: calm ? 0 : 5,
+            duration: 0.055,
+            repeat: 6,
+            yoyo: true,
+          },
           "tear+=0.25",
         )
         .to(report, { autoAlpha: 0, duration: 0.22 }, 1.22)
         .addLabel("collapse", 1.28)
         .to(
           heroSignal,
-          { screenY: 0.006, tear: 0.1, duration: 0.35, ease: "power3.in" },
+          {
+            screenY: calm ? 1 : 0.006,
+            tear: calm ? 0 : 0.1,
+            duration: 0.35,
+            ease: "power3.in",
+          },
           "collapse",
         )
         .to(
           heroSignal,
-          { screenX: 0.004, tear: 0, duration: 0.22, ease: "power3.in" },
+          {
+            screenX: calm ? 1 : 0.004,
+            tear: 0,
+            duration: 0.22,
+            ease: "power3.in",
+          },
           1.58,
         )
         .call(() => playSound("crt-off"), [], 1.28)
@@ -88,7 +140,16 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
         .set(dark, { autoAlpha: 1 }, 1.82)
         .to(heroSignal, { blackout: 1, duration: 0.35 }, 1.82);
     }, root);
+    const key = (event: KeyboardEvent) => {
+      if (!event.repeat && event.key !== "Escape" && event.key !== "Tab")
+        skip();
+    };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("click", skip, true);
     return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("click", skip, true);
+      resetEscalation();
       context.revert();
       resetHeroSignal();
     };
@@ -96,6 +157,7 @@ export function CrashSequence({ onComplete }: { onComplete: () => void }) {
 
   return (
     <div className="crash-sequence" ref={scope}>
+      <CrashEscalation />
       <div
         className="crash-report"
         role="status"

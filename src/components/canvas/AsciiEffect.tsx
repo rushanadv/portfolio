@@ -1,5 +1,6 @@
 "use client";
 
+import { crashEscalation } from "@/lib/crashSignal";
 import { portraitTransition } from "@/lib/portraitTransition";
 
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -105,6 +106,8 @@ function createUniforms() {
       cellHeight: new Uniform(12),
       portraitProgress: new Uniform(0),
       velocitySmear: new Uniform(0),
+      crashHeat: new Uniform(0),
+      crashPhase: new Uniform(0),
       supersample: new Uniform(1),
       sceneColorMix: new Uniform(0),
       lensRadius: new Uniform(108),
@@ -138,6 +141,8 @@ function createUniforms() {
       scanlines: new Uniform(0.12),
       rgbSplit: new Uniform(1),
       tearAmount: new Uniform(0),
+      crashHeat: new Uniform(0),
+      crashPhase: new Uniform(0),
       rewindAmount: new Uniform(0),
       screenScale: new Uniform(new Vector2(1, 1)),
       blackLevel: new Uniform(0),
@@ -362,6 +367,10 @@ export function AsciiEffect({
     const step = Math.min(dt, 0.1);
 
     const safe = Boolean(sceneSignal && useSiteStore.getState().noFlash);
+    if (sceneSignal && !safe && crashEscalation.freeze) return;
+    const heat = sceneSignal && !safe ? crashEscalation.heat : 0;
+    ascii.crashHeat.value = crt.crashHeat.value = heat;
+    ascii.crashPhase.value = crt.crashPhase.value = crashEscalation.phase;
     const cinematic = sceneSignal && !safe && portraitTransition.enabled;
     const progress = cinematic ? portraitTransition.progress : 0;
     const velocity = cinematic ? portraitTransition.velocity : 0;

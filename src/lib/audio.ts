@@ -149,7 +149,44 @@ function preload(howl: Howl) {
   });
 }
 
-const crashSounds = ["crt-off", "crash-alarm", "glitch-burst", "voice-crash"];
+const crashSounds = [
+  "crt-off",
+  "crash-alarm",
+  "glitch-burst",
+  "voice-crash",
+  "crash-tapestop",
+  "crash-error-ding",
+  "crash-meltdown",
+  "crash-bsod",
+];
+
+export function rampCrashAudio() {
+  if (!audible()) return;
+  const playing = [...tracks.values()]
+    .filter((howl) => howl.playing())
+    .map((howl) => ({ howl, rate: howl.rate() }));
+  const started = performance.now();
+  const slow = () => {
+    const p = Math.min(1, (performance.now() - started) / 230);
+    for (const { howl, rate } of playing)
+      howl.rate(p < 1 ? rate * (1 - p * 0.65) : rate);
+    if (p < 1) window.requestAnimationFrame(slow);
+  };
+  slow();
+}
+
+export function playCrashDing(index: number) {
+  const asset = manifest?.sounds["crash-error-ding"];
+  if (!asset || !audible()) return;
+  const howl = track(asset);
+  for (const id of crashDings) if (!howl.playing(id)) crashDings.delete(id);
+  if (crashDings.size >= 6) return;
+  const id = howl.play();
+  crashDings.add(id);
+  howl.rate(1 + index * 0.03, id);
+  howl.volume(asset.volume, id);
+}
+const crashDings = new Set<number>();
 
 const introCues = [
   "ig-sub-drop",

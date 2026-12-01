@@ -56,6 +56,31 @@ const soundtrackPrompt =
 
 export const sounds: Sound[] = [
   sfx(
+    "crash-tapestop",
+    0.5,
+    0.26,
+    "Tape stop slowdown effect, digital, 0.5 seconds.",
+  ),
+  sfx(
+    "crash-error-ding",
+    0.2,
+    0.12,
+    "Harsh retro computer error beep, 0.2 seconds.",
+  ),
+  sfx(
+    "crash-meltdown",
+    1.2,
+    0.3,
+    "Distorted bass glitch meltdown, digital corruption, overdriven, 1.2 seconds.",
+  ),
+  sfx(
+    "crash-bsod",
+    0.6,
+    0.29,
+    "Heavy distorted impact with digital crunch, 0.6 seconds.",
+  ),
+
+  sfx(
     "boot-sub-boom",
     3,
     0.28,
