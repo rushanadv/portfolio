@@ -1,3 +1,4 @@
+import { getGithubBootStatus } from "@/lib/githubStats";
 import { About } from "@/components/dom/About";
 import { Experience } from "@/components/dom/Experience";
 import { Hero } from "@/components/dom/Hero";
@@ -6,7 +7,10 @@ import { Stack } from "@/components/dom/Stack";
 import { Terminal } from "@/components/dom/Terminal";
 import { Work } from "@/components/dom/Work";
 
-export default function Home() {
+export const revalidate = 86400;
+
+export default async function Home() {
+  const githubStatus = await getGithubBootStatus();
   return (
     <>
       <noscript>
@@ -15,7 +19,7 @@ export default function Home() {
       <a className="skip-content" href="#main">
         Skip to content
       </a>
-      <SiteInterface />
+      <SiteInterface githubStatus={githubStatus} />
       <main id="main" className="content-layer" tabIndex={-1}>
         <Hero />
         <About />

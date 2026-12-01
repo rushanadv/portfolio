@@ -487,28 +487,261 @@ a {
 body:has(main:target, main > section:target) .boot {
   display: none;
 }
+html:has(.boot[data-mode]):not(:has(main:target, main > section:target)) {
+  overflow-y: hidden;
+}
 .boot {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: grid;
-  place-content: center;
-  padding: var(--gutter);
-  background: #050607;
+  place-items: center;
+  padding: max(64px, env(safe-area-inset-top)) clamp(17px, 6vw, 96px)
+    max(34px, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: #000;
+  color: var(--phosphor);
+  isolation: isolate;
+}
+.boot:focus {
+  outline: none;
+}
+.boot-screen,
+.boot-beam {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.boot-screen {
+  opacity: 0;
+  visibility: hidden;
+  background: radial-gradient(
+    ellipse at 49% 49%,
+    color-mix(in srgb, var(--phosphor-glow) 12%, #050607),
+    #050607 62%,
+    #000 100%
+  );
+}
+.boot-screen::before,
+.boot-screen::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.boot-screen::before {
+  inset: 0;
+  opacity: 0.64;
+  background-image:
+    repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 4px),
+    url("/img/grain.png");
+  background-size: auto, 128px;
+}
+.boot-screen::after {
+  inset: max(12px, env(safe-area-inset-top)) var(--hud-inset)
+    max(12px, env(safe-area-inset-bottom));
+  border: 1px solid color-mix(in srgb, var(--phosphor) 17%, #050607);
+  border-radius: 1.8% / 3.5%;
+  box-shadow: inset 0 0 35px #0008;
+  mask-image: linear-gradient(0deg, #000, #0000 37%, #0000 65%, #000);
+}
+.boot-beam {
+  inset: 0 3%;
+  opacity: 0;
+  background: linear-gradient(0deg, #c7eef300, #f9ffff 27% 73%, #c7eef300);
+  box-shadow:
+    0 0 22px #fff9,
+    0 0 58px var(--phosphor-glow);
+  will-change: transform, opacity;
+}
+.boot-console {
+  width: min(100%, 800px);
+  opacity: 0;
+  visibility: hidden;
+  font-size: clamp(0.67rem, 1.5vw, 0.93rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+.boot-log {
+  perspective: 1200px;
+  text-shadow: 0 0 11px
+    color-mix(in srgb, var(--phosphor-glow) 66%, transparent);
+}
+.boot-bios,
+.boot-log ol {
+  transform: perspective(1200px) rotateX(2.4deg) scaleX(0.993);
+}
+.boot-bios {
+  color: var(--phosphor);
+  font-size: clamp(0.76rem, 2vw, 1.16rem);
+  font-weight: 700;
+  margin-bottom: clamp(13px, 4vh, 34px);
+  padding-bottom: 0.78rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--phosphor) 25%, transparent);
+}
+.boot-row {
+  display: grid;
+  grid-template-columns: max-content minmax(2ch, 1fr) minmax(0, max-content);
+  gap: 0.52ch;
+  align-items: baseline;
+  min-height: 2em;
+  padding-block: 0.18em;
+}
+.boot-label {
+  white-space: nowrap;
+}
+.boot-dots {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--phosphor) 55%, transparent);
+  font-size: 0.88em;
+}
+.boot-dots .boot-word {
+  display: flex;
+}
+.boot-dots .boot-char {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+.boot-result {
+  justify-self: end;
+  max-width: min(39ch, 38vw);
+  color: var(--phosphor);
+  text-align: right;
+}
+.boot-ok {
+  font-weight: 700;
+}
+.boot-word,
+.boot-char {
+  display: inline-block;
+}
+.boot-char {
+  visibility: hidden;
+  opacity: 0;
+}
+.boot-space {
+  white-space: pre;
+}
+.boot-preload {
+  margin-top: clamp(16px, 5vh, 42px);
+}
+.boot-progress-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1ch;
+  color: color-mix(in srgb, var(--phosphor) 73%, #9ba6a8);
+  font-size: 0.84em;
+  white-space: nowrap;
+}
+.boot-progress-text b {
+  color: var(--phosphor);
+  padding-left: 0.6ch;
+}
+.boot-meter {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 0.65em;
+  appearance: none;
+  border: 0;
+  background: color-mix(in srgb, var(--phosphor) 15%, #050607);
   color: var(--phosphor);
 }
-.boot-title {
-  font:
-    800 clamp(2.5rem, 9vw, 8rem) / 1 var(--font-display),
-    sans-serif;
+.boot-meter::-webkit-progress-bar {
+  background: transparent;
+}
+.boot-meter::-webkit-progress-value {
+  background: var(--phosphor);
+  box-shadow: 0 0 9px var(--phosphor-glow);
+}
+.boot-meter::-moz-progress-bar {
+  background: var(--phosphor);
+}
+.boot-action {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.66rem;
+  min-height: 98px;
+  margin-top: clamp(18px, 5.5vh, 50px);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.boot-action[data-ready="true"] {
+  visibility: visible;
+  opacity: 1;
+}
+.boot-action .boot-char {
+  visibility: visible;
+  opacity: 1;
+}
+.boot-ready {
+  font-size: 0.83em;
+  letter-spacing: 0.25em;
+  font-weight: 650;
+}
+.boot-enter {
+  min-height: 48px;
+  padding-inline: 1em;
+  font-size: clamp(1.12rem, 4vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-shadow: 0 0 16px var(--phosphor-glow);
+}
+.boot-enter:enabled:hover {
+  color: #f6ffff;
 }
 .skip-intro {
-  position: absolute;
-  top: var(--hud-inset);
+  position: fixed;
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-content: center;
+  gap: 0.6ch;
   right: var(--hud-inset);
-  padding: 0.7rem;
-  border: 1px solid currentColor;
+  top: max(12px, env(safe-area-inset-top));
+  min-height: 44px;
+  min-width: 68px;
+  padding: 0.4rem 0.75rem;
+  background: #050607;
+  color: var(--phosphor);
+  border: 1px solid color-mix(in srgb, var(--phosphor) 40%, #050607);
+  font-size: 0.74rem;
 }
+.skip-intro:hover,
+.skip-intro:focus-visible {
+  color: var(--background);
+  background: var(--phosphor);
+}
+body:has(.boot[data-state="gate"]) :is(.content-layer, .hud) {
+  opacity: 0;
+}
+@media (max-width: 490px) {
+  .boot-row {
+    min-height: 2.5em;
+  }
+  .boot-result {
+    max-width: 34vw;
+  }
+  .boot-progress-text {
+    font-size: 0.91em;
+  }
+}
+@media (max-height: 540px) {
+  .boot-preload,
+  .boot-action {
+    margin-top: 14px;
+  }
+  .boot-action {
+    min-height: 72px;
+  }
+}
+
 .signal-cursor {
   display: none;
 }

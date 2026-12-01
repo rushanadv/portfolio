@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   CanvasTexture,
@@ -12,6 +12,7 @@ import {
 import { site } from "@/content/site";
 import { avatarLuminance } from "./Avatar";
 import { asciiFragment, asciiVertex } from "@/shaders/ascii";
+import { finishBootAsset } from "@/lib/bootPreload";
 import { scrollSignal } from "@/lib/lenis";
 import { themes } from "@/lib/themes";
 import { useSiteStore } from "@/store/useSiteStore";
@@ -64,6 +65,7 @@ function makeField(light: boolean) {
 }
 
 export function AsciiEffect({ light }: { light: boolean }) {
+  const renderedFrames = useRef(0);
   const { width, height } = useThree((state) => state.size);
   const { geometry, cols, rows } = useMemo(() => makeField(light), [light]);
   const atlas = useMemo(makeAtlas, []);
@@ -113,12 +115,14 @@ export function AsciiEffect({ light }: { light: boolean }) {
   useEffect(() => {
     if (!site.portraitImage) return;
     const image = new Image();
+    const markPortraitFallback = () => finishBootAsset("portrait", "fallback");
+    image.onerror = markPortraitFallback;
     image.onload = () => {
       const sampler = document.createElement("canvas");
       sampler.width = cols;
       sampler.height = rows;
       const context = sampler.getContext("2d");
-      if (!context) return;
+      if (!context) return markPortraitFallback();
       const targetAspect = 0.9;
       const sourceAspect = image.width / image.height;
       const width =
@@ -140,7 +144,7 @@ export function AsciiEffect({ light }: { light: boolean }) {
       try {
         pixels = context.getImageData(0, 0, cols, rows).data;
       } catch {
-        return;
+        return markPortraitFallback();
       }
       const light = geometry.getAttribute("aLight");
       for (let index = 0; index < light.count; index++) {
@@ -153,6 +157,7 @@ export function AsciiEffect({ light }: { light: boolean }) {
         light.setX(index, luma * (pixels[pixel + 3] / 255));
       }
       light.needsUpdate = true;
+      finishBootAsset("portrait");
     };
     image.src = site.portraitImage;
     return () => {
@@ -171,6 +176,10 @@ export function AsciiEffect({ light }: { light: boolean }) {
   );
 
   useFrame(({ clock }, dt) => {
+    // The previous frame uploaded the atlas and rendered the field.
+    if (renderedFrames.current < 2 && ++renderedFrames.current === 2) {
+      finishBootAsset("scene");
+    }
     const { uniforms } = material;
     const phase = useSiteStore.getState().introState;
     uniforms.uTime.value = clock.elapsedTime;

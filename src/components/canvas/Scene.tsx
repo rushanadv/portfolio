@@ -12,12 +12,14 @@ import { Canvas } from "@react-three/fiber";
 import { AdaptiveDpr } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { Effect } from "postprocessing";
+import { markSceneFallback } from "@/lib/bootPreload";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
 import { crtFragment } from "@/shaders/crt";
 import { AsciiEffect } from "./AsciiEffect";
 import { SignalFallback } from "./SignalFallback";
 
 function ReadyFallback() {
+  useEffect(markSceneFallback, []);
   return <SignalFallback />;
 }
 

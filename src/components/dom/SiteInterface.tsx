@@ -16,7 +16,7 @@ const Scene = dynamic(() => import("@/components/canvas/Scene"), {
   loading: SignalFallback,
 });
 
-export function SiteInterface() {
+export function SiteInterface({ githubStatus }: { githubStatus: string }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem("signal-theme");
@@ -89,7 +89,7 @@ export function SiteInterface() {
     <>
       <Scene />
       <div className="crt-overlay" aria-hidden="true" />
-      <Gate />
+      <Gate githubStatus={githubStatus} />
       <Hud />
       <Cursor />
     </>
