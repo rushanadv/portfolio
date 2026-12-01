@@ -10,6 +10,7 @@ export const sectionVertex = /* glsl */ `
 export const sectionFragment = /* glsl */ `
   uniform float uSection;
   uniform float uTime;
+  uniform float uVelocity;
   uniform float uMobile;
   varying vec2 vUv;
 
@@ -39,6 +40,7 @@ export const sectionFragment = /* glsl */ `
     vec2 p = (vUv - mix(vec2(0.71, 0.51), vec2(0.50, 0.47), uMobile))
       / mix(vec2(0.24, 0.42), vec2(0.44, 0.26), uMobile);
     p.x += sin(p.y * 8.0 + uTime * 0.62) * 0.018;
+    p *= 1.0 + uVelocity * .25;
     float section = max(1.0, uSection);
     float base = floor(section);
     float blend = smoothstep(0.12, 0.88, fract(section));

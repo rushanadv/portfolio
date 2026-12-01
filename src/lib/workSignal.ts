@@ -5,6 +5,8 @@ export const workSignal = {
   wipe: 0,
   held: -1,
   hovered: -1,
+  tiltX: 0,
+  tiltY: 0,
   velocity: 0,
 };
 
@@ -16,6 +18,8 @@ export function resetWorkSignal() {
     wipe: 0,
     held: -1,
     hovered: -1,
+    tiltX: 0,
+    tiltY: 0,
     velocity: 0,
   });
 }

@@ -87,8 +87,8 @@ export const site: SiteContent = {
   initials: "RA",
   role: "Student / Developer",
   tagline: "Everything here is made of text, because I write it.",
-  bio: "[Write a short introduction about what you build, what you enjoy working on, and what you’re exploring next.]",
-  bioHighlights: ["what you build", "exploring next"],
+  bio: "I build scroll-driven websites that feel more like experiences than pages: shaders, glyphs and motion that react to every pixel you scroll. Chasing the kind of craft that wins Awwwards, one wild interaction at a time.",
+  bioHighlights: ["scroll-driven websites", "wins Awwwards"],
   currentlyBuilding: "nyay.link",
   location: "Delhi NCR",
   email: "rushan.a26300@nst.rishihood.edu.in",
@@ -138,7 +138,8 @@ export const site: SiteContent = {
       title: "Vaani",
       year: 2026,
       role: "Developer",
-      summary: "A sign language learning experience with a guide called Mira, playable with your hand or your cursor.",
+      summary:
+        "A sign language learning experience with a guide called Mira, playable with your hand or your cursor.",
       stack: ["Web"],
       links: { live: "https://vaani-mu.vercel.app/", source: "" },
       coverImage: "/img/projects/vaani.webp",
@@ -197,35 +198,7 @@ export const site: SiteContent = {
     { name: "Git", mark: "o-o", category: "tools", level: "Working knowledge" },
   ],
   // List roles in chronological order. Projects attached to a role branch and merge locally.
-  experience: [
-    {
-      company: "[Previous Team]",
-      role: "[Previous Role]",
-      start: "[Start Date]",
-      end: "[End Date]",
-      highlights: [
-        "[Describe the first thing you shipped.]",
-        "[Add a milestone or outcome.]",
-      ],
-      branches: [
-        {
-          label: "[Side Project]",
-          date: "[Project Date]",
-          summary: "[Describe a side project or freelance collaboration.]",
-        },
-      ],
-    },
-    {
-      company: "[Current Team]",
-      role: "[Current Role]",
-      start: "[Start Date]",
-      end: "Present",
-      highlights: [
-        "[Describe your contribution and its impact.]",
-        "[Add a recent release or milestone.]",
-      ],
-    },
-  ],
+  experience: [],
 };
 
 export const socialLinks = [

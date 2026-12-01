@@ -1,3 +1,4 @@
+import { portraitTransition } from "@/lib/portraitTransition";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -6,6 +7,7 @@ import {
   SRGBColorSpace,
   TextureLoader,
   Vector4,
+  Vector2,
   VideoTexture,
   type Mesh,
   type Texture,
@@ -33,6 +35,7 @@ export function ProjectWorld({ display }: { display: AsciiProjectSignal }) {
       frameAspect: { value: 1 },
       strength: { value: 0 },
       wipe: { value: 0 },
+      tilt: { value: new Vector2() },
       elapsed: { value: 0 },
     }),
     [],
@@ -161,6 +164,20 @@ export function ProjectWorld({ display }: { display: AsciiProjectSignal }) {
     uniforms.frameAspect.value =
       (frame[2] * size.width) / Math.max(1, frame[3] * size.height);
     uniforms.strength.value = 1;
+    const tilt = uniforms.tilt.value;
+    const tilting = portraitTransition.enabled && next === workSignal.hovered;
+    tilt.x = MathUtils.damp(
+      tilt.x,
+      tilting ? workSignal.tiltX * 0.022 : 0,
+      10,
+      step,
+    );
+    tilt.y = MathUtils.damp(
+      tilt.y,
+      tilting ? workSignal.tiltY * 0.022 : 0,
+      10,
+      step,
+    );
     uniforms.wipe.value = workSignal.wipe;
     uniforms.elapsed.value = clock.elapsedTime;
   });

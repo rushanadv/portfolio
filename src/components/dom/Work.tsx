@@ -9,6 +9,7 @@ import { site, type Project } from "@/content/site";
 import { projectCover } from "@/lib/projectMedia";
 import { startProjectTransfer } from "@/lib/projectTransfer";
 import { themes } from "@/lib/themes";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { workSignal } from "@/lib/workSignal";
 
 function ProjectChannel({
@@ -51,8 +52,31 @@ function ProjectChannel({
           onPointerEnter={(event) => {
             if (event.pointerType !== "touch") workSignal.hovered = index;
           }}
-          onPointerLeave={() => {
-            if (workSignal.hovered === index) workSignal.hovered = -1;
+          onPointerMove={(event) => {
+            if (!portraitTransition.enabled || event.pointerType !== "mouse")
+              return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            workSignal.tiltX =
+              ((event.clientY - rect.top) / rect.height - 0.5) * -12;
+            workSignal.tiltY =
+              ((event.clientX - rect.left) / rect.width - 0.5) * 14;
+            event.currentTarget.style.setProperty(
+              "--cover-x",
+              `${workSignal.tiltX}deg`,
+            );
+            event.currentTarget.style.setProperty(
+              "--cover-y",
+              `${workSignal.tiltY}deg`,
+            );
+          }}
+          onPointerLeave={(event) => {
+            event.currentTarget.style.removeProperty("--cover-x");
+            event.currentTarget.style.removeProperty("--cover-y");
+            if (workSignal.hovered === index) {
+              workSignal.hovered = -1;
+              workSignal.tiltX = 0;
+              workSignal.tiltY = 0;
+            }
           }}
         >
           {/* The same media is sampled by the canvas and used as the HTML fallback. */}

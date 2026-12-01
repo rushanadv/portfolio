@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, ShaderMaterial, type Mesh } from "three";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { workSignal } from "@/lib/workSignal";
 import { scrollSignal } from "@/lib/lenis";
 import { sectionFragment, sectionVertex } from "@/shaders/portfolioGlyphs";
@@ -13,6 +14,7 @@ export function PortfolioGlyphField() {
     () => ({
       uSection: { value: 0 },
       uTime: { value: 0 },
+      uVelocity: { value: 0 },
       uMobile: { value: 0 },
     }),
     [],
@@ -30,7 +32,7 @@ export function PortfolioGlyphField() {
   );
   useEffect(() => () => material.dispose(), [material]);
 
-  useFrame(({ clock }, dt) => {
+  useFrame((_, dt) => {
     const { introState, activeSection } = useSiteStore.getState();
     const live = introState === "live";
     uniforms.uSection.value = MathUtils.damp(
@@ -39,8 +41,10 @@ export function PortfolioGlyphField() {
       6,
       dt,
     );
+    uniforms.uVelocity.value = Math.abs(portraitTransition.velocity);
     uniforms.uMobile.value = Number(mobile);
-    uniforms.uTime.value = clock.elapsedTime;
+    uniforms.uTime.value +=
+      dt * (1 + Math.abs(portraitTransition.velocity) * 3);
     if (mesh.current)
       mesh.current.visible =
         live &&

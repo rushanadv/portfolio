@@ -1,5 +1,7 @@
 "use client";
 
+import { portraitTransition } from "@/lib/portraitTransition";
+
 import { playSound } from "@/lib/audio";
 
 import { useEffect, useMemo, useRef } from "react";
@@ -278,6 +280,17 @@ function Playground({
     bodies.current.forEach((body, index) => {
       const mesh = visuals.current[index];
       if (!body || !mesh) return;
+      if (pushing && portraitTransition.enabled) {
+        const position = body.translation();
+        const x = position.x - motion.target.x;
+        const y = position.y - motion.target.y;
+        const distance = Math.hypot(x, y);
+        if (distance > 0.08 && distance < 0.92) {
+          const force =
+            ((0.92 - distance) * Math.min(dt, 0.033) * 9) / distance;
+          body.applyImpulse({ x: x * force, y: y * force, z: 0 }, true);
+        }
+      }
       const item = site.stack[index];
       if (
         pulse &&

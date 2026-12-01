@@ -14,9 +14,12 @@ export const projectFragment = /* glsl */ `
   uniform float strength;
   uniform float wipe;
   uniform float elapsed;
+  uniform vec2 tilt;
   varying vec2 mediaUv;
   void main() {
     vec2 uv = mediaUv - 0.5;
+    uv *= 1.0 + dot(uv, tilt);
+    uv += tilt.yx * 0.08;
     if (mediaAspect > frameAspect) uv.x *= frameAspect / mediaAspect;
     else uv.y *= mediaAspect / frameAspect;
     float row = floor(mediaUv.y * 49.0);

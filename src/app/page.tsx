@@ -1,3 +1,4 @@
+import { MotionMarquee } from "@/components/dom/PhaseTen";
 import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
 import { siteOrigin } from "@/lib/siteUrl";
@@ -52,6 +53,7 @@ export default async function Home() {
         <Hero commits={github.commits} />
         <div className="scroll-tunnel" aria-hidden="true" />
         <About />
+        <MotionMarquee />
         <Work />
         <Stack />
         <Experience />

@@ -2023,3 +2023,141 @@ html[data-signal-god] .scene-fallback pre {
   object-fit: cover;
   pointer-events: none;
 }
+
+[data-portrait-transition] .content-layer[data-choreography] .scroll-tunnel {
+  height: 12svh;
+}
+.portrait-lock {
+  position: absolute;
+  z-index: 4;
+  top: 26%;
+  right: var(--gutter);
+  opacity: 0;
+  color: var(--phosphor);
+  font-size: clamp(0.7rem, 1.3vw, 1rem);
+  letter-spacing: 0.18em;
+  pointer-events: none;
+}
+[data-portrait-transition] [data-reveal-title] {
+  transform: skewY(var(--title-skew, 0deg));
+  letter-spacing: calc(-0.06em + var(--title-track, 0em));
+}
+.motion-marquee {
+  position: relative;
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  background: var(--background);
+  color: var(--phosphor);
+  padding-block: 0.2em;
+  font:
+    800 clamp(2rem, 12vw, 13rem) / 1 var(--font-display),
+    sans-serif;
+}
+.motion-marquee > div {
+  display: flex;
+  width: max-content;
+  translate: var(--marquee-x, 0px);
+}
+.motion-marquee span {
+  white-space: pre;
+}
+.marquee-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--phosphor);
+}
+.motion-marquee .marquee-fill {
+  position: absolute;
+  inset: 0.2em auto auto 0;
+  clip-path: circle(0px);
+}
+[data-portrait-transition] .motion-marquee:hover .marquee-fill {
+  clip-path: circle(
+    clamp(50px, 9vw, 145px) at calc(var(--mask-x) - var(--marquee-x, 0px))
+      calc(var(--mask-y) - 0.2em)
+  );
+}
+.git-empty {
+  display: grid;
+  gap: 1rem;
+}
+.git-empty h3 {
+  color: var(--phosphor);
+  font:
+    850 clamp(2rem, 9vw, 9rem) / 1.02 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.08em;
+}
+.soon-word {
+  display: inline-block;
+  white-space: pre;
+}
+.soon-letter {
+  display: inline-block;
+}
+.git-fatal {
+  color: #ff8ab9;
+}
+.git-empty .read-link {
+  justify-self: start;
+}
+[data-portrait-transition] .work-media :is(img, video) {
+  transform: perspective(850px) rotateX(var(--cover-x, 0deg))
+    rotateY(var(--cover-y, 0deg)) scale(1.025);
+  transition: transform 240ms ease-out;
+}
+[data-portrait-transition] #about-title {
+  clip-path: inset(0 calc((1 - var(--arrival, 1)) * 100%) 0 0);
+}
+.cursor-trail {
+  display: none;
+  pointer-events: none;
+}
+[data-portrait-transition] .cursor-trail {
+  display: contents;
+}
+.cursor-trail i {
+  position: fixed;
+  z-index: 29;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--phosphor);
+  font:
+    700 0.7rem var(--font-jetbrains),
+    monospace;
+}
+.signal-cursor[data-magnetic] {
+  width: var(--target-width);
+}
+.signal-cursor[data-magnetic] span:last-child {
+  font-size: 0;
+  display: flex;
+  justify-content: space-between;
+}
+.signal-cursor[data-magnetic] span:last-child::before,
+.signal-cursor[data-magnetic] span:last-child::after {
+  font-size: 1rem;
+}
+.signal-cursor[data-magnetic] span:last-child::before {
+  content: "[";
+}
+.signal-cursor[data-magnetic] span:last-child::after {
+  content: "]";
+}
+[data-portrait-transition]
+  #about-title[data-arrival="decrypting"]
+  .title-letter {
+  animation: arrival-glyph 0.32s steps(3, end);
+}
+@keyframes arrival-glyph {
+  0% {
+    filter: blur(3px);
+    opacity: 0.34;
+  }
+  100% {
+    filter: none;
+    opacity: 1;
+  }
+}
+[data-portrait-transition] .content-layer[data-choreography] .scroll-about {
+  margin-top: -74svh;
+}
