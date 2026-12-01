@@ -60,6 +60,9 @@
   min-width: 0;
 }
 .monitor {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.2s ease-out;
   position: relative;
   overflow: hidden;
   border-radius: 4.5% / 8%;
@@ -187,5 +190,118 @@
   }
   .picture {
     animation-duration: 180ms;
+  }
+}
+
+/* Phase 16 part 2: broadcast effects */
+.picture {
+  animation:
+    tune-in 360ms ease-out both,
+    v-roll 420ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+@keyframes v-roll {
+  0% {
+    transform: translateY(-34%);
+    filter: contrast(1.8) brightness(1.5);
+  }
+  60% {
+    transform: translateY(5%);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, #fff9 0 1px, #000b 1px 3px),
+    repeating-linear-gradient(90deg, #fff4 0 2px, transparent 2px 7px);
+  mix-blend-mode: screen;
+  animation: burst-out 320ms steps(5, end) both;
+}
+@keyframes burst-out {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.channelTag {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.7rem;
+  z-index: 2;
+  color: var(--channel-accent);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 8px var(--channel-accent);
+  animation: tag-show 1.8s steps(1, end) both;
+}
+@keyframes tag-show {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--glare-x, 30%) var(--glare-y, 10%),
+    #fff3,
+    transparent 40%
+  );
+  mix-blend-mode: screen;
+}
+.meter {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.6rem;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.meter i {
+  width: 4px;
+  height: calc(5px + var(--bar) * 3px);
+  background: var(--channel-accent);
+  opacity: 0.2;
+  animation: meter-fill 0.5s steps(1, end) both;
+  animation-delay: calc(var(--bar) * 90ms);
+}
+@keyframes meter-fill {
+  to {
+    opacity: 1;
+  }
+}
+.onAir {
+  color: var(--channel-accent);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  min-height: 1.4em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    animation: tune-in 180ms ease-out both;
+  }
+  .burst,
+  .meter i {
+    animation: none;
+  }
+  .burst {
+    display: none;
+  }
+  .meter i {
+    opacity: 1;
   }
 }

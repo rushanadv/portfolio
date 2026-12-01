@@ -12,7 +12,7 @@ import {
 } from "react";
 import { featuredProjects, projectCover } from "@/lib/projectMedia";
 import { gsap, registerScrollTrigger } from "@/lib/gsap";
-import { playChannelCue } from "@/lib/audio";
+import { playSound } from "@/lib/audio";
 import { useSiteStore } from "@/store/useSiteStore";
 import { themes } from "@/lib/themes";
 import styles from "./workDeck.module.css";
@@ -47,12 +47,59 @@ export function WorkDeck() {
   const phase = useSiteStore((state) => state.introState);
   const noFlash = useSiteStore((state) => state.noFlash);
   const project = featuredProjects[index];
+  const monitor = useRef<HTMLDivElement>(null);
+  const [onAir, setOnAir] = useState(project?.title ?? "");
+
+  // Scramble the on-air title into place whenever the channel changes.
+  useEffect(() => {
+    const target = featuredProjects[index]?.title ?? "";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOnAir(target);
+      return;
+    }
+    const glyphs = "01#%/░+{}";
+    let step = 0;
+    const timer = window.setInterval(() => {
+      step += 1;
+      setOnAir(
+        [...target]
+          .map((char, i) =>
+            i < step * 0.8 || char === " "
+              ? char
+              : glyphs[(i * 7 + step * 3) % glyphs.length],
+          )
+          .join(""),
+      );
+      if (step * 0.8 >= target.length) {
+        window.clearInterval(timer);
+        setOnAir(target);
+      }
+    }, 38);
+    return () => window.clearInterval(timer);
+  }, [index]);
+
+  const aim = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const node = monitor.current;
+    if (!node || event.pointerType !== "mouse") return;
+    const rect = node.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    node.style.setProperty("--tilt-x", `${(-y * 10).toFixed(2)}deg`);
+    node.style.setProperty("--tilt-y", `${(x * 14).toFixed(2)}deg`);
+    node.style.setProperty("--glare-x", `${(x + 0.5) * 100}%`);
+    node.style.setProperty("--glare-y", `${(y + 0.5) * 100}%`);
+  }, []);
+  const relax = useCallback(() => {
+    monitor.current?.style.setProperty("--tilt-x", "0deg");
+    monitor.current?.style.setProperty("--tilt-y", "0deg");
+  }, []);
 
   const tune = useCallback((next: number) => {
     if (next === active.current) return;
     active.current = next;
     setIndex(next);
-    playChannelCue();
+    // Each channel gets its own pitch so switching feels like turning a dial.
+    playSound("channel-switch", undefined, 0.88 + (next % 4) * 0.09);
   }, []);
 
   useEffect(() => {
@@ -195,7 +242,12 @@ export function WorkDeck() {
             ))}
           </ol>
           <div className={styles.output}>
-            <div className={styles.monitor}>
+            <div
+              className={styles.monitor}
+              ref={monitor}
+              onPointerMove={aim}
+              onPointerLeave={relax}
+            >
               <div key={project.slug} className={styles.picture}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -215,8 +267,24 @@ export function WorkDeck() {
                 {effects && (
                   <div className={styles.static} aria-hidden="true" />
                 )}
+                <div className={styles.burst} aria-hidden="true" />
+                <span className={styles.channelTag} aria-hidden="true">
+                  CH.{String(index + 1).padStart(2, "0")}
+                </span>
               </div>
+              <span className={styles.glare} aria-hidden="true" />
+              <span className={styles.meter} aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((bar) => (
+                  <i
+                    key={`${project.slug}-${bar}`}
+                    style={{ "--bar": bar } as React.CSSProperties}
+                  />
+                ))}
+              </span>
             </div>
+            <h3 className={styles.onAir} aria-label={project.title}>
+              <span aria-hidden="true">{onAir}</span>
+            </h3>
             <p className={styles.summary}>{project.summary}</p>
             <ul className={styles.tags} aria-label="Technology stack">
               {project.stack.map((tag) => (
