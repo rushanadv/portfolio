@@ -1,0 +1,43 @@
+export const asciiCrtFragment = /* glsl */ `
+  uniform vec2 viewportSize;
+  uniform float elapsed;
+  uniform float scrollSpeed;
+  uniform float bloomStrength;
+  uniform float curvature;
+  uniform float scanlines;
+  uniform float rgbSplit;
+
+  void mainUv(inout vec2 uv) {
+    vec2 centered = uv - 0.5;
+    uv += centered * dot(centered, centered) * curvature;
+  }
+
+  void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+    vec2 px = 1.0 / viewportSize;
+    float fringe = rgbSplit * (0.44 + 3.8 * clamp(abs(scrollSpeed) / 1900.0, 0.0, 1.0));
+    vec3 color = inputColor.rgb;
+    if (fringe > 0.01) {
+      float red = texture2D(inputBuffer, uv + vec2(px.x * fringe, 0.0)).r;
+      float blue = texture2D(inputBuffer, uv - vec2(px.x * fringe, 0.0)).b;
+      color = mix(color, vec3(red, color.g, blue), 0.69);
+    }
+
+    // The halo samples the ASCII output so it follows the actual glyph strokes.
+    if (bloomStrength > 0.001) {
+      vec3 neighborhood = texture2D(inputBuffer, uv + px * vec2(2.5, 2.0)).rgb
+        + texture2D(inputBuffer, uv + px * vec2(-2.5, 2.0)).rgb
+        + texture2D(inputBuffer, uv + px * vec2(2.5, -2.0)).rgb
+        + texture2D(inputBuffer, uv + px * vec2(-2.5, -2.0)).rgb;
+      color += max(neighborhood * 0.25 - 0.052, vec3(0.0)) * bloomStrength;
+    }
+
+    float line = 0.5 + 0.5 * cos(uv.y * viewportSize.y * 2.09);
+    float barY = fract(elapsed * 0.094) * 1.24 - 0.12;
+    float bar = (uv.y - barY) * 18.0;
+    float roll = 1.0 + exp(-bar * bar) * 0.06;
+    vec2 edge = abs(uv - 0.5) * 2.0;
+    float vignette = 1.0 - smoothstep(0.38, 1.47, length(edge)) * 0.55;
+    float bezel = 1.0 - smoothstep(0.984, 1.006, max(edge.x, edge.y));
+    outputColor = vec4(color * (1.0 - scanlines * line) * roll * vignette * bezel, 1.0);
+  }
+`;

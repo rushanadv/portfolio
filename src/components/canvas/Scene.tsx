@@ -15,7 +15,7 @@ import { Effect } from "postprocessing";
 import { markSceneFallback } from "@/lib/bootPreload";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
 import { crtFragment } from "@/shaders/crt";
-import { AsciiEffect } from "./AsciiEffect";
+import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { SignalFallback } from "./SignalFallback";
 
 function ReadyFallback() {
@@ -73,7 +73,7 @@ export default function Scene() {
           fallback={<ReadyFallback />}
         >
           <Suspense fallback={null}>
-            <AsciiEffect light={tier === "light"} />
+            <PortfolioGlyphField light={tier === "light"} />
             {tier === "full" && (
               <>
                 <AdaptiveDpr />

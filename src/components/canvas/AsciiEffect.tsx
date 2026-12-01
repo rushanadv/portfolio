@@ -1,220 +1,336 @@
-import { useEffect, useMemo, useRef } from "react";
+"use client";
+
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
-  CanvasTexture,
+  BlendFunction,
+  Effect,
+  EffectAttribute,
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+} from "postprocessing";
+import {
   Color,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
+  HalfFloatType,
   MathUtils,
-  PlaneGeometry,
-  ShaderMaterial,
+  Uniform,
+  UnsignedByteType,
+  Vector2,
+  type Texture,
 } from "three";
-import { site } from "@/content/site";
-import { avatarLuminance } from "./Avatar";
-import { asciiFragment, asciiVertex } from "@/shaders/ascii";
-import { finishBootAsset } from "@/lib/bootPreload";
-import { scrollSignal } from "@/lib/lenis";
+import {
+  createAsciiControls,
+  createAsciiQualityMonitor,
+  defaultAsciiCharset,
+  type AsciiControls,
+} from "@/lib/asciiControls";
+import { createGlyphAtlas } from "@/lib/glyphAtlas";
 import { themes } from "@/lib/themes";
+import { asciiEffectFragment } from "@/shaders/ascii";
+import { asciiCrtFragment } from "@/shaders/asciiCrt";
 import { useSiteStore } from "@/store/useSiteStore";
 
-const characters = "·.:;i+10x%#@";
+export { createAsciiControls, type AsciiControls } from "@/lib/asciiControls";
 
-function makeAtlas() {
-  const atlas = document.createElement("canvas");
-  const cellWidth = 32;
-  atlas.width = cellWidth * characters.length;
-  atlas.height = 48;
-  const context = atlas.getContext("2d")!;
-  context.font = "36px monospace";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillStyle = "white";
-  Array.from(characters, (glyph, index) =>
-    context.fillText(glyph, index * cellWidth + cellWidth / 2, 25),
-  );
-  return new CanvasTexture(atlas);
+const clamp01 = (value: number) => MathUtils.clamp(value, 0, 1);
+
+export type AsciiQuality = "full" | "reduced";
+
+export interface AsciiEffectProps {
+  /** Glyph height in CSS pixels. */
+  cellSize?: number;
+  charset?: string;
+  colorMix?: number;
+  /** Cursor-lens radius in CSS pixels. */
+  lensRadius?: number;
+  /** When supplied, this object controls the tunable values in place of individual props. */
+  controls?: AsciiControls;
+  /** Return scroll velocity in CSS pixels per second. Native scrolling is observed by default. */
+  getScrollVelocity?: () => number;
+  enableBloom?: boolean;
+  adaptQuality?: boolean;
+  onQualityChange?: (quality: AsciiQuality) => void;
 }
 
-function makeField(light: boolean) {
-  const cols = light ? 45 : 85;
-  const rows = light ? 34 : 60;
-  const count = cols * rows;
-  const geometry = new InstancedBufferGeometry();
-  const plane = new PlaneGeometry();
-  geometry.index = plane.index;
-  geometry.attributes = plane.attributes;
-  const positions = new Float32Array(count * 2);
-  const intensity = new Float32Array(count);
-  const seeds = new Float32Array(count);
-  for (let index = 0; index < count; index++) {
-    const x = ((index % cols) / (cols - 1)) * 2 - 1;
-    const y = (Math.floor(index / cols) / (rows - 1)) * 2 - 1;
-    positions[index * 2] = x;
-    positions[index * 2 + 1] = -y;
-    intensity[index] = avatarLuminance(x, y);
-    seeds[index] = MathUtils.euclideanModulo(
-      Math.sin((index + 1) * 127.1) * 43758.5453,
-      1,
-    );
-  }
-  geometry.setAttribute("aCell", new InstancedBufferAttribute(positions, 2));
-  geometry.setAttribute("aLight", new InstancedBufferAttribute(intensity, 1));
-  geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 1));
-  geometry.instanceCount = count;
-  return { geometry, cols, rows };
-}
-
-export function AsciiEffect({ light }: { light: boolean }) {
-  const renderedFrames = useRef(0);
-  const { width, height } = useThree((state) => state.size);
-  const { geometry, cols, rows } = useMemo(() => makeField(light), [light]);
-  const atlas = useMemo(makeAtlas, []);
-  const theme = useSiteStore((state) => state.theme);
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader: asciiVertex,
-        fragmentShader: asciiFragment,
-        transparent: true,
-        depthWrite: false,
-        uniforms: {
-          uAtlas: { value: atlas },
-          uGlyphCount: { value: characters.length },
-          uTime: { value: 0 },
-          uScale: { value: [0.5, 0.7] },
-          uOffset: { value: [0.44, -0.02] },
-          uCellSize: { value: [0.01, 0.02] },
-          uPhosphor: { value: new Color(themes.ice.phosphor) },
-          uGlow: { value: new Color(themes.ice.glow) },
-          uSection: { value: 0 },
-          uVelocity: { value: 0 },
-          uBoot: { value: 0 },
-          uHandoff: { value: 0 },
-        },
-      }),
-    [atlas],
-  );
-
-  useEffect(() => {
-    const narrow = width <= 760;
-    const sx = narrow ? 0.94 : 0.53;
-    const sy = Math.min(narrow ? 0.48 : 0.79, (sx * width * 1.12) / height);
-    material.uniforms.uScale.value = [sx, sy];
-    material.uniforms.uOffset.value = [
-      narrow ? 0.01 : 0.43,
-      narrow ? 0.2 : -0.015,
-    ];
-    material.uniforms.uCellSize.value = [(sx * 1.87) / cols, (sy * 1.9) / rows];
-  }, [material, width, height, cols, rows]);
-
-  useEffect(() => {
-    material.uniforms.uPhosphor.value.set(themes[theme].phosphor);
-    material.uniforms.uGlow.value.set(themes[theme].glow);
-  }, [material, theme]);
-
-  useEffect(() => {
-    if (!site.portraitImage) return;
-    const image = new Image();
-    const markPortraitFallback = () => finishBootAsset("portrait", "fallback");
-    image.onerror = markPortraitFallback;
-    image.onload = () => {
-      const sampler = document.createElement("canvas");
-      sampler.width = cols;
-      sampler.height = rows;
-      const context = sampler.getContext("2d");
-      if (!context) return markPortraitFallback();
-      const targetAspect = 0.9;
-      const sourceAspect = image.width / image.height;
-      const width =
-        sourceAspect > targetAspect ? image.height * targetAspect : image.width;
-      const height =
-        sourceAspect < targetAspect ? image.width / targetAspect : image.height;
-      context.drawImage(
-        image,
-        (image.width - width) / 2,
-        (image.height - height) / 2,
-        width,
-        height,
-        0,
-        0,
-        cols,
-        rows,
-      );
-      let pixels: Uint8ClampedArray;
-      try {
-        pixels = context.getImageData(0, 0, cols, rows).data;
-      } catch {
-        return markPortraitFallback();
-      }
-      const light = geometry.getAttribute("aLight");
-      for (let index = 0; index < light.count; index++) {
-        const pixel = index * 4;
-        const luma =
-          (pixels[pixel] * 0.2126 +
-            pixels[pixel + 1] * 0.7152 +
-            pixels[pixel + 2] * 0.0722) /
-          255;
-        light.setX(index, luma * (pixels[pixel + 3] / 255));
-      }
-      light.needsUpdate = true;
-      finishBootAsset("portrait");
-    };
-    image.src = site.portraitImage;
-    return () => {
-      image.onload = null;
-      image.onerror = null;
-    };
-  }, [geometry, cols, rows]);
-
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(
-    () => () => {
-      material.dispose();
-      atlas.dispose();
+function createUniforms() {
+  const viewportSize = new Uniform(new Vector2(1, 1));
+  const elapsed = new Uniform(0);
+  return {
+    ascii: {
+      viewportSize,
+      elapsed,
+      glyphAtlas: new Uniform<Texture | null>(null),
+      atlasGrid: new Uniform(new Vector2(1, 1)),
+      atlasInset: new Uniform(new Vector2()),
+      rampLength: new Uniform(1),
+      codeLength: new Uniform(1),
+      phosphor: new Uniform(new Color(themes.ice.phosphor)),
+      phosphorGlow: new Uniform(new Color(themes.ice.glow)),
+      cellHeight: new Uniform(12),
+      supersample: new Uniform(1),
+      sceneColorMix: new Uniform(0),
+      lensRadius: new Uniform(108),
+      lensStrength: new Uniform(0.8),
+      wakeStrength: new Uniform(0.8),
+      mousePosition: new Uniform(new Vector2(0.5, 0.5)),
+      mouseVelocity: new Uniform(new Vector2()),
+      mousePresence: new Uniform(0),
+      wakeTail: new Uniform(new Vector2(0.5, 0.5)),
+      shockOrigin: new Uniform(new Vector2(0.5, 0.5)),
+      shockAge: new Uniform(3),
     },
-    [material, atlas],
-  );
+    crt: {
+      viewportSize,
+      elapsed,
+      scrollSpeed: new Uniform(0),
+      bloomStrength: new Uniform(0.38),
+      curvature: new Uniform(0.065),
+      scanlines: new Uniform(0.12),
+      rgbSplit: new Uniform(1),
+    },
+  };
+}
 
-  useFrame(({ clock }, dt) => {
-    // The previous frame uploaded the atlas and rendered the field.
-    if (renderedFrames.current < 2 && ++renderedFrames.current === 2) {
-      finishBootAsset("scene");
+export function AsciiEffect({
+  cellSize = 12,
+  charset = defaultAsciiCharset,
+  colorMix = 0,
+  lensRadius = 108,
+  controls,
+  getScrollVelocity,
+  enableBloom = true,
+  adaptQuality = true,
+  onQualityChange,
+}: AsciiEffectProps) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const setDpr = useThree((state) => state.setDpr);
+  const get = useThree((state) => state.get);
+  const { width, height } = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
+  const composer = useRef<EffectComposer | null>(null);
+  const quality = useRef<AsciiQuality>("full");
+  const measureQuality = useMemo(createAsciiQualityMonitor, []);
+  const uniforms = useMemo(createUniforms, []);
+  const settings = useMemo(
+    () => controls ?? createAsciiControls({ cellSize, colorMix, lensRadius }),
+    [cellSize, colorMix, controls, lensRadius],
+  );
+  const pointer = useMemo(
+    () => ({
+      position: new Vector2(0.5, 0.5),
+      velocity: new Vector2(),
+      inside: false,
+    }),
+    [],
+  );
+  const pulse = useRef(settings.pulse);
+  const nativeScroll = useRef(0);
+  const theme = useSiteStore((state) => state.theme);
+  const { ascii, crt } = uniforms;
+
+  useLayoutEffect(() => {
+    const originalDpr = gl.getPixelRatio();
+    const originalAutoClear = gl.autoClear;
+    const pipeline = new EffectComposer(gl, {
+      frameBufferType: gl.extensions.has("EXT_color_buffer_float")
+        ? HalfFloatType
+        : UnsignedByteType,
+    });
+    const asciiPass = new Effect("SignalASCII", asciiEffectFragment, {
+      blendFunction: BlendFunction.SET,
+      attributes: EffectAttribute.CONVOLUTION,
+      uniforms: new Map(Object.entries(ascii)),
+    });
+    const crtPass = new Effect("SignalASCII_CRT", asciiCrtFragment, {
+      blendFunction: BlendFunction.SET,
+      uniforms: new Map(Object.entries(crt)),
+    });
+
+    pipeline.addPass(new RenderPass(scene, camera));
+    pipeline.addPass(new EffectPass(camera, asciiPass));
+    pipeline.addPass(new EffectPass(camera, crtPass));
+    composer.current = pipeline;
+
+    return () => {
+      composer.current = null;
+      pipeline.dispose();
+      gl.autoClear = originalAutoClear;
+      if (get().viewport.dpr !== originalDpr) setDpr(originalDpr);
+    };
+  }, [ascii, camera, crt, get, gl, scene, setDpr]);
+
+  useLayoutEffect(() => {
+    const cap = quality.current === "reduced" ? 1 : 1.5;
+    if (dpr > cap) {
+      setDpr(cap);
+      return;
     }
-    const { uniforms } = material;
-    const phase = useSiteStore.getState().introState;
-    uniforms.uTime.value = clock.elapsedTime;
-    uniforms.uSection.value = MathUtils.damp(
-      uniforms.uSection.value,
-      scrollSignal.section,
-      7,
-      dt,
-    );
-    uniforms.uVelocity.value = MathUtils.damp(
-      uniforms.uVelocity.value,
-      scrollSignal.velocity,
-      8,
-      dt,
-    );
-    uniforms.uBoot.value = MathUtils.damp(
-      uniforms.uBoot.value,
-      Number(phase !== "boot"),
-      5,
-      dt,
-    );
-    uniforms.uHandoff.value = MathUtils.damp(
-      uniforms.uHandoff.value,
-      Number(phase === "gate"),
-      phase === "gate" ? 6 : 3,
-      dt,
-    );
-  });
+    ascii.viewportSize.value.set(Math.max(width, 1), Math.max(height, 1));
+    if (width && height) composer.current?.setSize(width, height, false);
+  }, [ascii, camera, dpr, height, setDpr, width]);
 
-  return (
-    <mesh
-      geometry={geometry}
-      material={material}
-      frustumCulled={false}
-      dispose={null}
-    />
-  );
+  useLayoutEffect(() => {
+    const atlas = createGlyphAtlas(charset);
+    ascii.glyphAtlas.value = atlas.texture;
+    ascii.atlasGrid.value.copy(atlas.grid);
+    ascii.atlasInset.value.copy(atlas.inset);
+    ascii.rampLength.value = atlas.rampLength;
+    ascii.codeLength.value = atlas.codeLength;
+    return () => atlas.texture.dispose();
+  }, [ascii, charset]);
+
+  useLayoutEffect(() => {
+    ascii.phosphor.value.set(themes[theme].phosphor);
+    ascii.phosphorGlow.value.set(themes[theme].glow);
+  }, [ascii, theme]);
+
+  useLayoutEffect(() => {
+    const canvas = gl.domElement;
+    let eventTime = 0;
+    let lastScroll = window.scrollY;
+    let scrollTime = performance.now();
+    const eventPosition = new Vector2();
+
+    const locate = (event: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const x =
+        MathUtils.clamp(
+          (event.clientX - rect.left) / Math.max(rect.width, 1),
+          0,
+          1,
+        ) - 0.5;
+      const y =
+        MathUtils.clamp(
+          1 - (event.clientY - rect.top) / Math.max(rect.height, 1),
+          0,
+          1,
+        ) - 0.5;
+      // Keep lens and shockwave origins under the pointer after the CRT pass warps the image.
+      const warp =
+        1 + (x * x + y * y) * MathUtils.clamp(settings.curvature, 0, 0.2);
+      eventPosition.set(x * warp + 0.5, y * warp + 0.5);
+      return rect;
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const rect = locate(event);
+      const sinceMove = (event.timeStamp - eventTime) / 1000;
+      if (pointer.inside && sinceMove < 0.16) {
+        const dt = Math.max(0.008, sinceMove);
+        pointer.velocity
+          .set(
+            ((eventPosition.x - pointer.position.x) * rect.width) / dt,
+            ((eventPosition.y - pointer.position.y) * rect.height) / dt,
+          )
+          .clampLength(0, 3300);
+      } else {
+        pointer.velocity.set(0, 0);
+        ascii.mousePosition.value.copy(eventPosition);
+        ascii.wakeTail.value.copy(eventPosition);
+      }
+      pointer.position.copy(eventPosition);
+      pointer.inside = true;
+      eventTime = event.timeStamp;
+    };
+    const leave = () => {
+      pointer.inside = false;
+      pointer.velocity.set(0, 0);
+    };
+    const hit = (event: MouseEvent) => {
+      locate(event);
+      ascii.shockOrigin.value.copy(eventPosition);
+      ascii.shockAge.value = 0;
+    };
+    const scroll = () => {
+      const time = performance.now();
+      const y = window.scrollY;
+      const interval = MathUtils.clamp(time - scrollTime, 7, 64);
+      nativeScroll.current = ((y - lastScroll) * 1000) / interval;
+      lastScroll = y;
+      scrollTime = time;
+    };
+
+    canvas.dataset.asciiQuality = quality.current;
+    canvas.addEventListener("pointermove", move, { passive: true });
+    canvas.addEventListener("pointerleave", leave);
+    canvas.addEventListener("click", hit);
+    window.addEventListener("blur", leave);
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      delete canvas.dataset.asciiQuality;
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerleave", leave);
+      canvas.removeEventListener("click", hit);
+      window.removeEventListener("blur", leave);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, [ascii, gl, pointer, settings]);
+
+  useFrame((state, dt) => {
+    if (!composer.current || !width || !height) return;
+    const visible = document.visibilityState === "visible";
+    if (
+      adaptQuality &&
+      quality.current === "full" &&
+      measureQuality(dt, visible)
+    ) {
+      quality.current = "reduced";
+      gl.domElement.dataset.asciiQuality = quality.current;
+      if (state.viewport.dpr > 1) setDpr(1);
+      onQualityChange?.(quality.current);
+    }
+    const reduced = quality.current === "reduced";
+    const step = Math.min(dt, 0.1);
+
+    ascii.elapsed.value += step;
+    ascii.cellHeight.value =
+      MathUtils.clamp(settings.cellSize, 4, 64) * (reduced ? 1.45 : 1);
+    ascii.supersample.value = reduced || !enableBloom ? 0 : 1;
+    ascii.sceneColorMix.value = clamp01(settings.colorMix);
+    ascii.lensRadius.value = Math.max(1, settings.lensRadius);
+    ascii.lensStrength.value =
+      settings.lensRadius <= 0 ? 0 : clamp01(settings.lensStrength);
+    ascii.wakeStrength.value = clamp01(settings.wakeStrength);
+    ascii.mousePosition.value.lerp(pointer.position, 1 - Math.exp(-30 * step));
+    ascii.mouseVelocity.value.lerp(pointer.velocity, 1 - Math.exp(-19 * step));
+    ascii.wakeTail.value.lerp(pointer.position, 1 - Math.exp(-6 * step));
+    ascii.mousePresence.value = MathUtils.damp(
+      ascii.mousePresence.value,
+      Number(pointer.inside),
+      14,
+      step,
+    );
+    pointer.velocity.multiplyScalar(Math.exp(-9 * step));
+
+    if (pulse.current !== settings.pulse) {
+      pulse.current = settings.pulse;
+      ascii.shockOrigin.value.set(0.5, 0.5);
+      ascii.shockAge.value = 0;
+    }
+    ascii.shockAge.value = Math.min(3, ascii.shockAge.value + step);
+
+    crt.scrollSpeed.value = MathUtils.damp(
+      crt.scrollSpeed.value,
+      MathUtils.clamp(
+        getScrollVelocity?.() ?? nativeScroll.current,
+        -3600,
+        3600,
+      ),
+      16,
+      step,
+    );
+    nativeScroll.current *= Math.exp(-9 * step);
+    crt.bloomStrength.value =
+      reduced || !enableBloom ? 0 : clamp01(settings.bloom);
+    crt.curvature.value = MathUtils.clamp(settings.curvature, 0, 0.2);
+    crt.scanlines.value = MathUtils.clamp(settings.scanlines, 0, 0.45);
+    crt.rgbSplit.value = MathUtils.clamp(settings.rgbSplit, 0, 1.5);
+
+    if (visible) composer.current.render(step);
+  }, 1);
+
+  return null;
 }
