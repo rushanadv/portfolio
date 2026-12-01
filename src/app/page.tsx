@@ -55,7 +55,7 @@ export default async function Home() {
       <main id="main" className="content-layer" tabIndex={-1}>
         <Hero commits={github.commits} />
         <div className="scroll-tunnel" aria-hidden="true" />
-        <About commits={github.commits} />
+        <About />
         <MotionMarquee />
         {features.workDeck ? <WorkDeck /> : <Work />}
         {site.stackComingSoon && site.experience.length === 0 ? (

@@ -90,7 +90,13 @@ function placeFor(
   };
 }
 
-export function CertVault({ nav = false }: { nav?: boolean }) {
+export function CertVault({
+  nav = false,
+  link = false,
+}: {
+  nav?: boolean;
+  link?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>("TABLE");
@@ -409,13 +415,17 @@ export function CertVault({ nav = false }: { nav?: boolean }) {
     <>
       <button
         type="button"
-        className={nav ? "vault-nav" : "vault-trigger"}
+        className={nav ? "vault-nav" : link ? "vault-link" : "vault-trigger"}
         ref={trigger}
         onClick={show}
         aria-haspopup="dialog"
       >
         {nav ? (
           <>Vault</>
+        ) : link ? (
+          <>
+            view certificates <span aria-hidden="true">→</span>
+          </>
         ) : (
           <>
             <span>[ OPEN VAULT ]</span>

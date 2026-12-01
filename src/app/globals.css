@@ -2354,179 +2354,126 @@ html[data-signal-god] .scene-fallback pre {
   }
 }
 
-/* Phase 16 part 1: About dossier */
-.id-card {
-  position: relative;
-  transform-style: preserve-3d;
-  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
-    rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.25s ease-out;
-  overflow: hidden;
-  box-shadow: 0 0 40px color-mix(in srgb, var(--phosphor) 14%, transparent);
-}
-.id-card:not([data-live]) {
-  opacity: 0;
-  transform: perspective(900px) rotateY(-80deg) translateX(40px);
-}
-.id-card[data-live] {
-  animation: id-flip 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
-}
-@keyframes id-flip {
-  from {
-    opacity: 0;
-    transform: perspective(900px) rotateY(-80deg) translateX(40px);
-  }
-  to {
-    opacity: 1;
-  }
-}
-.id-card dl > div {
-  opacity: 0;
-}
-.id-card[data-live] dl > div {
-  animation: id-row 0.5s steps(8, end) both;
-  animation-delay: calc(0.55s + var(--row) * 0.14s);
-}
-@keyframes id-row {
-  0% {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-  }
-  100% {
-    opacity: 1;
-    clip-path: inset(0);
-  }
-}
-.id-badge {
-  float: right;
-  padding: 0 0.5rem;
-  border: 1px solid var(--phosphor);
-  letter-spacing: 0.1em;
-}
-.id-online {
-  color: var(--phosphor);
-  animation: id-pulse 1.6s ease-in-out infinite;
-}
+/* About: dossier */
 @keyframes id-pulse {
   50% {
     opacity: 0.45;
   }
 }
-.id-ping {
+.id-online {
   color: var(--phosphor);
+}
+.about-panel {
+  position: relative;
+  grid-template-columns: minmax(0, 7fr) minmax(240px, 5fr);
+  align-items: center;
+}
+.dossier {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  max-width: 360px;
+  justify-self: end;
+  width: 100%;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  padding-top: 16px;
+  /* Feathered backing so the glyph field never fights the text. */
+  background: rgb(5 6 7 / 78%);
+  box-shadow: 0 0 48px 32px rgb(5 6 7 / 78%);
+}
+.dossier dl {
+  margin: 8px 0 24px;
+}
+.dossier dl > div {
+  display: grid;
+  grid-template-columns: 11ch 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.dossier dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  align-self: center;
+}
+.dossier dd {
+  color: var(--ink);
+}
+.dossier dd time {
   font-variant-numeric: tabular-nums;
 }
-.id-shine {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at var(--shine-x, 50%) var(--shine-y, 0%),
-    rgb(255 255 255 / 14%),
-    transparent 45%
-  );
-  mix-blend-mode: screen;
-}
-.id-print {
-  position: relative;
-  height: 74px;
-  margin: 0.4rem 1rem 1rem;
-  border: 1px solid var(--line);
-  overflow: hidden;
-  display: grid;
-  place-items: end start;
-  padding: 0.3rem 0.5rem;
-}
-.id-print small {
-  position: relative;
-  z-index: 1;
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
+.dossier-muted {
   color: var(--muted);
 }
-.id-print-lines {
-  position: absolute;
-  inset: 0;
-  background: repeating-radial-gradient(
-    ellipse at 50% 120%,
-    var(--phosphor) 0 1px,
-    transparent 1px 5px
-  );
-  opacity: 0.35;
-}
-.id-print-scan {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  top: 0;
+.dossier-status i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
   background: var(--phosphor);
-  box-shadow: 0 0 12px var(--phosphor);
-  opacity: 0;
+  vertical-align: middle;
 }
-.id-card[data-live] .id-print-scan {
-  animation: id-scan 1.6s ease-in-out 1.6s 2 both;
+.dossier dl > div {
+  clip-path: inset(0 100% 0 0);
 }
-@keyframes id-scan {
-  0%,
-  100% {
-    top: 0;
-    opacity: 1;
-  }
-  50% {
-    top: calc(100% - 2px);
-    opacity: 1;
+.dossier[data-live] dl > div {
+  animation: dossier-row 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--row) * 0.06s);
+}
+@keyframes dossier-row {
+  to {
+    clip-path: inset(0);
   }
 }
-.about-stickers {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 3;
+.vault-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  background-image: linear-gradient(var(--phosphor), var(--phosphor));
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s;
 }
-.sticker {
-  position: absolute;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--phosphor);
-  background: rgb(5 6 7 / 85%);
+.vault-link span {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vault-link:hover,
+.vault-link:focus-visible {
   color: var(--phosphor);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  will-change: transform;
+  background-size: 100% 1px;
 }
-.sticker[data-i="0"] {
-  left: 50%;
-  top: 16%;
-}
-.sticker[data-i="1"] {
-  left: 46%;
-  bottom: 14%;
-}
-.sticker[data-i="2"] {
-  right: 4%;
-  bottom: 5%;
+.vault-link:hover span,
+.vault-link:focus-visible span {
+  transform: translateX(4px);
 }
 @media (max-width: 800px) {
-  .about-stickers {
-    display: none;
+  .about-panel {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .dossier {
+    justify-self: start;
+    max-width: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .id-card:not([data-live]),
-  .id-card dl > div {
-    opacity: 1;
-    transform: none;
-  }
-  .id-card[data-live],
-  .id-card[data-live] dl > div,
-  .id-online {
+  .dossier dl > div,
+  .dossier[data-live] dl > div {
+    clip-path: none;
     animation: none;
   }
-}
-
-.about-panel {
-  position: relative;
 }
 
 /* Phase 16 part 3: coming-soon band */
@@ -3140,7 +3087,106 @@ html[data-signal-god] .scene-fallback pre {
   }
 }
 
-/* About playground */
+/* About: statement, body, now/next, easter egg */
+.section-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.about-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+}
+.about-copy .section-label {
+  margin-bottom: 16px;
+}
+.about-statement {
+  margin-top: 24px;
+}
+.about-statement .decrypt-text {
+  max-width: 22ch;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.7rem, 3.3vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+/* Statement fills word by word with scroll instead of showing runes. */
+.about-statement .decrypt-runes {
+  display: none !important;
+}
+.about-statement .decrypt-token .decrypt-readable {
+  visibility: visible !important;
+  transition: color 0.35s ease;
+}
+.about-statement
+  .decrypt-token:is([data-word="encoded"], [data-word="edge"])
+  .decrypt-readable {
+  color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.about-statement .decrypt-token[data-word="edge"] .decrypt-readable {
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.about-statement .decrypt-mark:not([data-word="encoded"], [data-word="edge"]) {
+  color: var(--phosphor);
+  font-weight: inherit;
+}
+.about-statement .decrypt-mark::after {
+  content: none !important;
+}
+.about-panel .decrypt-token {
+  display: inline-block;
+}
+.about-body {
+  margin-top: 24px;
+  max-width: 52ch;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+.about-line {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.about-line > span {
+  display: inline-block;
+}
+.about-body em {
+  font-style: normal;
+  color: var(--phosphor);
+}
+.now-next {
+  margin-top: 40px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.now-sep {
+  margin-inline: 12px;
+}
+.roll {
+  display: inline-block;
+  height: 1.5em;
+  overflow: hidden;
+  vertical-align: bottom;
+  color: var(--ink);
+  cursor: default;
+  outline-offset: 4px;
+}
+.roll-track {
+  display: flex;
+  flex-direction: column;
+}
+.roll-track span {
+  height: 1.5em;
+  line-height: 1.5em;
+  white-space: nowrap;
+}
+.roll:hover {
+  color: var(--phosphor);
+}
 .about-secrets {
   position: absolute;
   inset: 0;
@@ -3148,115 +3194,28 @@ html[data-signal-god] .scene-fallback pre {
   pointer-events: none;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.4s;
   -webkit-mask-image: radial-gradient(
-    circle 150px at var(--mx, -999px) var(--my, -999px),
-    #000 0%,
-    #000 35%,
+    circle 100px at var(--mx, -999px) var(--my, -999px),
+    #000 30%,
     transparent 100%
   );
   mask-image: radial-gradient(
-    circle 150px at var(--mx, -999px) var(--my, -999px),
-    #000 0%,
-    #000 35%,
+    circle 100px at var(--mx, -999px) var(--my, -999px),
+    #000 30%,
     transparent 100%
   );
 }
 .about-secrets[data-on="true"] {
-  opacity: 1;
+  opacity: 0.5;
 }
 .about-secrets span {
   position: absolute;
   white-space: nowrap;
   color: var(--phosphor);
-  font-size: clamp(0.8rem, 1.5vw, 1.35rem);
-  letter-spacing: 0.1em;
-  text-shadow: 0 0 14px var(--phosphor);
+  font-size: 0.95rem;
 }
-.about-hint {
-  position: absolute;
-  left: var(--gutter, 2rem);
-  bottom: 1.6rem;
-  z-index: 2;
-  color: var(--muted);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  animation: id-pulse 1.8s ease-in-out infinite;
-  pointer-events: none;
-}
-.about-panel .decrypt-token {
-  display: inline-block;
-}
-.about-reels {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 1.6rem;
-  max-width: 34rem;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-.about-reels[data-ready="true"] {
-  opacity: 1;
-}
-.reel {
-  display: grid;
-  grid-template-columns: 7ch 1fr;
-  align-items: center;
-  gap: 0.8rem;
-  font-size: 0.78rem;
-}
-.reel-label {
-  white-space: nowrap;
-  color: var(--muted);
-  letter-spacing: 0.12em;
-}
-.reel-window {
-  height: 1.7em;
-  overflow: hidden;
-  border-block: 1px solid var(--line);
-  background: rgb(5 6 7 / 70%);
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 22%,
-    #000 78%,
-    transparent
-  );
-}
-.reel-column {
-  will-change: transform;
-}
-.reel-column span {
-  display: block;
-  height: 1.7em;
-  line-height: 1.7em;
-  padding-inline: 0.5rem;
-  color: var(--phosphor);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-.reel-spin {
-  justify-self: start;
-  margin-top: 0.4rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  cursor: pointer;
-}
-.reel-spin:hover,
-.reel-spin:focus-visible {
-  border-color: var(--phosphor);
-  color: var(--phosphor);
-}
-@media (prefers-reduced-motion: reduce) {
-  .about-hint {
-    animation: none;
-  }
-}
+
 /* Polish pass */
 html {
   scrollbar-width: thin;

@@ -1,11 +1,16 @@
 import { RevealTitle } from "./RevealTitle";
 import { site } from "@/content/site";
 import { AboutIdCard } from "./AboutIdCard";
-import { AboutStickers } from "./AboutStickers";
 import { DecryptText } from "./DecryptText";
-import { AboutFlashlight, FactReels, MagneticBio } from "./AboutPlayground";
+import { AboutFlashlight, MagneticBio, NowNext } from "./AboutPlayground";
+import { AboutBody } from "./AboutBody";
 
-export function About({ commits = null }: { commits?: number | null }) {
+// The first sentence becomes the big statement; the rest reads as body copy.
+const split = site.bio.indexOf(". ");
+const statement = split > 0 ? site.bio.slice(0, split + 1) : site.bio;
+const rest = split > 0 ? site.bio.slice(split + 2) : "";
+
+export function About() {
   return (
     <section
       id="about"
@@ -14,15 +19,18 @@ export function About({ commits = null }: { commits?: number | null }) {
       aria-labelledby="about-title"
     >
       <div data-scroll-pin className="panel section-panel about-panel">
-        <div className="section-copy">
-          <RevealTitle id="about-title">About</RevealTitle>
-          <DecryptText text={site.bio} phrases={site.bioHighlights} />
-          <FactReels />
-        </div>
         <AboutFlashlight />
         <MagneticBio />
+        <div className="section-copy about-copy">
+          <p className="section-label">02 / about</p>
+          <RevealTitle id="about-title">About</RevealTitle>
+          <div className="about-statement">
+            <DecryptText text={statement} phrases={site.bioHighlights} />
+          </div>
+          {rest && <AboutBody text={rest} phrases={site.bioHighlights} />}
+          <NowNext />
+        </div>
         <AboutIdCard />
-        <AboutStickers commits={commits} />
       </div>
     </section>
   );

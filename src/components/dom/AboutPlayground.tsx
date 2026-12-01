@@ -9,7 +9,7 @@ const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 // Every line is drawn from facts already on this site.
 const secrets: { text: string; x: number; y: number; r: number }[] = [
-  { text: "7 hackathons and counting", x: 4, y: 10, r: -4 },
+  { text: "7 certificates and counting", x: 4, y: 10, r: -4 },
   { text: "team HeisenBugs", x: 52, y: 6, r: 3 },
   { text: "nyay.link: building now", x: 70, y: 30, r: -2 },
   { text: "learning GLSL", x: 8, y: 36, r: 5 },
@@ -24,7 +24,6 @@ const secrets: { text: string; x: number; y: number; r: number }[] = [
 /** A dark layer with hidden lines that only show inside a flashlight around the cursor. */
 export function AboutFlashlight() {
   const layer = useRef<HTMLDivElement>(null);
-  const [hint, setHint] = useState(true);
   useEffect(() => {
     const node = layer.current;
     const host = node?.parentElement;
@@ -38,7 +37,6 @@ export function AboutFlashlight() {
         node.style.setProperty("--my", `${event.clientY - rect.top}px`);
         node.dataset.on = "true";
       });
-      setHint(false);
     };
     const leave = () => {
       node.dataset.on = "false";
@@ -63,11 +61,6 @@ export function AboutFlashlight() {
           </span>
         ))}
       </div>
-      {hint && (
-        <p className="about-hint" aria-hidden="true">
-          move your cursor, something is hidden here ▸
-        </p>
-      )}
     </>
   );
 }
@@ -109,9 +102,9 @@ export function MagneticBio() {
           const dx = rect.left + rect.width / 2 - s.x - pointer.x;
           const dy = rect.top + rect.height / 2 - s.y - pointer.y;
           const d = Math.hypot(dx, dy) || 1;
-          const force = Math.max(0, 1 - d / 120);
-          tx = (dx / d) * force * 34;
-          ty = (dy / d) * force * 34;
+          const force = Math.max(0, 1 - d / 90);
+          tx = (dx / d) * force * 14;
+          ty = (dy / d) * force * 14;
         }
         s.x += (tx - s.x) * 0.16;
         s.y += (ty - s.y) * 0.16;
@@ -121,7 +114,7 @@ export function MagneticBio() {
         }
         token.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(
           1,
-        )}px) rotate(${(s.x * 0.5).toFixed(1)}deg)`;
+        )}px) rotate(${(s.x * 0.25).toFixed(1)}deg)`;
       });
     };
     gsap.ticker.add(tick);
@@ -136,116 +129,74 @@ export function MagneticBio() {
   return null;
 }
 
-const reels = [
-  {
-    label: "now",
-    items: [
-      "building nyay.link",
-      "learning GLSL",
-      "learning Three.js",
-      "entering hackathons",
-    ],
-  },
-  {
-    label: "next",
-    items: [
-      "an Awwwards-level site",
-      "wilder scroll magic",
-      "better shaders",
-      "bigger hackathons",
-    ],
-  },
-  {
-    label: "team",
-    items: ["HeisenBugs", "BASH", "404: Team Not Found", "solo"],
-  },
-];
-const rows = 4;
+const choices = {
+  now: [
+    "building nyay.link",
+    "learning GLSL",
+    "learning Three.js",
+    "entering hackathons",
+  ],
+  next: [
+    "an awwwards-level site",
+    "wilder scroll work",
+    "better shaders",
+    "bigger hackathons",
+  ],
+};
 
-/** Three slot-machine reels that spin on entering view and on demand. */
-export function FactReels() {
-  const root = useRef<HTMLDivElement>(null);
-  const columns = useRef<Array<HTMLDivElement | null>>([]);
-  const spinning = useRef(false);
-  const [ready, setReady] = useState(false);
-
-  const spin = useRef(() => {});
-  spin.current = () => {
-    if (spinning.current) return;
-    spinning.current = true;
-    const quiet = calm();
-    let done = 0;
-    columns.current.forEach((column, i) => {
-      if (!column) return;
-      const height = column.firstElementChild?.clientHeight ?? 24;
-      const target = Math.floor(Math.random() * rows);
-      const stop = (rows * 3 + target) * height;
-      gsap.fromTo(
-        column,
-        { y: 0 },
-        {
-          y: -stop,
-          duration: quiet ? 0 : 1.3 + i * 0.45,
-          ease: "power4.out",
-          onComplete: () => {
-            playSound("key-tick");
-            done += 1;
-            if (done === columns.current.length) spinning.current = false;
-          },
+function Roll({ items }: { items: string[] }) {
+  const [index, setIndex] = useState(0);
+  const track = useRef<HTMLSpanElement>(null);
+  const busy = useRef(false);
+  const roll = () => {
+    const node = track.current;
+    if (!node || busy.current) return;
+    if (calm()) {
+      setIndex((i) => (i + 1) % items.length);
+      return;
+    }
+    busy.current = true;
+    playSound("key-tick");
+    gsap.fromTo(
+      node,
+      { yPercent: 0 },
+      {
+        yPercent: -50,
+        duration: 0.42,
+        ease: "power3.inOut",
+        onComplete: () => {
+          setIndex((i) => (i + 1) % items.length);
+          gsap.set(node, { yPercent: 0 });
+          busy.current = false;
         },
-      );
-    });
-  };
-
-  useEffect(() => {
-    const node = root.current;
-    if (!node) return;
-    let first = true;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && first) {
-          first = false;
-          setReady(true);
-          spin.current();
-        }
       },
-      { threshold: 0.5 },
     );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
+  };
   return (
-    <div className="about-reels" ref={root} data-ready={ready}>
-      {reels.map(({ label, items }, i) => (
-        <div className="reel" key={label}>
-          <span className="reel-label">{label} →</span>
-          <div
-            className="reel-window"
-            aria-label={`${label}: ${items.join(", ")}`}
-          >
-            <div
-              className="reel-column"
-              ref={(node) => {
-                columns.current[i] = node;
-              }}
-              aria-hidden="true"
-            >
-              {Array.from({ length: rows * 4 }, (_, n) => (
-                <span key={n}>{items[n % rows]}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      ))}
-      <button
-        type="button"
-        className="reel-spin"
-        onClick={() => spin.current()}
-        onPointerEnter={() => playSound("key-tick")}
-      >
-        [ ↻ SPIN ]
-      </button>
-    </div>
+    <span
+      className="roll"
+      onPointerEnter={roll}
+      onFocus={roll}
+      tabIndex={0}
+      aria-live="polite"
+    >
+      <span className="roll-track" ref={track}>
+        <span>{items[index]}</span>
+        <span aria-hidden="true">{items[(index + 1) % items.length]}</span>
+      </span>
+    </span>
+  );
+}
+
+/** One plain line of what's happening now and next; hovering a value rolls it. */
+export function NowNext() {
+  return (
+    <p className="now-next">
+      <span>now:</span> <Roll items={choices.now} />
+      <span className="now-sep" aria-hidden="true">
+        ·
+      </span>
+      <span>next:</span> <Roll items={choices.next} />
+    </p>
   );
 }
