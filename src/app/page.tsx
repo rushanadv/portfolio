@@ -10,6 +10,7 @@ import { Footer } from "@/components/dom/Footer";
 import { Hero } from "@/components/dom/Hero";
 import { SiteInterface } from "@/components/dom/SiteInterface";
 import { Stack } from "@/components/dom/Stack";
+import { DoNotPress } from "@/components/dom/DoNotPress";
 import { Terminal } from "@/components/dom/Terminal";
 import { features } from "@/lib/features";
 import { WorkDeck } from "@/components/dom/WorkDeck";
@@ -69,6 +70,7 @@ export default async function Home() {
           </>
         )}
         <Terminal />
+        <DoNotPress />
       </main>
       <Footer />
     </>

@@ -23,7 +23,75 @@ let bootFinished = false;
 let crashed = false;
 let riser: { howl: Howl; id: number } | undefined;
 let hideTimer = 0;
-const soundtrackVolume = () => (voice || crashed ? 0.08 : 0.22);
+type DestructMix = "normal" | "duck" | "silence" | "blast" | "muffled";
+let destructMix: DestructMix = "normal";
+const soundtrackVolume = () =>
+  destructMix === "normal"
+    ? voice || crashed
+      ? 0.08
+      : 0.22
+    : destructMix === "duck"
+      ? 0.035
+      : 0;
+
+export function setDestructMix(mode: DestructMix) {
+  destructMix = mode;
+  Howler.mute(!audible());
+  const hum = music[0];
+  if (hum)
+    hum.howl.fade(
+      readVolume(hum.howl, hum.id),
+      mode === "normal" ? 0.035 : 0,
+      140,
+      hum.id,
+    );
+  mix();
+}
+
+export function preloadDestructCues(ids: string[]) {
+  if (!audible()) return;
+  void readManifest().then((assets) => {
+    for (const id of ids) {
+      const asset = assets?.sounds[id];
+      if (asset) track(asset);
+    }
+  });
+}
+
+export function startDestructHum() {
+  if (!audible()) return () => {};
+  let stop: (() => void) | undefined;
+  let cancelled = false;
+  void readManifest().then((assets) => {
+    const asset = assets?.sounds["dnp-hum"];
+    if (!asset || cancelled || !audible()) return;
+    const howl = track(asset);
+    const id = howl.play();
+    howl.loop(true, id);
+    howl.fade(0, asset.volume, 320, id);
+    stop = () => {
+      howl.fade(readVolume(howl, id), 0, 160, id);
+      window.setTimeout(() => howl.stop(id), 175);
+    };
+  });
+  return () => {
+    cancelled = true;
+    stop?.();
+  };
+}
+
+export function stopDestructCues(ids: string[]) {
+  for (const id of ids) {
+    const asset = manifest?.sounds[id];
+    const howl = asset && tracks.get(asset.files[0]);
+    if (!howl) continue;
+    if (voice?.howl === howl) {
+      voice = null;
+      caption(null);
+    }
+    howl.stop();
+  }
+}
 
 function updateFilter() {
   if (!bedFilter || !Howler.ctx) return;
@@ -32,7 +100,11 @@ function updateFilter() {
     contour > 0.12 && contour < 0.99
       ? 1500 + (10500 * (contour - 0.12)) / 0.87
       : base + (12000 - base) * scrollEnergy;
-  bedFilter.frequency.setTargetAtTime(cutoff, Howler.ctx.currentTime, 0.2);
+  bedFilter.frequency.setTargetAtTime(
+    destructMix === "muffled" ? 350 : cutoff,
+    Howler.ctx.currentTime,
+    0.2,
+  );
 }
 
 export function updateContourAudio(progress: number) {
@@ -219,7 +291,12 @@ export async function preloadBootAudio() {
 }
 
 function audible() {
-  return unlocked && useSiteStore.getState().soundOn && !document.hidden;
+  return (
+    destructMix !== "silence" &&
+    unlocked &&
+    useSiteStore.getState().soundOn &&
+    !document.hidden
+  );
 }
 
 export function setSoundPreference(enabled: boolean) {
@@ -588,7 +665,12 @@ async function startAmbient() {
       const id = howl.play();
       howl.volume(0, id);
       if (i === 1) howl.once("play", () => patchBedFilter(howl, id), id);
-      howl.fade(0, i === 0 ? 0.035 : soundtrackVolume(), 4000, id);
+      howl.fade(
+        0,
+        i === 0 ? (destructMix === "normal" ? 0.035 : 0) : soundtrackVolume(),
+        4000,
+        id,
+      );
       return { howl, id };
     });
     updateFilter();
@@ -626,7 +708,7 @@ export function bindAudioLifecycle() {
         if (!entry.howl.playing(entry.id)) entry.howl.play(entry.id);
         entry.howl.fade(
           readVolume(entry.howl, entry.id),
-          i === 0 ? 0.035 : soundtrackVolume(),
+          i === 0 ? (destructMix === "normal" ? 0.035 : 0) : soundtrackVolume(),
           1500,
           entry.id,
         );

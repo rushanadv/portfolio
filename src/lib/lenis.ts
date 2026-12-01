@@ -4,6 +4,20 @@ import { gsap, registerScrollTrigger, ScrollTrigger } from "./gsap";
 
 export const scrollSignal = { progress: 0, section: 0, velocity: 0 };
 let lenis: Lenis | undefined;
+let destructLocked = false;
+
+export function lockDestructScroll() {
+  const html = document.documentElement;
+  const overflow = html.style.overflow;
+  destructLocked = true;
+  lenis?.stop();
+  html.style.overflow = "hidden";
+  return () => {
+    destructLocked = false;
+    html.style.overflow = overflow;
+    lenis?.start();
+  };
+}
 
 export function readLenisVelocity() {
   return lenis?.velocity;
@@ -16,6 +30,7 @@ export function startSmoothScroll() {
   const update = () => ScrollTrigger.update();
   const removeListener = instance.on("scroll", update);
   lenis = instance;
+  if (destructLocked) instance.stop();
   gsap.ticker.add(tick);
   return () => {
     gsap.ticker.remove(tick);

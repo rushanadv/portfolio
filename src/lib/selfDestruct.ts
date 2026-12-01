@@ -1,0 +1,212 @@
+import { gsap } from "./gsap";
+import { playSound, setDestructMix, stopDestructCues } from "./audio";
+
+export const destructSignal = { age: -1, shake: 0, rewind: 0, warning: false };
+export const destructWorld = ".content-layer, .scene, .hud, body > footer";
+
+const cues = [
+  "dnp-hum",
+  "dnp-cover",
+  "dnp-klaxon",
+  "dnp-suck",
+  "dnp-explosion",
+  "dnp-tinnitus",
+  "vo-selfdestruct",
+  "vo-told-you",
+];
+export const destructCues = [...cues, "boot-kick", "ig-sub-drop", "vhs-rewind"];
+
+export function resetDestruct() {
+  Object.assign(destructSignal, { age: -1, shake: 0, rewind: 0 });
+  stopDestructCues(cues);
+  setDestructMix("normal");
+}
+
+export function createDestructTimeline(
+  root: HTMLElement,
+  rich: boolean,
+  ready: () => void,
+) {
+  const query = gsap.utils.selector(root);
+  const tl = gsap.timeline({ onComplete: ready });
+  const now = { value: 0 };
+  const world = Array.from(
+    document.querySelectorAll<HTMLElement>(destructWorld),
+  );
+  const hud = document.querySelector(".hud");
+  const scene = document.querySelector(".scene");
+  tl.to(
+    now,
+    {
+      value: 9,
+      duration: 9,
+      ease: "none",
+      onUpdate: () => {
+        destructSignal.age = rich ? now.value : -1;
+        destructSignal.shake =
+          rich && now.value >= 3.6
+            ? Math.max(0, 1 - (now.value - 3.6) / 1.5)
+            : 0;
+      },
+    },
+    0,
+  )
+    .call(() => setDestructMix("duck"), [], 0)
+    .call(() => playSound("vo-selfdestruct"), [], 0.14)
+    .to(
+      query("[data-blackout]"),
+      { opacity: rich ? 0.28 : 1, duration: rich ? 0.35 : 1 },
+      0,
+    );
+  if (rich) {
+    tl.call(() => playSound("dnp-klaxon"), [], 0)
+      .to(query("[data-warning]"), { opacity: 1, duration: 0.2 }, 0)
+      .to(
+        query("[data-warning]"),
+        { rotation: 440, duration: 2.5, ease: "none" },
+        0,
+      )
+      .to(
+        hud ? [hud] : [],
+        { opacity: 0.48, repeat: 3, yoyo: true, duration: 0.32 },
+        0.6,
+      )
+      .call(() => playSound("dnp-suck"), [], 2.5)
+      .to(query("[data-warning]"), { opacity: 0, duration: 0.3 }, 2.5)
+      .to(
+        world,
+        {
+          scale: 0.002,
+          rotation: 12,
+          transformOrigin: (_: number, element: HTMLElement) => {
+            const { left, top } = element.getBoundingClientRect();
+            return (
+              innerWidth / 2 - left + "px " + (innerHeight / 2 - top) + "px"
+            );
+          },
+          opacity: 0,
+          duration: 0.8,
+          ease: "expo.in",
+        },
+        2.5,
+      )
+      .to(
+        query("[data-hot-point]"),
+        { opacity: 1, scale: 1, duration: 0.18 },
+        3.12,
+      )
+      .set(query("[data-hot-point]"), { opacity: 0 }, 3.6)
+      .call(() => setDestructMix("silence"), [], 3.3)
+      .call(
+        () => {
+          setDestructMix("blast");
+          playSound("dnp-explosion");
+          playSound("ig-sub-drop");
+          if (matchMedia("(pointer: coarse)").matches)
+            navigator.vibrate?.([400, 100, 600]);
+        },
+        [],
+        3.6,
+      )
+      .set(scene ? [scene] : [], { scale: 1, rotation: 0, opacity: 1 }, 3.6)
+      .fromTo(
+        scene ? [scene] : [],
+        { x: 15, y: -8 },
+        {
+          x: 0,
+          y: 0,
+          duration: 0.85,
+          ease: "elastic.out(1,.18)",
+          immediateRender: false,
+        },
+        3.6,
+      )
+      .set(query("[data-flash]"), { opacity: 0.95 }, 3.6)
+      .to(
+        query("[data-flash]"),
+        { opacity: 0, duration: 0.28, ease: "power3.out" },
+        3.66,
+      )
+      .fromTo(
+        query("[data-ring]"),
+        { opacity: 0.9, scale: 0.1 },
+        { opacity: 0, scale: 26, duration: 1, ease: "expo.out" },
+        3.61,
+      )
+      .to(query("[data-blackout]"), { opacity: 1, duration: 0.8 }, 4.3)
+      .call(
+        () => {
+          setDestructMix("muffled");
+          playSound("dnp-tinnitus");
+        },
+        [],
+        5.5,
+      );
+    query("[data-count]").forEach((node, i) => {
+      const cueAt = 0.62 + i * 0.61;
+      tl.call(() => playSound("boot-kick"), [], cueAt)
+        .fromTo(
+          world,
+          { x: 3 + i * 5 },
+          {
+            x: 0,
+            duration: 0.32,
+            ease: "elastic.out(1,.22)",
+            immediateRender: false,
+          },
+          cueAt,
+        )
+        .fromTo(
+          node,
+          { opacity: 0, scale: 1.8 },
+          { opacity: 1, scale: 1, duration: 0.2, ease: "back.out(1.8)" },
+          cueAt,
+        )
+        .to(node, { opacity: 0, scale: 0.9, duration: 0.19 }, cueAt + 0.36);
+    });
+    query("[data-debris]").forEach((node, i) => {
+      const angle = i * 2.39996;
+      tl.fromTo(
+        node,
+        { opacity: 1, x: 0, y: 0, scale: 0.3 },
+        {
+          x: Math.cos(angle) * innerWidth * 0.74,
+          y: Math.sin(angle) * innerHeight * 0.74,
+          rotateX: 165 + i * 19,
+          rotateY: -110 - i * 21,
+          rotation: i * 28,
+          scale: 3,
+          opacity: 0,
+          duration: 1.55 + (i % 3) * 0.12,
+          ease: "expo.out",
+          immediateRender: false,
+        },
+        3.65 + i * 0.018,
+      );
+    });
+  }
+  if (rich)
+    tl.fromTo(
+      query("[data-smoke]"),
+      { opacity: 0, scale: 0.45 },
+      {
+        opacity: 0.78,
+        scale: 1.35,
+        duration: 2.5,
+        ease: "expo.out",
+        immediateRender: false,
+      },
+      4.2,
+    );
+  const aftermath = rich ? 5.75 : 1.15;
+  tl.call(() => playSound("vo-told-you"), [], aftermath + 0.3)
+    .set(query("[data-aftermath]"), { visibility: "visible" }, aftermath)
+    .fromTo(
+      query("[data-letter]"),
+      { opacity: 0 },
+      { opacity: 1, duration: 0.025, stagger: 0.074 },
+      aftermath,
+    );
+  if (!rich) tl.timeScale(1.7);
+  return tl;
+}

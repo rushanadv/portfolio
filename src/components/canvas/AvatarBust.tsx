@@ -1,3 +1,4 @@
+import { destructSignal } from "@/lib/selfDestruct";
 import { portraitTransition } from "@/lib/portraitTransition";
 import { SelectCutPaste } from "./SelectCutPaste";
 import { cutAt, editProgress } from "@/lib/selectCutPaste";
@@ -256,6 +257,7 @@ export function AvatarBust({
       ),
       MathUtils.lerp(look.y, Math.sin(time * 0.47) * 0.3, motion.idle),
     );
+    if (destructSignal.warning) gaze.set(0.45, -0.65);
     const yawRange = isPortrait ? 0.46 : 0.32;
     const pitchRange = isPortrait ? 0.22 : 0.16;
     bust.current.rotation.y = spring(

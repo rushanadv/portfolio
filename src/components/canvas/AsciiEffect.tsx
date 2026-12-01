@@ -1,5 +1,6 @@
 "use client";
 
+import { destructSignal } from "@/lib/selfDestruct";
 import { crashEscalation } from "@/lib/crashSignal";
 import { editProgress } from "@/lib/selectCutPaste";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -448,6 +449,11 @@ export function AsciiEffect({
     }
     ascii.shockAge.value = Math.min(3, ascii.shockAge.value + step);
 
+    if (!safe && destructSignal.age >= 3.6 && destructSignal.age <= 5.25) {
+      ascii.shockOrigin.value.set(0.5, 0.5);
+      ascii.shockAge.value = destructSignal.age - 3.6;
+    }
+
     crt.scrollSpeed.value = MathUtils.damp(
       crt.scrollSpeed.value,
       MathUtils.clamp(
@@ -470,12 +476,20 @@ export function AsciiEffect({
           );
     crt.curvature.value = MathUtils.clamp(settings.curvature, 0, 0.2);
     crt.scanlines.value = MathUtils.clamp(settings.scanlines, 0, 0.45);
-    crt.rgbSplit.value = safe ? 0 : MathUtils.clamp(settings.rgbSplit, 0, 1.5);
+    crt.rgbSplit.value = safe
+      ? 0
+      : MathUtils.clamp(settings.rgbSplit + destructSignal.shake, 0, 2.5);
 
-    crt.rewindAmount.value = sceneSignal && !safe ? terminalSignal.rewind : 0;
+    crt.rewindAmount.value = !safe
+      ? Math.max(terminalSignal.rewind, destructSignal.rewind)
+      : 0;
     crt.tearAmount.value = safe
       ? 0
-      : Math.max(sceneSignal?.tear ?? 0, (project?.wipe ?? 0) * 0.62);
+      : Math.max(
+          sceneSignal?.tear ?? 0,
+          (project?.wipe ?? 0) * 0.62,
+          destructSignal.shake * 0.72,
+        );
     crt.screenScale.value.set(
       sceneSignal?.screenX ?? 1,
       sceneSignal?.screenY ?? 1,

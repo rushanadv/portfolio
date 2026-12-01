@@ -1,0 +1,330 @@
+.station {
+  position: relative;
+  display: grid;
+  min-height: 60vh;
+  place-content: center;
+  justify-items: center;
+  gap: 0.85rem;
+  isolation: isolate;
+  color: #ffaaa3;
+  font-family: var(--font-mono), monospace;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 52%, #761e202b, transparent 43%);
+}
+.station h2 {
+  font-size: clamp(0.88rem, 2vw, 1.23rem);
+  font-weight: 700;
+  letter-spacing: 0.23em;
+  color: #ff6a62;
+}
+.switch {
+  width: 9rem;
+  height: 8rem;
+  display: grid;
+  place-items: center;
+  margin-top: 0.6rem;
+  perspective: 380px;
+  border-radius: 0.6rem;
+}
+.plate {
+  position: relative;
+  width: 8.35rem;
+  height: 6.85rem;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #515257, #191819 62%, #330c12);
+  border: 1px solid #71646a;
+  border-bottom: 5px solid #121112;
+  border-radius: 0.6rem;
+  box-shadow:
+    0 1.2rem 2rem #000c,
+    inset 0 0 12px #000b;
+  transform-style: preserve-3d;
+}
+.dome {
+  width: 4.6rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 41% 23%,
+    #ffad9b,
+    #e0373d 30%,
+    #8e0a1f 64%,
+    #420713 83%
+  );
+  box-shadow:
+    0 0.35rem 0 #45080a,
+    0 0.5rem 0.5rem #000b,
+    0 0 0.9rem #ff343444;
+  transition:
+    box-shadow 0.24s ease-out,
+    transform 0.22s ease-out;
+}
+.switch:is(:hover, :focus-visible) .dome {
+  box-shadow:
+    0 0.35rem 0 #45080a,
+    0 0.6rem 0.8rem #000b,
+    0 0 1.6rem #ff3434b0;
+}
+.switch[data-armed="true"]:active .dome {
+  transform: translateY(0.25rem);
+}
+.cover {
+  position: absolute;
+  inset: -0.25rem 0.3rem 0.2rem;
+  transform: translateZ(1.25rem) rotateX(6deg);
+  transform-origin: top;
+  border: 1px solid #f0d5cc88;
+  border-top: 5px solid #88817f;
+  border-radius: 0.34rem;
+  background: linear-gradient(
+    145deg,
+    #fff9 0%,
+    #fff1 25%,
+    #ffd5d209 76%,
+    #f8e8de44
+  );
+  box-shadow:
+    0 0.32rem 0.3rem #0008,
+    inset 0 0 1rem #fff2;
+  transition:
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease-out;
+}
+.cover::after {
+  position: absolute;
+  content: "";
+  inset: auto 0 0;
+  height: 0.5rem;
+  background: repeating-linear-gradient(
+    135deg,
+    #dfac31 0 8px,
+    #242124 8px 16px
+  );
+}
+.switch:is(:hover, :focus-visible) .cover {
+  transform: translateZ(1.25rem) rotateX(21deg);
+}
+.switch[data-armed="true"] .cover {
+  transform: translateZ(1.25rem) rotateX(112deg);
+  opacity: 0.75;
+}
+.note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #d8a29b;
+  letter-spacing: 0.12em;
+}
+.cancel {
+  position: absolute;
+  top: calc(50% + 6.35rem);
+  color: inherit;
+  text-decoration: underline;
+  padding: 0.35rem 0.65rem;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #fff1ea;
+  background: transparent;
+  font-family: var(--font-mono), monospace;
+}
+.overlay::backdrop {
+  background: transparent;
+}
+.overlay:focus-visible {
+  outline: none;
+}
+.blackout,
+.effects,
+.field,
+.flash,
+.warning,
+.tracking {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.blackout {
+  background: #080204;
+  opacity: 0;
+}
+.effects {
+  perspective: 700px;
+}
+.warning {
+  inset: -55%;
+  opacity: 0;
+  background: conic-gradient(
+    from 65deg,
+    transparent 30%,
+    #ff101129 47%,
+    #ff201466 49%,
+    transparent 51%
+  );
+}
+.flash {
+  background: #fff9e7;
+  opacity: 0;
+  z-index: 4;
+}
+.field {
+  z-index: 2;
+}
+.ring,
+.debris,
+.count,
+.aftermath {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.ring {
+  width: 12vmin;
+  aspect-ratio: 1;
+  border: 0.2rem solid #fff2d6;
+  border-radius: 50%;
+  box-shadow:
+    0 0 2rem #f74c29,
+    inset 0 0 2rem #ff8b4a;
+  opacity: 0;
+}
+.debris {
+  opacity: 0;
+  z-index: 3;
+  white-space: nowrap;
+  color: #ffdea0;
+  padding: 0.3em 0.6em;
+  font-weight: 700;
+  border: 1px solid #ff6f3d;
+  background: #3b150add;
+  backface-visibility: visible;
+  text-shadow: 0 0 0.5em #ff5c36;
+}
+.count {
+  opacity: 0;
+  font-size: min(52vw, 42vh);
+  line-height: 0.83;
+  font-weight: 900;
+  color: #ffc4b1;
+  text-shadow:
+    0.035em 0 #a8002b,
+    -0.025em 0 #de533b,
+    0 0 0.25em #ff302581;
+}
+.aftermath {
+  z-index: 5;
+  visibility: hidden;
+  width: min(30rem, 92vw);
+  text-align: center;
+}
+.aftermath p {
+  font-size: clamp(1.1rem, 5vw, 2.2rem);
+  letter-spacing: 0.06em;
+}
+.line {
+  display: block;
+  min-height: 1.5em;
+  white-space: pre;
+}
+.reboot {
+  margin-top: 1.4rem;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid #f5866d;
+  color: #ffe4dd;
+}
+.reboot:is(:hover, :focus-visible) {
+  background: #682e248f;
+}
+.achievement {
+  position: absolute;
+  top: calc(100% + 1rem);
+  width: 100%;
+  font-size: 0.78rem;
+  color: #ffc88f;
+}
+.tracking {
+  display: none;
+  z-index: 8;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 8px,
+    #8faeff88 8px 10px,
+    #fe316a55 10px 11px,
+    transparent 11px 20px
+  );
+}
+.overlay[data-rewinding="true"] .tracking {
+  display: block;
+  animation: track 0.35s linear infinite;
+}
+@keyframes track {
+  from {
+    background-position-y: 0;
+  }
+  to {
+    background-position-y: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dome,
+  .cover {
+    transition: none;
+  }
+  .switch:is(:hover, :focus-visible):not([data-armed="true"]) .cover {
+    transform: translateZ(1.25rem) rotateX(6deg);
+  }
+}
+
+.hotPoint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 0.42rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff8ef;
+  box-shadow:
+    0 0 1rem 0.3rem #ff9d71,
+    0 0 3rem #ff4a22;
+  opacity: 0;
+  scale: 0.2;
+}
+.smoke {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 29% 65%, #5d424664, transparent 48%),
+    radial-gradient(ellipse at 71% 47%, #4b252b7a, transparent 55%);
+}
+
+.subtitle {
+  position: absolute;
+  z-index: 6;
+  inset: auto 1rem 1.6rem;
+  text-align: center;
+  pointer-events: none;
+  color: #ffcdb8;
+  font-size: 0.8rem;
+}
+.effects ~ .aftermath .reboot {
+  animation: ready-glow 2s ease-in-out infinite alternate;
+}
+@keyframes ready-glow {
+  from {
+    box-shadow: 0 0 0 #ed573a00;
+  }
+  to {
+    box-shadow: 0 0 0.7rem #ed573a66;
+  }
+}
