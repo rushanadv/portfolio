@@ -3433,3 +3433,133 @@ html {
     opacity: 0;
   }
 }
+
+/* Idle screensaver */
+.screensaver {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000;
+  animation: saver-in 0.8s ease both;
+  cursor: none;
+}
+@keyframes saver-in {
+  from {
+    opacity: 0;
+  }
+}
+.screensaver-logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  color: #6cf6ff;
+  font-size: clamp(1rem, 2.4vw, 1.8rem);
+  line-height: 1.1;
+  text-shadow: 0 0 18px #6cf6ff;
+  will-change: transform;
+}
+.screensaver-note {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4rem;
+  translate: -50% 0;
+  color: #9ba6a8;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+}
+.screensaver-note b {
+  color: #ffd23f;
+}
+
+/* 404 */
+.lost {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  overflow: hidden;
+  text-align: center;
+  background: #050607;
+  color: var(--ink);
+}
+.lost-static {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.12;
+  background:
+    repeating-radial-gradient(
+      circle at 17% 32%,
+      #fff 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(0deg, #fff3 0 1px, transparent 1px 3px);
+  animation: lost-noise 0.25s steps(3, end) infinite;
+  pointer-events: none;
+}
+@keyframes lost-noise {
+  33% {
+    transform: translate(-3%, 2%);
+  }
+  66% {
+    transform: translate(2%, -3%);
+  }
+}
+.lost-code {
+  font-size: clamp(6rem, 26vw, 18rem);
+  font-weight: 900;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--phosphor);
+  text-shadow:
+    6px 0 #ff2e8855,
+    -6px 0 #3ff6ff55;
+  animation: lost-jitter 2.4s steps(1, end) infinite;
+}
+@keyframes lost-jitter {
+  0%,
+  92% {
+    transform: none;
+  }
+  94% {
+    transform: translate(-8px, 2px) skewX(8deg);
+  }
+  97% {
+    transform: translate(6px, -2px);
+  }
+}
+.lost h1 {
+  color: var(--phosphor);
+  letter-spacing: 0.3em;
+  font-size: clamp(1rem, 2.6vw, 1.6rem);
+}
+.lost h1 span {
+  animation: id-pulse 1s steps(2, end) infinite;
+}
+.lost p:not(.lost-code) {
+  color: var(--muted);
+  max-width: 38ch;
+}
+.lost-home {
+  margin-top: 1rem;
+  padding: 0.8rem 1.2rem;
+  border: 1px solid var(--phosphor);
+  color: var(--phosphor);
+  text-decoration: none;
+  letter-spacing: 0.14em;
+}
+.lost-home:hover,
+.lost-home:focus-visible {
+  background: var(--phosphor);
+  color: #020304;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lost-static,
+  .lost-code,
+  .lost h1 span {
+    animation: none;
+  }
+}

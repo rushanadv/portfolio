@@ -220,7 +220,10 @@ export function FactReels() {
       {reels.map(({ label, items }, i) => (
         <div className="reel" key={label}>
           <span className="reel-label">{label} →</span>
-          <div className="reel-window" aria-label={`${label}: ${items[0]}`}>
+          <div
+            className="reel-window"
+            aria-label={`${label}: ${items.join(", ")}`}
+          >
             <div
               className="reel-column"
               ref={(node) => {
