@@ -3218,3 +3218,195 @@ html[data-signal-god] .scene-fallback pre {
     animation: none;
   }
 }
+
+/* Boot extras: layered on top of the existing preloader */
+.boot {
+  text-shadow:
+    var(--boot-split, 0px) 0 #ff2e8866,
+    calc(var(--boot-split, 0px) * -1) 0 #3ff6ff66;
+}
+.boot-extras {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: color-mix(in srgb, var(--phosphor) 70%, transparent);
+  transition: opacity 0.4s;
+}
+.boot-extras[data-melting="true"] {
+  opacity: 0;
+}
+.boot-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 0 solid var(--phosphor);
+  opacity: 0.7;
+  animation: corner-in 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.boot-corner.tl {
+  top: 18px;
+  left: 18px;
+  border-width: 2px 0 0 2px;
+}
+.boot-corner.tr {
+  top: 18px;
+  right: 18px;
+  border-width: 2px 2px 0 0;
+}
+.boot-corner.bl {
+  bottom: 18px;
+  left: 18px;
+  border-width: 0 0 2px 2px;
+}
+.boot-corner.br {
+  bottom: 18px;
+  right: 18px;
+  border-width: 0 2px 2px 0;
+}
+@keyframes corner-in {
+  from {
+    scale: 3;
+    opacity: 0;
+  }
+}
+.boot-rec {
+  position: absolute;
+  top: 26px;
+  left: 56px;
+}
+.boot-rec b {
+  color: #ff3b3b;
+  animation: id-pulse 1s steps(2, end) infinite;
+}
+.boot-scan {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 220px;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--phosphor) 30%, transparent);
+  background: #000a;
+}
+.boot-scan h4 {
+  margin-bottom: 0.5rem;
+  color: var(--phosphor);
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+}
+.boot-scan dl > div {
+  display: grid;
+  grid-template-columns: 10ch 1fr;
+  letter-spacing: 0.04em;
+  gap: 0.4rem;
+  padding: 0.18rem 0;
+  animation: scan-row 0.3s steps(4, end) both;
+}
+.boot-scan dt {
+  color: color-mix(in srgb, var(--phosphor) 45%, transparent);
+}
+.boot-scan dd {
+  color: var(--phosphor);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.boot-scan small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.55rem;
+  opacity: 0.6;
+}
+@keyframes scan-row {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.boot-hex {
+  position: absolute;
+  right: 34px;
+  top: 60px;
+  bottom: 60px;
+  overflow: hidden;
+  font-size: 0.56rem;
+  line-height: 1.55;
+  opacity: 0.32;
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+}
+.boot-signal {
+  position: absolute;
+  right: 56px;
+  bottom: 26px;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+.boot-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.boot-bars i {
+  width: 3px;
+  background: var(--phosphor);
+  opacity: 0.18;
+  transition: opacity 0.2s;
+}
+.boot-bars i[data-on="true"] {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--phosphor);
+}
+.boot-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid var(--phosphor);
+  border-radius: 50%;
+  opacity: 0;
+}
+.boot-extras[data-ready="true"] .boot-pulse {
+  animation: boot-ready-pulse 1.8s ease-out infinite;
+}
+.boot-extras[data-ready="true"] ~ * {
+  animation: boot-ready-kick 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1;
+}
+@keyframes boot-ready-pulse {
+  0% {
+    scale: 0.6;
+    opacity: 0.7;
+  }
+  100% {
+    scale: 5;
+    opacity: 0;
+  }
+}
+@keyframes boot-ready-kick {
+  30% {
+    translate: 0 -4px;
+    scale: 1.015;
+  }
+}
+@media (max-width: 1100px) {
+  .boot-scan,
+  .boot-hex {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-corner,
+  .boot-rec b,
+  .boot-scan dl > div,
+  .boot-extras[data-ready="true"] .boot-pulse,
+  .boot-extras[data-ready="true"] ~ * {
+    animation: none;
+  }
+}

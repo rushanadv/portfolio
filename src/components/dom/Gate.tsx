@@ -19,6 +19,7 @@ import { useSiteStore } from "@/store/useSiteStore";
 import { BootSequence } from "./BootSequence";
 import { AvatarGate } from "./AvatarGate";
 import { CrashSequence } from "./CrashSequence";
+import { BootExtras } from "./BootExtras";
 
 const visitKey = "signal-visited";
 
@@ -207,6 +208,13 @@ export function Gate({ githubStatus }: { githubStatus: string }) {
         <>
           <div className="boot-screen" aria-hidden="true" />
           <div className="boot-beam" aria-hidden="true" />
+          {mode && (
+            <BootExtras
+              progress={progress.total ? progress.settled / progress.total : 0}
+              ready={ready}
+              melting={phase === "gate"}
+            />
+          )}
           {mode && (
             <BootSequence
               mode={mode}
