@@ -123,12 +123,7 @@ function PortfolioScene({
       <PortfolioGlyphField />
       <ProjectWorld display={project} />
       <StackSlot display={project} />
-      <AvatarBust
-        lightTier={light}
-        assets={avatarAssets}
-        eyes={eyes}
-        onLoaded={onLoaded}
-      />
+      <AvatarBust assets={avatarAssets} eyes={eyes} onLoaded={onLoaded} />
       <AsciiEffect
         controls={controls}
         enableBloom={!light}

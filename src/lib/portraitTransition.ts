@@ -3,13 +3,11 @@ export const portraitTransition = {
   assembly: 1,
   landingAt: -Infinity,
   enabled: false,
-  targetX: -0.5,
-  targetY: 0.4,
+  terrain: false,
   velocity: 0,
 };
 
-export const portraitHandoff = (
-  smooth: (x: number, lo: number, hi: number) => number,
-) =>
-  smooth(portraitTransition.progress, 0.15, 0.178) +
-  (1 - smooth(portraitTransition.assembly, 0.91, 1));
+export function contourEase(progress: number, start: number, end: number) {
+  const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
+  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+}

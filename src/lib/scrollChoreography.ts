@@ -1,8 +1,14 @@
-import { portraitTransition } from "./portraitTransition";
+import { contourEase, portraitTransition } from "./portraitTransition";
 import { gsap, ScrollTrigger } from "./gsap";
 import { startSmoothScroll, scrollSignal, readLenisVelocity } from "./lenis";
 import { createDecryptPainter } from "./decryption";
-import { playChannelCue, playSound, setAudioProgress } from "./audio";
+import {
+  playChannelCue,
+  playSound,
+  setAudioProgress,
+  setAudioMotion,
+  updateContourAudio,
+} from "./audio";
 import { resetWorkSignal, workSignal } from "./workSignal";
 import { sectionIds, useSiteStore } from "@/store/useSiteStore";
 
@@ -45,9 +51,10 @@ export function startChoreography() {
     const cinematic = portraitTransition.enabled && !reduced.matches;
     const enhanced =
       !reduced.matches && !matchMedia("(pointer: coarse)").matches;
-    const skew = gsap.utils.clamp(-6, 6);
+    const skew = gsap.utils.clamp(-3, 3);
     let previousY = window.scrollY;
     let previousVelocity = 0;
+    let pinned: ScrollTrigger[] = [];
     const tick = (_: number, dt: number) => {
       if (!cinematic) return;
       const root = document.documentElement;
@@ -61,10 +68,14 @@ export function startChoreography() {
       previousY = y;
       previousVelocity += (instant - previousVelocity) * 0.11;
       portraitTransition.velocity = previousVelocity;
-      if (Math.abs(previousVelocity) > 0.002 || instant) {
+      setAudioMotion(previousVelocity);
+      if (
+        !pinned.some((pin) => pin.isActive) &&
+        (Math.abs(previousVelocity) > 0.002 || instant)
+      ) {
         root.style.setProperty(
           "--title-skew",
-          `${skew(previousVelocity * 6)}deg`,
+          `${skew(previousVelocity * 3)}deg`,
         );
         root.style.setProperty(
           "--title-track",
@@ -82,6 +93,7 @@ export function startChoreography() {
           ease: "none",
           onUpdate: () => {
             const p = portraitTransition.progress;
+            updateContourAudio(p);
             if (lockLabel) {
               const text = "TARGET LOCKED";
               const count = Math.floor(smooth(p / 0.115) * text.length);
@@ -93,29 +105,20 @@ export function startChoreography() {
               );
             }
             if (heading) {
-              heading.dataset.arrival = p > 0.84 && p < 1 ? "decrypting" : "";
+              heading.dataset.arrival = p > 0.9 && p < 1 ? "decrypting" : "";
               heading.style.setProperty(
                 "--arrival",
-                String(smooth((p - 0.84) / 0.16)),
-              );
-            }
-            if (heading && p > 0.76 && p < 1) {
-              const rect = heading.getBoundingClientRect();
-              portraitTransition.targetX =
-                ((rect.left + rect.width / 2) / innerWidth) * 2 - 1;
-              portraitTransition.targetY = gsap.utils.clamp(
-                -0.67,
-                0.84,
-                1 - ((rect.top + rect.height / 2) / innerHeight) * 2,
+                String(contourEase(p, 0.9, 1)),
               );
             }
           },
           scrollTrigger: {
             trigger: hero,
             start: "top top",
-            end: "+=135%",
+            end: "+=160%",
+            anticipatePin: 1,
             pin: true,
-            scrub: true,
+            scrub: 1.2,
             refreshPriority: 2,
           },
         })
@@ -145,6 +148,10 @@ export function startChoreography() {
           }),
         )
       : [];
+    pinned = [
+      ...pins,
+      ...(heroMotion?.scrollTrigger ? [heroMotion.scrollTrigger] : []),
+    ];
     const timelinePosition = { progress: 0 };
     let viewport = 1;
     let end = 1;
@@ -169,7 +176,7 @@ export function startChoreography() {
       const playing = useSiteStore.getState().introState === "live";
       workSignal.tunnel =
         playing && cinematic
-          ? local(portraitTransition.progress, 0.55, 0.94)
+          ? 0
           : playing && enhanced
             ? local(position, tunnelStart, starts[1])
             : 0;
@@ -282,6 +289,7 @@ export function startChoreography() {
       contactReveal?.scrollTrigger?.kill();
       contactReveal?.revert();
       portraitTransition.progress = 0;
+      updateContourAudio(0);
       portraitTransition.velocity = 0;
       if (lockLabel) lockLabel.style.opacity = "0";
       heading?.style.removeProperty("--arrival");

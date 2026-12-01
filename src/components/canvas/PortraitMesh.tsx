@@ -1,3 +1,4 @@
+import { contourEase, portraitTransition } from "@/lib/portraitTransition";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -40,6 +41,7 @@ const vertexShader = /* glsl */ `
   uniform sampler2D depthMap;
   uniform vec4 crop;
   uniform float displacement;
+  uniform float slices, spread, tilt, assembly;
   varying vec2 vUv;
 
   void main() {
@@ -48,6 +50,11 @@ const vertexShader = /* glsl */ `
     float depth = max(texture2D(depthMap, vUv).r, ${DEPTH_FLOOR.toFixed(2)});
     vec3 displaced = position;
     displaced.z += (depth - ${DEPTH_CENTER.toFixed(2)}) * displacement;
+    displaced.z += (floor(depth * slices) - slices * .45) * spread;
+    displaced.z *= mix(1.0, .35, tilt);
+    float angle = tilt * 1.396;
+    displaced.yz = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * displaced.yz;
+    displaced.y += (1.0 - assembly) * (2.3 + depth * 2.2);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
   }
 `;
@@ -66,7 +73,7 @@ const fragmentShader = /* glsl */ `
   uniform float gain;
   uniform float time;
   uniform float scanAmount;
-  uniform float handoff;
+  uniform float terrainFade, slices, spread, tilt, assembly;
   varying vec2 vUv;
 
   void main() {
@@ -90,7 +97,8 @@ const fragmentShader = /* glsl */ `
     float facing = max(dot(normalize(sideways + 1e-4), normalize(light.xy + 1e-4)), 0.0);
     float rim = pow(clamp(length(sideways), 0.0, 1.0), 1.6) * facing * rimAmount;
 
-    float value = detail * shade + rim;
+    float edge = 1.0 - smoothstep(0.02, max(.09, fwidth(depth * slices) * 1.3), abs(fract(depth*slices + .5)-.5));
+    float value = detail * shade + rim + edge * smoothstep(.001,.083,spread) * .62;
 
     // Slow scan band sweeping down the face.
     float y = (vUv.y - crop.y) / crop.w;
@@ -101,18 +109,16 @@ const fragmentShader = /* glsl */ `
     value *= smoothstep(0.0, 0.22, y);
 
     // The ASCII pass applies a square root, so square here to keep the map's contrast.
-    gl_FragColor = vec4(vec3(value * value * gain), 1.0 - handoff);
+    gl_FragColor = vec4(vec3(value * value * gain), terrainFade * mix(1.0,smoothstep(0.,.28,y),tilt) * smoothstep(0.,.22,assembly));
   }
 `;
 
 export function PortraitMesh({
   asset,
   look,
-  handoff,
 }: {
   asset: PortraitAsset;
   look: Vector2;
-  handoff?: () => number;
 }) {
   const mesh = useRef<Mesh>(null);
   const inverse = useMemo(() => new Quaternion(), []);
@@ -143,7 +149,11 @@ export function PortraitMesh({
         rimAmount: { value: 0.55 },
         gain: { value: 0.62 },
         time: { value: 0 },
-        handoff: { value: 0 },
+        terrainFade: { value: 1 },
+        slices: { value: 18 },
+        spread: { value: 0 },
+        tilt: { value: 0 },
+        assembly: { value: 1 },
         scanAmount: { value: 0.35 },
       },
       toneMapped: false,
@@ -155,13 +165,26 @@ export function PortraitMesh({
   useFrame(({ clock }) => {
     if (!mesh.current) return;
     const { lightDir, time } = material.uniforms;
-    time.value = clock.elapsedTime;
-    material.uniforms.handoff.value = handoff?.() ?? 0;
-    mesh.current.visible = material.uniforms.handoff.value < 0.999;
+    const p = portraitTransition.enabled ? portraitTransition.progress : 0;
+    const terrain = portraitTransition.terrain && Boolean(asset.depth);
+    const turn = terrain ? contourEase(p, 0.4, 0.65) : 0;
+    time.value = p > 0 && p < 1 ? p * 10 : clock.elapsedTime;
+    material.uniforms.spread.value = asset.depth
+      ? 0.125 * contourEase(p, 0.12, 0.4)
+      : 0;
+    material.uniforms.tilt.value = turn;
+    material.uniforms.assembly.value = portraitTransition.assembly;
+    material.uniforms.terrainFade.value =
+      1 - (terrain ? contourEase(p, 0.9, 1) : contourEase(p, 0.4, 0.68));
+    mesh.current.visible = material.uniforms.terrainFade.value > 0.001;
     // Light comes from where the cursor is, expressed in the mesh's own frame.
     mesh.current.getWorldQuaternion(inverse).invert();
     (lightDir.value as Vector3)
-      .set(look.x * 1.5, look.y * 1.1 + 0.25, 1)
+      .set(
+        look.x * 1.5 * (1 - turn) + Math.cos(p * 12) * turn,
+        (look.y * 1.1 + 0.25) * (1 - turn) + turn,
+        1,
+      )
       .normalize()
       .applyQuaternion(inverse);
   });
