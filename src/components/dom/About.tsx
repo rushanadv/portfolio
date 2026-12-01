@@ -3,6 +3,7 @@ import { site } from "@/content/site";
 import { AboutIdCard } from "./AboutIdCard";
 import { AboutStickers } from "./AboutStickers";
 import { DecryptText } from "./DecryptText";
+import { AboutFlashlight, FactReels, MagneticBio } from "./AboutPlayground";
 
 export function About({ commits = null }: { commits?: number | null }) {
   return (
@@ -16,7 +17,10 @@ export function About({ commits = null }: { commits?: number | null }) {
         <div className="section-copy">
           <RevealTitle id="about-title">About</RevealTitle>
           <DecryptText text={site.bio} phrases={site.bioHighlights} />
+          <FactReels />
         </div>
+        <AboutFlashlight />
+        <MagneticBio />
         <AboutIdCard />
         <AboutStickers commits={commits} />
       </div>

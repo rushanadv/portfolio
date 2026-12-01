@@ -3101,3 +3101,120 @@ html[data-signal-god] .scene-fallback pre {
     transition: none;
   }
 }
+
+/* About playground */
+.about-secrets {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.3s;
+  -webkit-mask-image: radial-gradient(
+    circle 150px at var(--mx, -999px) var(--my, -999px),
+    #000 0%,
+    #000 35%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle 150px at var(--mx, -999px) var(--my, -999px),
+    #000 0%,
+    #000 35%,
+    transparent 100%
+  );
+}
+.about-secrets[data-on="true"] {
+  opacity: 1;
+}
+.about-secrets span {
+  position: absolute;
+  white-space: nowrap;
+  color: var(--phosphor);
+  font-size: clamp(0.8rem, 1.5vw, 1.35rem);
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 14px var(--phosphor);
+}
+.about-hint {
+  position: absolute;
+  left: var(--gutter, 2rem);
+  bottom: 1.6rem;
+  z-index: 2;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  animation: id-pulse 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.about-panel .decrypt-token {
+  display: inline-block;
+}
+.about-reels {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1.6rem;
+  max-width: 34rem;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.about-reels[data-ready="true"] {
+  opacity: 1;
+}
+.reel {
+  display: grid;
+  grid-template-columns: 5ch 1fr;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.78rem;
+}
+.reel-label {
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+.reel-window {
+  height: 1.7em;
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  background: rgb(5 6 7 / 70%);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 22%,
+    #000 78%,
+    transparent
+  );
+}
+.reel-column {
+  will-change: transform;
+}
+.reel-column span {
+  display: block;
+  height: 1.7em;
+  line-height: 1.7em;
+  padding-inline: 0.5rem;
+  color: var(--phosphor);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.reel-spin {
+  justify-self: start;
+  margin-top: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+.reel-spin:hover,
+.reel-spin:focus-visible {
+  border-color: var(--phosphor);
+  color: var(--phosphor);
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-hint {
+    animation: none;
+  }
+}
