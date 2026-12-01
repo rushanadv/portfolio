@@ -2704,3 +2704,99 @@ html[data-signal-god] .scene-fallback pre {
     animation: none;
   }
 }
+
+/* Phase 16 part 5: section flow */
+.scene {
+  filter: hue-rotate(var(--section-hue, 0deg));
+  transition: filter 0.9s ease;
+}
+.flow-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+}
+.flow-overlay[data-variant="scan"] {
+  inset: auto 0 auto 0;
+  top: 0;
+  height: 3px;
+  background: var(--phosphor);
+  box-shadow:
+    0 0 24px 6px var(--phosphor),
+    0 0 90px 30px color-mix(in srgb, var(--phosphor) 35%, transparent);
+}
+.flow-overlay[data-variant="glitch"] {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--phosphor) 40%, transparent) 0 6px,
+      transparent 6px 14px
+    ),
+    linear-gradient(90deg, transparent, #ff2e8855, transparent);
+  mix-blend-mode: screen;
+}
+.flow-overlay[data-variant="roll"] {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--phosphor) 30%, transparent) 40%,
+    #fff3 50%,
+    transparent
+  );
+  height: 100%;
+}
+.flow-rail {
+  position: fixed;
+  right: 0.9rem;
+  top: 50%;
+  z-index: 40;
+  display: grid;
+  gap: 0.9rem;
+  transform: translateY(-50%);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+}
+.flow-rail a {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.flow-rail a b {
+  font-weight: 400;
+  color: var(--muted);
+}
+.flow-rail a span {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 0.3s,
+    opacity 0.3s;
+}
+.flow-rail a[aria-current] {
+  color: var(--phosphor);
+}
+.flow-rail a[aria-current] b {
+  color: var(--phosphor);
+  text-shadow: 0 0 8px var(--phosphor);
+}
+.flow-rail a[aria-current] span,
+.flow-rail a:hover span,
+.flow-rail a:focus-visible span {
+  max-width: 10ch;
+  opacity: 1;
+}
+@media (max-width: 900px) {
+  .flow-rail {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    transition: none;
+  }
+}

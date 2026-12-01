@@ -9,6 +9,7 @@ import { useSiteStore } from "@/store/useSiteStore";
 import { Gate } from "./Gate";
 import { Hud } from "./Hud";
 import { Cursor } from "./Cursor";
+import { SectionFlow } from "./SectionFlow";
 import { TerminalShortcuts } from "./TerminalShortcuts";
 import { SceneMount } from "@/components/canvas/SceneMount";
 
@@ -40,6 +41,7 @@ export function SiteInterface({
       <Gate githubStatus={githubStatus} />
       <Hud />
       <Cursor />
+      <SectionFlow />
       <TerminalShortcuts />
     </>
   );
