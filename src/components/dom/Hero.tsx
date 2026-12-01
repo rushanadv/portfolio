@@ -13,8 +13,8 @@ export function Hero({ commits }: { commits: number | null }) {
   const scope = useRef<HTMLElement>(null);
   const phase = useSiteStore((state) => state.introState);
   const stats = [
-    { label: "Years building", value: site.hero.yearsBuilding },
-    { label: "Projects", value: site.projects.length },
+    { label: "Months building", value: site.hero.monthsBuilding },
+    { label: "Projects", value: site.hero.projectCountFloor, suffix: "+" },
     { label: "Commits this year", value: commits },
   ];
 
@@ -153,7 +153,7 @@ export function Hero({ commits }: { commits: number | null }) {
           </p>
           <p className="hero-tagline">{site.tagline}</p>
           <dl className="hero-stats">
-            {stats.map(({ label, value }) => (
+            {stats.map(({ label, value, suffix }) => (
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>
@@ -167,8 +167,10 @@ export function Hero({ commits }: { commits: number | null }) {
                       <span aria-hidden="true" data-hero-count={value}>
                         {value.toLocaleString("en")}
                       </span>
+                      {suffix && <span aria-hidden="true">{suffix}</span>}
                       <span className="sr-only">
                         {value.toLocaleString("en")}
+                        {suffix}
                       </span>
                     </>
                   )}

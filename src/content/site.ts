@@ -9,6 +9,7 @@ export interface Project {
   stack: string[];
   links: { live: string; source: string };
   coverImage: string;
+  coverAlt?: string;
   accentTheme: Theme;
   coverVideo?: string;
   previewVideo?: string;
@@ -68,7 +69,11 @@ interface SiteContent {
     // Coordinates in the normalized, front-facing bust. Omit to use the defaults.
     eyeAnchors?: [[number, number, number], [number, number, number]];
   };
-  hero: { headline: [string, string]; yearsBuilding: number | null };
+  hero: {
+    headline: [string, string];
+    monthsBuilding: number | null;
+    projectCountFloor: number;
+  };
   crashLog: [string, string, string];
   socials: { github: string; linkedin: string; x: string; resume: string };
   projects: Project[];
@@ -78,21 +83,21 @@ interface SiteContent {
 
 // Replace the sample copy and add URLs or image paths when your assets are ready.
 export const site: SiteContent = {
-  name: "[Your Name]",
-  initials: "YN",
-  role: "[Your Role]",
+  name: "Rushan Advani",
+  initials: "RA",
+  role: "Student / Developer",
   tagline: "Everything here is made of text, because I write it.",
   bio: "[Write a short introduction about what you build, what you enjoy working on, and what you’re exploring next.]",
   bioHighlights: ["what you build", "exploring next"],
-  currentlyBuilding: "SIGNAL",
-  location: "[Your Location]",
-  email: "hello@example.com",
+  currentlyBuilding: "nyay.link",
+  location: "Delhi NCR",
+  email: "rushan.a26300@nst.rishihood.edu.in",
   timeZone: "Asia/Kolkata",
   avatar: {
     model: "/models/me.glb",
-    image: "/img/me.jpg",
-    depth: "/img/me-depth.png",
-    detail: "/img/me-detail.png",
+    image: "/img/me.webp",
+    depth: "/img/me-depth.webp",
+    detail: "/img/me-detail.webp",
     eyeUv: [
       [0.419, 0.402],
       [0.586, 0.398],
@@ -100,51 +105,58 @@ export const site: SiteContent = {
   },
   hero: {
     headline: ["I build things", "that feel alive"],
-    yearsBuilding: 3, // Placeholder. Set your own value, or null to leave it unspecified.
+    monthsBuilding: 4,
+    projectCountFloor: 10,
   },
   crashLog: [
     "FATAL 0xC0FFEE: too much talent in buffer",
     "portfolio.exe has stopped being humble",
     "rebooting in creative mode...",
   ],
-  socials: { github: "", linkedin: "", x: "", resume: "" },
+  socials: {
+    github: "https://github.com/rushanadv",
+    linkedin: "",
+    x: "",
+    resume: "",
+  },
   projects: [
     {
-      slug: "project-one",
-      title: "[Project One]",
+      slug: "docsdrive",
+      title: "DocsDrive",
       year: 2026,
-      role: "[Your project role]",
+      role: "Developer",
       summary:
-        "[Describe what you built, who it helped, and what you shipped.]",
-      stack: ["Next.js", "TypeScript"],
-      links: { live: "", source: "" },
-      coverImage: "",
+        "A documentation integrity engine that finds docs made wrong by code changes in pull requests.",
+      stack: ["Next.js"],
+      links: { live: "https://www.docsdrive.tech/", source: "" },
+      coverImage: "/img/projects/docsdrive.webp",
+      coverAlt: "DocsDrive home page",
       accentTheme: "ice",
-      previewVideo: "/img/projects/channel-1-preview.mp4",
     },
     {
-      slug: "project-two",
-      title: "[Project Two]",
-      year: 2025,
-      role: "[Your project role]",
-      summary: "[Describe the problem and one design or engineering decision.]",
-      stack: ["Three.js", "GLSL"],
-      links: { live: "", source: "" },
-      coverImage: "",
+      slug: "vaani",
+      title: "Vaani",
+      year: 2026,
+      role: "Developer",
+      summary: "A sign language learning experience with a guide called Mira, playable with your hand or your cursor.",
+      stack: ["Web"],
+      links: { live: "https://vaani-mu.vercel.app/", source: "" },
+      coverImage: "/img/projects/vaani.webp",
+      coverAlt: "Vaani home page",
       accentTheme: "amber",
-      previewVideo: "/img/projects/channel-2-preview.mp4",
     },
     {
-      slug: "project-three",
-      title: "[Project Three]",
-      year: 2025,
-      role: "[Your project role]",
-      summary: "[Describe your contribution and the result of the work.]",
-      stack: ["React", "Tailwind CSS"],
-      links: { live: "", source: "" },
-      coverImage: "",
+      slug: "nyaylink",
+      title: "NyayLink",
+      year: 2026,
+      role: "Developer",
+      summary:
+        "A legal access platform connecting citizens to verified Bar Council advocates, with transparent fees and vernacular guidance.",
+      stack: ["Next.js"],
+      links: { live: "https://www.nyay.link/", source: "" },
+      coverImage: "/img/projects/nyaylink.webp",
+      coverAlt: "NyayLink home page",
       accentTheme: "acid",
-      previewVideo: "/img/projects/channel-3-preview.mp4",
     },
     {
       slug: "project-four",
@@ -215,3 +227,9 @@ export const site: SiteContent = {
     },
   ],
 };
+
+export const socialLinks = [
+  { label: "GitHub", href: site.socials.github },
+  { label: "LinkedIn", href: site.socials.linkedin },
+  { label: "X", href: site.socials.x },
+].filter(({ href }) => href);
