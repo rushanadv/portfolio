@@ -1,5 +1,6 @@
+import { portraitTransition } from "./portraitTransition";
 import { gsap, ScrollTrigger } from "./gsap";
-import { startSmoothScroll, scrollSignal } from "./lenis";
+import { startSmoothScroll, scrollSignal, readLenisVelocity } from "./lenis";
 import { createDecryptPainter } from "./decryption";
 import { playChannelCue, playSound, setAudioProgress } from "./audio";
 import { resetWorkSignal, workSignal } from "./workSignal";
@@ -35,9 +36,100 @@ export function startChoreography() {
   let cleanup: (() => void) | undefined;
   let initial = true;
 
+  const lockLabel = document.querySelector<HTMLElement>(".portrait-lock");
+  const heading = about.querySelector<HTMLElement>("#about-title");
+  const hero = nodes[0];
+  const contact = nodes[5];
   const configure = () => {
     cleanup?.();
-    const enhanced = !reduced.matches;
+    const cinematic = portraitTransition.enabled && !reduced.matches;
+    const enhanced =
+      !reduced.matches && !matchMedia("(pointer: coarse)").matches;
+    const skew = gsap.utils.clamp(-6, 6);
+    let previousY = window.scrollY;
+    let previousVelocity = 0;
+    const tick = (_: number, dt: number) => {
+      if (!cinematic) return;
+      const root = document.documentElement;
+      const y = window.scrollY;
+      const instant = gsap.utils.clamp(
+        -1,
+        1,
+        (readLenisVelocity() ?? 0) / 34 ||
+          (y - previousY) / Math.max(1, dt) / 2.1,
+      );
+      previousY = y;
+      previousVelocity += (instant - previousVelocity) * 0.11;
+      portraitTransition.velocity = previousVelocity;
+      if (Math.abs(previousVelocity) > 0.002 || instant) {
+        root.style.setProperty(
+          "--title-skew",
+          `${skew(previousVelocity * 6)}deg`,
+        );
+        root.style.setProperty(
+          "--title-track",
+          `${Math.abs(previousVelocity) * 0.08}em`,
+        );
+      } else if (root.style.getPropertyValue("--title-skew")) {
+        root.style.removeProperty("--title-skew");
+        root.style.removeProperty("--title-track");
+      }
+    };
+    gsap.ticker.add(tick);
+    const heroMotion = cinematic
+      ? gsap.to(portraitTransition, {
+          progress: 1,
+          ease: "none",
+          onUpdate: () => {
+            const p = portraitTransition.progress;
+            if (lockLabel) {
+              const text = "TARGET LOCKED";
+              const count = Math.floor(smooth(p / 0.115) * text.length);
+              lockLabel.textContent =
+                text.slice(0, count) +
+                "▰░░#░".repeat(3).slice(0, text.length - count);
+              lockLabel.style.opacity = String(
+                smooth(p / 0.06) * (1 - smooth((p - 0.16) / 0.07)),
+              );
+            }
+            if (heading) {
+              heading.dataset.arrival = p > 0.84 && p < 1 ? "decrypting" : "";
+              heading.style.setProperty(
+                "--arrival",
+                String(smooth((p - 0.84) / 0.16)),
+              );
+            }
+            if (heading && p > 0.76 && p < 1) {
+              const rect = heading.getBoundingClientRect();
+              portraitTransition.targetX =
+                ((rect.left + rect.width / 2) / innerWidth) * 2 - 1;
+              portraitTransition.targetY = gsap.utils.clamp(
+                -0.67,
+                0.84,
+                1 - ((rect.top + rect.height / 2) / innerHeight) * 2,
+              );
+            }
+          },
+          scrollTrigger: {
+            trigger: hero,
+            start: "top top",
+            end: "+=135%",
+            pin: true,
+            scrub: true,
+            refreshPriority: 2,
+          },
+        })
+      : null;
+    const contactReveal = cinematic
+      ? gsap.from(contact.querySelector("[data-terminal-window]"), {
+          opacity: 0.2,
+          clipPath: "inset(45% 0)",
+          duration: 0.72,
+          ease: "expo.out",
+          clearProps: "opacity,clipPath",
+          scrollTrigger: { trigger: contact, start: "top 65%", once: true },
+        })
+      : null;
     const paintBiography = createDecryptPainter(about);
     if (enhanced) main.dataset.choreography = "active";
     const stopSmooth = enhanced ? startSmoothScroll() : undefined;
@@ -75,7 +167,12 @@ export function startChoreography() {
       if (!enhanced || !starts.length) return;
       const position = timelinePosition.progress * end;
       const playing = useSiteStore.getState().introState === "live";
-      workSignal.tunnel = playing ? local(position, tunnelStart, starts[1]) : 0;
+      workSignal.tunnel =
+        playing && cinematic
+          ? local(portraitTransition.progress, 0.55, 0.94)
+          : playing && enhanced
+            ? local(position, tunnelStart, starts[1])
+            : 0;
       const insideTunnel = workSignal.tunnel > 0.08 && workSignal.tunnel < 0.95;
       if (insideTunnel && !tunnelAudible) playSound("tunnel-whoosh");
       tunnelAudible = insideTunnel;
@@ -96,7 +193,7 @@ export function startChoreography() {
       workSignal.index = next;
       if (previousChannel !== next) {
         const now = performance.now();
-        if (previousChannel >= 0 && next >= 0 && playing) {
+        if ((previousChannel >= 0 || cinematic) && next >= 0 && playing) {
           workSignal.wipe = 1;
           if (now - changedAt > 200 && useSiteStore.getState().soundOn)
             playChannelCue();
@@ -179,6 +276,18 @@ export function startChoreography() {
     initial = false;
     cleanup = () => {
       if (anchorFrame !== false) cancelAnimationFrame(anchorFrame);
+      gsap.ticker.remove(tick);
+      heroMotion?.scrollTrigger?.kill();
+      heroMotion?.kill();
+      contactReveal?.scrollTrigger?.kill();
+      contactReveal?.revert();
+      portraitTransition.progress = 0;
+      portraitTransition.velocity = 0;
+      if (lockLabel) lockLabel.style.opacity = "0";
+      heading?.style.removeProperty("--arrival");
+      heading?.removeAttribute("data-arrival");
+      document.documentElement.style.removeProperty("--title-skew");
+      document.documentElement.style.removeProperty("--title-track");
       tracker.kill();
       master?.kill();
       pins.forEach((pin) => pin.kill());
@@ -193,8 +302,10 @@ export function startChoreography() {
 
   configure();
   reduced.addEventListener("change", configure);
+  window.addEventListener("signal-motion-tier", configure);
   return () => {
     reduced.removeEventListener("change", configure);
+    window.removeEventListener("signal-motion-tier", configure);
     cleanup?.();
     Object.assign(scrollSignal, { progress: 0, section: 0, velocity: 0 });
   };

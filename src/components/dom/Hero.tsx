@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
+import { playSound } from "@/lib/audio";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { gsap } from "@/lib/gsap";
 import { heroSignal } from "@/lib/heroSignal";
 import { useSiteStore } from "@/store/useSiteStore";
@@ -24,6 +26,7 @@ export function Hero({ commits }: { commits: number | null }) {
     heroSignal.rebooted = false;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    if (!portraitTransition.enabled) return;
     const formatter = new Intl.NumberFormat("en");
     const context = gsap.context(() => {
       const tl = gsap.timeline();
@@ -43,7 +46,7 @@ export function Hero({ commits }: { commits: number | null }) {
           flight,
           {
             x: x + gsap.utils.random(-innerWidth * 0.28, innerWidth * 0.14),
-            y: y + gsap.utils.random(-innerHeight * 0.32, innerHeight * 0.22),
+            y: Math.min(-90, y - innerHeight * gsap.utils.random(0.42, 0.72)),
             scale: 0.18,
             autoAlpha: 0.75,
           },
@@ -53,7 +56,13 @@ export function Hero({ commits }: { commits: number | null }) {
             scale: 0.9,
             autoAlpha: 1,
             duration,
-            ease: "power3.inOut",
+            ease: "back.out(1.5)",
+            onUpdate: () => {
+              flight.dataset.glyph =
+                glyphs[
+                  (Math.floor(performance.now() / 45) + index) % glyphs.length
+                ];
+            },
           },
           start,
         );
@@ -68,6 +77,13 @@ export function Hero({ commits }: { commits: number | null }) {
           start + duration - 0.025,
         );
       });
+      tl.call(
+        () => {
+          portraitTransition.landingAt = performance.now();
+        },
+        [],
+        0.9,
+      );
       tl.from(
         ".hero-details",
         { y: 9, autoAlpha: 0, duration: 0.44, ease: "power2.out" },
@@ -83,6 +99,7 @@ export function Hero({ commits }: { commits: number | null }) {
             current: end,
             duration: 0.72,
             ease: "power2.out",
+            onStart: () => playSound("key-tick"),
             onUpdate: () => {
               counter.textContent = formatter.format(Math.round(value.current));
             },
@@ -115,6 +132,7 @@ export function Hero({ commits }: { commits: number | null }) {
       className="panel hero"
       aria-labelledby="hero-title"
     >
+      <div className="portrait-lock" aria-hidden="true" />
       <div className="hero-copy">
         <h1 id="hero-title" aria-label={site.hero.headline.join(" ")}>
           {site.hero.headline.map((line, lineIndex) => (

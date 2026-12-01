@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { gsap } from "@/lib/gsap";
 
 export function Cursor() {
+  const trail = useRef<HTMLSpanElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -18,16 +20,25 @@ export function Cursor() {
     let stretch = 0;
     let angle = 0;
     let visible = false;
+    let targetBox: DOMRect | null = null;
+    let head = 0;
+    let emitted = 0;
+    const dots = [...(trail.current?.children ?? [])] as HTMLElement[];
     const move = (event: PointerEvent) => {
       if (!enabled.matches || event.pointerType !== "mouse") return;
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
       const target = event.target;
-      const interactive =
-        target instanceof Element &&
-        !!target.closest(
-          "a, button, input, textarea, select, summary, [role=button]",
-        );
+      const control =
+        target instanceof Element
+          ? target.closest(
+              "a, button, input, textarea, select, summary, [role=button]",
+            )
+          : null;
+      const interactive = Boolean(control);
+      targetBox = portraitTransition.enabled
+        ? (control?.getBoundingClientRect() ?? null)
+        : null;
       stretch =
         visible && !interactive ? Math.min(1.6, Math.hypot(dx, dy) / 31) : 0;
       if (stretch > 0.05) angle = Math.atan2(dy, dx);
@@ -37,8 +48,32 @@ export function Cursor() {
       movedAt = performance.now();
       node.dataset.mode = interactive ? "target" : "block";
       node.dataset.visible = "true";
-      node.style.left = `${lastX}px`;
-      node.style.top = `${lastY}px`;
+      node.toggleAttribute("data-magnetic", Boolean(targetBox));
+      node.style.left = `${targetBox ? targetBox.left + targetBox.width / 2 : lastX}px`;
+      node.style.top = `${targetBox ? targetBox.top + targetBox.height / 2 : lastY}px`;
+      if (targetBox)
+        node.style.setProperty("--target-width", `${targetBox.width + 12}px`);
+      if (
+        !interactive &&
+        portraitTransition.enabled &&
+        movedAt - emitted > 28
+      ) {
+        const dot = dots[head++ % dots.length];
+        dot.style.left = `${lastX}px`;
+        dot.style.top = `${lastY}px`;
+        gsap.fromTo(
+          dot,
+          { opacity: 0.67, scale: 1 },
+          {
+            opacity: 0,
+            scale: 0.45,
+            duration: 0.23,
+            ease: "power2.out",
+            overwrite: true,
+          },
+        );
+        emitted = movedAt;
+      }
     };
     const hide = () => {
       visible = false;
@@ -62,13 +97,21 @@ export function Cursor() {
       window.removeEventListener("blur", hide);
       enabled.removeEventListener("change", hide);
       gsap.ticker.remove(render);
+      gsap.killTweensOf(dots);
     };
   }, []);
 
   return (
-    <span ref={cursor} className="signal-cursor" aria-hidden="true">
-      <span>█</span>
-      <span>[ ]</span>
-    </span>
+    <>
+      <span className="cursor-trail" aria-hidden="true" ref={trail}>
+        {["·", "░", "+", "/", "▒", "×"].map((glyph) => (
+          <i key={glyph}>{glyph}</i>
+        ))}
+      </span>
+      <span ref={cursor} className="signal-cursor" aria-hidden="true">
+        <span>█</span>
+        <span>[ ]</span>
+      </span>
+    </>
   );
 }

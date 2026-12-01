@@ -66,6 +66,7 @@ const fragmentShader = /* glsl */ `
   uniform float gain;
   uniform float time;
   uniform float scanAmount;
+  uniform float handoff;
   varying vec2 vUv;
 
   void main() {
@@ -100,16 +101,18 @@ const fragmentShader = /* glsl */ `
     value *= smoothstep(0.0, 0.22, y);
 
     // The ASCII pass applies a square root, so square here to keep the map's contrast.
-    gl_FragColor = vec4(vec3(value * value * gain), 1.0);
+    gl_FragColor = vec4(vec3(value * value * gain), 1.0 - handoff);
   }
 `;
 
 export function PortraitMesh({
   asset,
   look,
+  handoff,
 }: {
   asset: PortraitAsset;
   look: Vector2;
+  handoff?: () => number;
 }) {
   const mesh = useRef<Mesh>(null);
   const inverse = useMemo(() => new Quaternion(), []);
@@ -140,9 +143,11 @@ export function PortraitMesh({
         rimAmount: { value: 0.55 },
         gain: { value: 0.62 },
         time: { value: 0 },
+        handoff: { value: 0 },
         scanAmount: { value: 0.35 },
       },
       toneMapped: false,
+      transparent: true,
     });
   }, [asset]);
   useEffect(() => () => material.dispose(), [material]);
@@ -151,6 +156,8 @@ export function PortraitMesh({
     if (!mesh.current) return;
     const { lightDir, time } = material.uniforms;
     time.value = clock.elapsedTime;
+    material.uniforms.handoff.value = handoff?.() ?? 0;
+    mesh.current.visible = material.uniforms.handoff.value < 0.999;
     // Light comes from where the cursor is, expressed in the mesh's own frame.
     mesh.current.getWorldQuaternion(inverse).invert();
     (lightDir.value as Vector3)

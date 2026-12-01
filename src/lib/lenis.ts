@@ -5,6 +5,10 @@ import { gsap, registerScrollTrigger, ScrollTrigger } from "./gsap";
 export const scrollSignal = { progress: 0, section: 0, velocity: 0 };
 let lenis: Lenis | undefined;
 
+export function readLenisVelocity() {
+  return lenis?.velocity;
+}
+
 export function startSmoothScroll() {
   registerScrollTrigger();
   const instance = new Lenis({ autoRaf: false, duration: 1.15 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { portraitTransition } from "@/lib/portraitTransition";
+
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -101,6 +103,8 @@ function createUniforms() {
       phosphor: new Uniform(new Color(themes.ice.phosphor)),
       phosphorGlow: new Uniform(new Color(themes.ice.glow)),
       cellHeight: new Uniform(12),
+      portraitProgress: new Uniform(0),
+      velocitySmear: new Uniform(0),
       supersample: new Uniform(1),
       sceneColorMix: new Uniform(0),
       lensRadius: new Uniform(108),
@@ -305,6 +309,7 @@ export function AsciiEffect({
       pointer.velocity.set(0, 0);
     };
     const hit = (event: MouseEvent) => {
+      if (sceneSignal && !portraitTransition.enabled) return;
       locate(event);
       ascii.shockOrigin.value.copy(eventPosition);
       ascii.shockAge.value = 0;
@@ -321,18 +326,24 @@ export function AsciiEffect({
     canvas.dataset.asciiQuality = quality.current;
     canvas.addEventListener("pointermove", move, { passive: true });
     canvas.addEventListener("pointerleave", leave);
-    canvas.addEventListener("click", hit);
+    (sceneSignal ? window : canvas).addEventListener(
+      "click",
+      hit as EventListener,
+    );
     window.addEventListener("blur", leave);
     window.addEventListener("scroll", scroll, { passive: true });
     return () => {
       delete canvas.dataset.asciiQuality;
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerleave", leave);
-      canvas.removeEventListener("click", hit);
+      (sceneSignal ? window : canvas).removeEventListener(
+        "click",
+        hit as EventListener,
+      );
       window.removeEventListener("blur", leave);
       window.removeEventListener("scroll", scroll);
     };
-  }, [ascii, gl, pointer, settings]);
+  }, [ascii, gl, pointer, sceneSignal, settings]);
 
   useFrame((state, dt) => {
     if (!composer.current || !width || !height) return;
@@ -351,9 +362,20 @@ export function AsciiEffect({
     const step = Math.min(dt, 0.1);
 
     const safe = Boolean(sceneSignal && useSiteStore.getState().noFlash);
+    const cinematic = sceneSignal && !safe && portraitTransition.enabled;
+    const progress = cinematic ? portraitTransition.progress : 0;
+    const velocity = cinematic ? portraitTransition.velocity : 0;
+    const kick =
+      MathUtils.smoothstep(progress, 0.15, 0.175) *
+      (1 - MathUtils.smoothstep(progress, 0.175, 0.235));
+    ascii.portraitProgress.value = progress;
+    ascii.velocitySmear.value = velocity;
     ascii.elapsed.value +=
       (safe ? 0 : step) *
-      (1 + (sceneSignal?.hover ?? 0) * 3.9 + (sceneSignal?.alert ?? 0) * 1.3);
+      (1 +
+        Math.abs(velocity) * 1.7 +
+        (sceneSignal?.hover ?? 0) * 3.9 +
+        (sceneSignal?.alert ?? 0) * 1.3);
     ascii.alertAmount.value = safe ? 0 : (sceneSignal?.alert ?? 0);
     ascii.handoffAmount.value = sceneSignal?.handoff ?? 0;
     if (eyes) {
@@ -373,7 +395,7 @@ export function AsciiEffect({
         : 2;
     ascii.cellHeight.value =
       MathUtils.clamp(
-        god ? 4 : (project?.cellSize ?? settings.cellSize),
+        god ? 4 : (project?.cellSize ?? settings.cellSize) * (1 + kick * 0.42),
         4,
         64,
       ) * (reduced ? 1.45 : 1);
@@ -421,7 +443,9 @@ export function AsciiEffect({
     crt.scrollSpeed.value = MathUtils.damp(
       crt.scrollSpeed.value,
       MathUtils.clamp(
-        getScrollVelocity?.() ?? nativeScroll.current,
+        (getScrollVelocity?.() ?? nativeScroll.current) +
+          velocity * 800 +
+          kick * 1300,
         -3600,
         3600,
       ),
@@ -430,7 +454,14 @@ export function AsciiEffect({
     );
     nativeScroll.current *= Math.exp(-9 * step);
     crt.bloomStrength.value =
-      reduced || !enableBloom ? 0 : clamp01(settings.bloom);
+      reduced || !enableBloom
+        ? 0
+        : clamp01(
+            settings.bloom +
+              (cinematic
+                ? Math.sin(Math.PI * portraitTransition.assembly) * 0.32
+                : 0),
+          );
     crt.curvature.value = MathUtils.clamp(settings.curvature, 0, 0.2);
     crt.scanlines.value = MathUtils.clamp(settings.scanlines, 0, 0.45);
     crt.rgbSplit.value = safe ? 0 : MathUtils.clamp(settings.rgbSplit, 0, 1.5);
@@ -438,7 +469,11 @@ export function AsciiEffect({
     crt.rewindAmount.value = sceneSignal && !safe ? terminalSignal.rewind : 0;
     crt.tearAmount.value = safe
       ? 0
-      : Math.max(sceneSignal?.tear ?? 0, (project?.wipe ?? 0) * 0.62);
+      : Math.max(
+          sceneSignal?.tear ?? 0,
+          (project?.wipe ?? 0) * 0.62,
+          kick * 0.31,
+        );
     crt.screenScale.value.set(
       sceneSignal?.screenX ?? 1,
       sceneSignal?.screenY ?? 1,

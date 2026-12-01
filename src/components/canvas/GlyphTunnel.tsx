@@ -1,3 +1,4 @@
+import { portraitTransition } from "@/lib/portraitTransition";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -102,6 +103,14 @@ export function GlyphTunnel({ light }: { light: boolean }) {
     camera.position.z = 6.65 - drive * reset * 24;
     camera.position.x = Math.sin(progress * Math.PI * 2) * 0.54 * drive * reset;
     camera.rotation.z = Math.sin(progress * Math.PI * 2) * 0.12 * drive * reset;
+    const shake = portraitTransition.enabled
+      ? Math.max(
+          0,
+          1 - (performance.now() - portraitTransition.landingAt) / 270,
+        )
+      : 0;
+    camera.position.x += Math.sin(clock.elapsedTime * 64) * shake * 0.025;
+    camera.position.y = Math.cos(clock.elapsedTime * 55) * shake * 0.018;
     camera.updateMatrixWorld();
     uniforms.progress.value = progress;
     uniforms.elapsed.value = clock.elapsedTime;

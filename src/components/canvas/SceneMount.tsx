@@ -1,10 +1,13 @@
 "use client";
 
+import { useSiteStore } from "@/store/useSiteStore";
+
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import { markSceneFallback } from "@/lib/bootPreload";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { SignalFallback } from "./SignalFallback";
 
 const Scene = dynamic(() => import("./Scene"), {
@@ -53,6 +56,28 @@ export function SceneMount({ avatarAssets }: { avatarAssets: AvatarAsset[] }) {
       mobile.removeEventListener("change", update);
     };
   }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const refresh = () => {
+      portraitTransition.enabled =
+        (tier === "high" || tier === "mid") && !useSiteStore.getState().noFlash;
+      root.toggleAttribute(
+        "data-portrait-transition",
+        portraitTransition.enabled,
+      );
+      window.dispatchEvent(new Event("signal-motion-tier"));
+    };
+    refresh();
+    const unsubscribe = useSiteStore.subscribe((state, before) => {
+      if (state.noFlash !== before.noFlash) refresh();
+    });
+    return () => {
+      unsubscribe();
+      portraitTransition.enabled = false;
+      root.removeAttribute("data-portrait-transition");
+    };
+  }, [tier]);
 
   if (tier === "static") return null;
   if (tier === "2d") return <Canvas2D />;

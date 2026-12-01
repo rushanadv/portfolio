@@ -10,6 +10,8 @@ export const asciiEffectFragment = /* glsl */ `
   uniform float shockAge;
   uniform float mousePresence;
   uniform float cellHeight;
+  uniform float portraitProgress;
+  uniform float velocitySmear;
   uniform float supersample;
   uniform float rampLength;
   uniform float codeLength;
@@ -111,7 +113,8 @@ export const asciiEffectFragment = /* glsl */ `
       bent += fromHit / max(distanceToHit, 1.0) * ring * 25.0;
     }
 
-    vec2 cell = vec2(cellHeight * 0.69, cellHeight);
+    bent.y += velocitySmear * 11.0 * sin(uv.x * 20.0);
+    vec2 cell = vec2(cellHeight * 0.69, cellHeight * (1.0 + abs(velocitySmear) * .7));
     float leftDist = length(pixel - leftEye * viewportSize);
     float rightDist = length(pixel - rightEye * viewportSize);
     float blink = max(
@@ -160,6 +163,10 @@ export const asciiEffectFragment = /* glsl */ `
         }
       }
     }
+    float lock = smoothstep(.01,.08,portraitProgress) * (1.0-smoothstep(.135,.19,portraitProgress));
+    float eyeLine = .5 * (leftEye.y + rightEye.y);
+    float beam = exp(-abs(uv.y-eyeLine)*viewportSize.y*.58);
+    color += phosphor * beam * lock * .54 * smoothstep(.43,.65,uv.x);
     outputColor = vec4(color, 1.0);
   }
 `;

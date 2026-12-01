@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { heroSignal } from "@/lib/heroSignal";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { gsap } from "@/lib/gsap";
 import { playSound } from "@/lib/audio";
 
@@ -171,6 +172,27 @@ export function BootSequence({
     const context = gsap.context(() => {
       const letters = select(".boot-char:not(.boot-space)");
       const tl = gsap.timeline({ onComplete });
+      if (portraitTransition.enabled) {
+        const beam = overlay.querySelector(".boot-beam");
+        portraitTransition.assembly = 0;
+        tl.fromTo(
+          beam,
+          { opacity: 0.8, scaleX: 1, scaleY: 0.003 },
+          {
+            opacity: 0,
+            scaleY: 1,
+            duration: 0.46,
+            ease: "expo.out",
+            immediateRender: false,
+          },
+          0.29,
+        );
+        tl.to(
+          portraitTransition,
+          { assembly: 1, duration: 0.86, ease: "power3.out" },
+          0.25,
+        );
+      }
       tl.to(
         heroSignal,
         { handoff: 1, duration: 0.48, ease: "power2.out" },
@@ -184,14 +206,15 @@ export function BootSequence({
       tl.to(
         letters,
         {
-          y: () => gsap.utils.random(75, Math.min(420, innerHeight * 0.49)),
-          x: () => gsap.utils.random(-75, 75),
-          rotation: () => gsap.utils.random(-28, 28),
+          y: (index, letter: HTMLElement) =>
+            portraitTransition.enabled
+              ? innerHeight / 2 - letter.getBoundingClientRect().top
+              : 0,
+          scaleY: 0.05,
           autoAlpha: 0,
-          scale: 0.35,
-          duration: 0.55,
-          ease: "power2.in",
-          stagger: { amount: 0.24, from: "random" },
+          duration: 0.37,
+          ease: "power3.in",
+          stagger: { amount: 0.16, from: "edges" },
         },
         0,
       )
@@ -211,7 +234,10 @@ export function BootSequence({
           0.03,
         );
     }, box);
-    return () => context.revert();
+    return () => {
+      context.revert();
+      portraitTransition.assembly = 1;
+    };
   }, [melting, onComplete]);
 
   const percent = Math.round((progress.settled / progress.total) * 100);

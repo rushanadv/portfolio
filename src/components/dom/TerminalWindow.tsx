@@ -260,7 +260,7 @@ export function TerminalWindow({
   }
 
   return (
-    <div className={styles.window}>
+    <div className={styles.window} data-terminal-window="">
       <div className={styles.titlebar}>
         <span>
           <i aria-hidden="true" /> SIGNAL / TERMINAL
