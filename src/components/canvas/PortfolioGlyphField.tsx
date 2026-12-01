@@ -1,6 +1,7 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { MathUtils, type Mesh } from "three";
+import { MathUtils, ShaderMaterial, type Mesh } from "three";
+import { workSignal } from "@/lib/workSignal";
 import { scrollSignal } from "@/lib/lenis";
 import { sectionFragment, sectionVertex } from "@/shaders/portfolioGlyphs";
 import { useSiteStore } from "@/store/useSiteStore";
@@ -16,6 +17,19 @@ export function PortfolioGlyphField() {
     }),
     [],
   );
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        uniforms,
+        vertexShader: sectionVertex,
+        fragmentShader: sectionFragment,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    [uniforms],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+
   useFrame(({ clock }, dt) => {
     const live = useSiteStore.getState().introState === "live";
     uniforms.uSection.value = MathUtils.damp(
@@ -27,19 +41,16 @@ export function PortfolioGlyphField() {
     uniforms.uMobile.value = Number(mobile);
     uniforms.uTime.value = clock.elapsedTime;
     if (mesh.current)
-      mesh.current.visible = live && uniforms.uSection.value > 0.62;
+      mesh.current.visible =
+        live &&
+        workSignal.index < 0 &&
+        (workSignal.tunnel === 0 || workSignal.tunnel > 0.93) &&
+        uniforms.uSection.value > 0.62;
   });
 
   return (
-    <mesh ref={mesh} frustumCulled={false} renderOrder={-2}>
+    <mesh material={material} ref={mesh} frustumCulled={false} renderOrder={-2}>
       <planeGeometry args={[2, 2]} />
-      <shaderMaterial
-        vertexShader={sectionVertex}
-        fragmentShader={sectionFragment}
-        uniforms={uniforms}
-        depthTest={false}
-        depthWrite={false}
-      />
     </mesh>
   );
 }

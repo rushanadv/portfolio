@@ -14,10 +14,37 @@ import type { AvatarAsset } from "@/lib/avatarAssets";
 export type LoadedAvatar =
   | { kind: "glb"; object: Group }
   | {
-      kind: "depth";
-      image: Awaited<ReturnType<TextureLoader["loadAsync"]>>;
-      depth: Awaited<ReturnType<TextureLoader["loadAsync"]>>;
+      kind: "portrait";
+      image: Texture;
+      depth?: Texture;
+      detail?: Texture;
+      /** Depth (0..1, white = near) at a photo position given from the top-left corner. */
+      sampleDepth?: (u: number, v: number) => number;
     };
+
+function createDepthSampler(texture: Texture) {
+  const source = texture.image as CanvasImageSource & {
+    width: number;
+    height: number;
+  };
+  const canvas = document.createElement("canvas");
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return undefined;
+  context.drawImage(source, 0, 0);
+  const { data, width, height } = context.getImageData(
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  return (u: number, v: number) => {
+    const x = Math.min(width - 1, Math.max(0, Math.round(u * (width - 1))));
+    const y = Math.min(height - 1, Math.max(0, Math.round(v * (height - 1))));
+    return data[(y * width + x) * 4] / 255;
+  };
+}
 
 export async function loadAvatar(asset: AvatarAsset): Promise<LoadedAvatar> {
   if (asset.kind === "glb") {
@@ -40,6 +67,11 @@ export async function loadAvatar(asset: AvatarAsset): Promise<LoadedAvatar> {
   }
 
   const loader = new TextureLoader();
+  if (!asset.depth) {
+    const image = await loader.loadAsync(asset.image);
+    image.colorSpace = SRGBColorSpace;
+    return { kind: "portrait", image };
+  }
   const [image, depth] = await Promise.allSettled([
     loader.loadAsync(asset.image),
     loader.loadAsync(asset.depth),
@@ -50,13 +82,24 @@ export async function loadAvatar(asset: AvatarAsset): Promise<LoadedAvatar> {
     throw new Error("Avatar portrait and depth map must both load.");
   }
   image.value.colorSpace = SRGBColorSpace;
-  return { kind: "depth", image: image.value, depth: depth.value };
+  // The detail map is optional: without it the portrait falls back to the photo's luminance.
+  const detail = asset.detail
+    ? await loader.loadAsync(asset.detail).catch(() => undefined)
+    : undefined;
+  return {
+    kind: "portrait",
+    image: image.value,
+    depth: depth.value,
+    detail,
+    sampleDepth: createDepthSampler(depth.value),
+  };
 }
 
 export function disposeAvatar(asset: LoadedAvatar) {
-  if (asset.kind === "depth") {
+  if (asset.kind === "portrait") {
     asset.image.dispose();
-    asset.depth.dispose();
+    asset.depth?.dispose();
+    asset.detail?.dispose();
     return;
   }
   asset.object.traverse((node) => {

@@ -11,11 +11,13 @@ import {
 import { site } from "@/content/site";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import { heroSignal } from "@/lib/heroSignal";
+import { workSignal } from "@/lib/workSignal";
 import { scrollSignal } from "@/lib/lenis";
 import { themes } from "@/lib/themes";
 import { useSiteStore } from "@/store/useSiteStore";
 import { createBustHead } from "./BustGeometry";
 import type { LoadedAvatar } from "./AvatarAssetLoader";
+import { PortraitMesh, portraitPoint } from "./PortraitMesh";
 
 export interface AvatarEyes {
   left: Vector2;
@@ -64,29 +66,30 @@ function PlaceholderBust() {
   );
 }
 
-function DisplacedPortrait({
-  asset,
-}: {
-  asset: Extract<LoadedAvatar, { kind: "depth" }>;
-}) {
-  const aspect =
-    asset.image.image.width / Math.max(1, asset.image.image.height);
-  const width = Math.min(2.74, 3.12 * aspect);
-  const height = width / aspect;
-  return (
-    <mesh>
-      <planeGeometry args={[width, height, 144, 144]} />
-      <meshStandardMaterial
-        map={asset.image}
-        displacementMap={asset.depth}
-        displacementScale={0.68}
-        displacementBias={-0.24}
-        roughness={0.8}
-        emissive="#222b3a"
-        emissiveIntensity={0.28}
-      />
-    </mesh>
-  );
+function portraitEyes(
+  asset: Extract<LoadedAvatar, { kind: "portrait" }>,
+): [number, number, number][] {
+  const eyeUv = site.avatar.eyeUv;
+  if (!eyeUv || !asset.depth) return [];
+  return eyeUv.map(([u, v]) => {
+    const [x, y, z] = portraitPoint(u, v, asset.sampleDepth?.(u, v) ?? 0.7);
+    return [x, y, z + 0.035] as [number, number, number];
+  });
+}
+
+/** Critically-damped-ish spring: slight overshoot, then settles. */
+function spring(
+  state: { value: number; velocity: number },
+  target: number,
+  dt: number,
+  stiffness = 46,
+  damping = 9,
+) {
+  const step = Math.min(dt, 1 / 30);
+  state.velocity += (target - state.value) * stiffness * step;
+  state.velocity *= Math.exp(-damping * step);
+  state.value += state.velocity * step;
+  return state.value;
 }
 
 export function AvatarBust({
@@ -105,14 +108,22 @@ export function AvatarBust({
   const light = useRef<import("three").DirectionalLight>(null);
   const theme = useSiteStore((state) => state.theme);
   const look = useMemo(() => new Vector2(), []);
+  const gaze = useMemo(() => new Vector2(), []);
   const projected = useMemo(() => new Vector3(), []);
-  const anchors =
+  const motion = useMemo(
+    () => ({
+      yaw: { value: 0, velocity: 0 },
+      pitch: { value: 0, velocity: 0 },
+      lastMove: -10,
+      idle: 0,
+    }),
+    [],
+  );
+  const isPortrait = asset?.kind === "portrait";
+  const anchors: [number, number, number][] =
     site.avatar.eyeAnchors ??
-    (asset?.kind === "depth"
-      ? [
-          [-0.29, 0.38, 0.46],
-          [0.29, 0.38, 0.46],
-        ]
+    (asset?.kind === "portrait"
+      ? portraitEyes(asset)
       : asset?.kind === "glb"
         ? [
             [-0.28, 0.42, 0.79],
@@ -166,6 +177,7 @@ export function AvatarBust({
         (event.clientX / innerWidth) * 2 - 1,
         1 - (event.clientY / innerHeight) * 2,
       );
+      motion.lastMove = performance.now() / 1000;
     };
     const center = () => look.set(0, 0);
     window.addEventListener("pointermove", move, { passive: true });
@@ -176,7 +188,7 @@ export function AvatarBust({
       window.removeEventListener("blur", center);
       document.documentElement.removeEventListener("pointerleave", center);
     };
-  }, [look]);
+  }, [look, motion]);
 
   useFrame(({ camera, clock, size, viewport }, dt) => {
     if (!root.current || !bust.current || !light.current) return;
@@ -185,10 +197,16 @@ export function AvatarBust({
     const mobile = size.width <= 760;
     const { width, height } = viewport;
     const sectionFade =
-      1 - MathUtils.smoothstep(scrollSignal.section, 0.6, 1.04);
+      (1 - MathUtils.smoothstep(scrollSignal.section, 0.6, 1.04)) *
+      (1 - MathUtils.smoothstep(workSignal.tunnel, 0.05, 0.36));
     const sizeFactor = Math.min(1.1, width * (mobile ? 0.43 : 0.24));
+    // A photo portrait needs more glyphs across the face to stay recognisable.
+    const portraitBoost = isPortrait ? (gate ? 1.2 : 1.08) : 1;
     const targetScale =
-      sizeFactor * (gate ? 1 : mobile ? 0.78 : 0.91) * (gate ? 1 : sectionFade);
+      sizeFactor *
+      portraitBoost *
+      (gate ? 1 : mobile ? 0.78 : 0.91) *
+      (gate ? 1 : sectionFade);
     root.current.visible = gate || sectionFade > 0.012;
     root.current.position.x = MathUtils.damp(
       root.current.position.x,
@@ -209,18 +227,43 @@ export function AvatarBust({
       dt,
     );
     root.current.scale.setScalar(scale);
-    bust.current.rotation.y = MathUtils.damp(
-      bust.current.rotation.y,
-      MathUtils.clamp(look.x * 0.25 - (gate ? 0 : 0.12), -0.32, 0.28),
-      5.8,
+    // When the cursor rests, drift into a slow idle glance so the head never freezes.
+    const now = performance.now() / 1000;
+    const time = clock.elapsedTime;
+    motion.idle = MathUtils.damp(
+      motion.idle,
+      MathUtils.smoothstep(now - motion.lastMove, 1.6, 3.2),
+      2.5,
       dt,
     );
-    bust.current.rotation.x = MathUtils.damp(
-      bust.current.rotation.x,
-      MathUtils.clamp(-look.y * 0.13, -0.16, 0.16),
-      5.8,
+    gaze.set(
+      MathUtils.lerp(
+        look.x,
+        Math.sin(time * 0.31) * 0.55 + Math.sin(time * 0.83) * 0.18,
+        motion.idle,
+      ),
+      MathUtils.lerp(look.y, Math.sin(time * 0.47) * 0.3, motion.idle),
+    );
+    const yawRange = isPortrait ? 0.46 : 0.32;
+    const pitchRange = isPortrait ? 0.22 : 0.16;
+    bust.current.rotation.y = spring(
+      motion.yaw,
+      MathUtils.clamp(
+        gaze.x * yawRange - (gate ? 0 : 0.12),
+        -yawRange,
+        yawRange,
+      ),
       dt,
     );
+    bust.current.rotation.x = spring(
+      motion.pitch,
+      MathUtils.clamp(-gaze.y * pitchRange, -pitchRange, pitchRange),
+      dt,
+    );
+    // Lean slightly into the turn and breathe.
+    bust.current.rotation.z = -motion.yaw.velocity * 0.035;
+    bust.current.position.y = Math.sin(time * 1.15) * 0.018;
+    bust.current.position.x = gaze.x * 0.06;
     light.current.intensity = MathUtils.damp(
       light.current.intensity,
       gate ? 1.65 : 0.52,
@@ -231,12 +274,23 @@ export function AvatarBust({
     const t = (clock.elapsedTime + 2.5) % 4.35;
     const blink = 1 - MathUtils.smoothstep(Math.abs(t - 4), 0.024, 0.142);
     const flare = heroSignal.hover * (gate ? 1 : 0);
-    eyes.scramble = root.current.visible ? Math.max(blink, flare * 0.3) : 0;
+    eyes.scramble =
+      root.current.visible && anchors.length ? Math.max(blink, flare * 0.3) : 0;
     lenses.current.forEach((lens, index) => {
       if (!lens) return;
+      const anchor = anchors[index];
+      if (anchor) {
+        // Pupils glance toward the cursor a little ahead of the head.
+        lens.position.set(
+          anchor[0] + gaze.x * (isPortrait ? 0.022 : 0.03),
+          anchor[1] + gaze.y * (isPortrait ? 0.012 : 0.02),
+          anchor[2],
+        );
+      }
       lens.scale.y = (1 - blink * 0.87) * (1 + flare * 0.22);
       (lens.material as MeshStandardMaterial).emissiveIntensity =
-        (gate ? 2.35 : 0.92) * (1 - blink * 0.46) + flare * 3.2;
+        (gate ? (isPortrait ? 1.5 : 2.35) : 0.92) * (1 - blink * 0.46) +
+        flare * 3.2;
       lens.getWorldPosition(projected).project(camera);
       (index === 0 ? eyes.left : eyes.right).set(
         projected.x * 0.5 + 0.5,
@@ -268,20 +322,20 @@ export function AvatarBust({
         <group ref={bust}>
           {asset?.kind === "glb" ? (
             <primitive object={asset.object} dispose={null} />
-          ) : asset?.kind === "depth" ? (
-            <DisplacedPortrait asset={asset} />
+          ) : asset?.kind === "portrait" ? (
+            <PortraitMesh asset={asset} look={gaze} />
           ) : (
             <PlaceholderBust />
           )}
           {anchors.map((position, index) => (
             <mesh
               key={index}
-              position={position as [number, number, number]}
+              position={position}
               ref={(mesh) => {
                 lenses.current[index] = mesh;
               }}
             >
-              <sphereGeometry args={[0.056, 16, 12]} />
+              <sphereGeometry args={[isPortrait ? 0.03 : 0.056, 16, 12]} />
               <meshStandardMaterial
                 color={themes[theme].phosphor}
                 emissive={themes[theme].phosphor}

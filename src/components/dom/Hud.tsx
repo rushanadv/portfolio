@@ -7,6 +7,7 @@ import { scrollSignal } from "@/lib/lenis";
 import { gsap } from "@/lib/gsap";
 import { playCue } from "@/lib/audio";
 import { SectionLink } from "./SectionLink";
+import { ClockTime } from "./ClockTime";
 import { SignalControls } from "./SignalControls";
 
 const navigation = [
@@ -18,29 +19,10 @@ const navigation = [
 ] as const;
 
 function Clock() {
-  const display = useRef<HTMLTimeElement>(null);
-  useEffect(() => {
-    const format = new Intl.DateTimeFormat("en-GB", {
-      timeZone: site.timeZone,
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-    const update = () => {
-      const now = new Date();
-      if (!display.current) return;
-      display.current.textContent = format.format(now);
-      display.current.dateTime = now.toISOString();
-    };
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
   return (
     <span className="clock">
       <span className="clock-dot" aria-hidden="true" />
-      <time ref={display}>--:--:--</time>
+      <ClockTime />
       <span className="clock-zone">{site.timeZone}</span>
     </span>
   );

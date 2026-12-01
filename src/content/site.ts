@@ -10,6 +10,14 @@ export interface Project {
   links: { live: string; source: string };
   coverImage: string;
   accentTheme: Theme;
+  coverVideo?: string;
+  previewVideo?: string;
+  caseStudy?: {
+    problem?: string;
+    process?: string;
+    result?: string;
+    images?: { src: string; alt: string }[];
+  };
 }
 
 export interface StackItem {
@@ -32,6 +40,8 @@ interface SiteContent {
   role: string;
   tagline: string;
   bio: string;
+  bioHighlights: string[];
+  currentlyBuilding: string;
   location: string;
   email: string;
   timeZone: string;
@@ -39,6 +49,10 @@ interface SiteContent {
     model: string;
     image: string;
     depth: string;
+    /** Optional contrast-boosted grayscale version of `image`, used for the glyph portrait. */
+    detail?: string;
+    /** Pupil centres in the portrait photo, as [x, y] fractions from the top-left corner. */
+    eyeUv?: [[number, number], [number, number]];
     // Coordinates in the normalized, front-facing bust. Omit to use the defaults.
     eyeAnchors?: [[number, number, number], [number, number, number]];
   };
@@ -57,6 +71,8 @@ export const site: SiteContent = {
   role: "[Your Role]",
   tagline: "Everything here is made of text, because I write it.",
   bio: "[Write a short introduction about what you build, what you enjoy working on, and what you’re exploring next.]",
+  bioHighlights: ["what you build", "exploring next"],
+  currentlyBuilding: "SIGNAL",
   location: "[Your Location]",
   email: "hello@example.com",
   timeZone: "Asia/Kolkata",
@@ -64,6 +80,11 @@ export const site: SiteContent = {
     model: "/models/me.glb",
     image: "/img/me.jpg",
     depth: "/img/me-depth.png",
+    detail: "/img/me-detail.png",
+    eyeUv: [
+      [0.419, 0.402],
+      [0.586, 0.398],
+    ],
   },
   hero: {
     headline: ["I build things", "that feel alive"],
@@ -87,6 +108,7 @@ export const site: SiteContent = {
       links: { live: "", source: "" },
       coverImage: "",
       accentTheme: "ice",
+      previewVideo: "/img/projects/channel-1-preview.mp4",
     },
     {
       slug: "project-two",
@@ -98,6 +120,7 @@ export const site: SiteContent = {
       links: { live: "", source: "" },
       coverImage: "",
       accentTheme: "amber",
+      previewVideo: "/img/projects/channel-2-preview.mp4",
     },
     {
       slug: "project-three",
@@ -109,6 +132,7 @@ export const site: SiteContent = {
       links: { live: "", source: "" },
       coverImage: "",
       accentTheme: "acid",
+      previewVideo: "/img/projects/channel-3-preview.mp4",
     },
     {
       slug: "project-four",
@@ -120,6 +144,7 @@ export const site: SiteContent = {
       links: { live: "", source: "" },
       coverImage: "",
       accentTheme: "blood",
+      previewVideo: "/img/projects/channel-4-preview.mp4",
     },
   ],
   stack: [

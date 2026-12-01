@@ -45,4 +45,13 @@ export function playCue() {
 export function stopCue() {
   cue?.stop();
   crt?.stop();
+  channel?.stop();
+}
+
+let channel: Howl | undefined;
+
+export function playChannelCue() {
+  channel ??= new Howl({ src: ["/sounds/channel.wav"], volume: 0.17 });
+  channel.stop();
+  channel.play();
 }

@@ -1,7 +1,9 @@
 export type AvatarAsset =
   | { kind: "glb"; url: string }
   | {
-      kind: "depth";
+      kind: "portrait";
       image: string;
-      depth: string;
+      depth?: string;
+      /** Contrast-boosted grayscale face map tuned for glyph rendering. */
+      detail?: string;
     };

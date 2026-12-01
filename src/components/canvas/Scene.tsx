@@ -10,13 +10,16 @@ import {
   type ReactNode,
 } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Vector2 } from "three";
+import { Vector2, Vector4 } from "three";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import { finishBootAsset, markSceneFallback } from "@/lib/bootPreload";
 import { createAsciiControls } from "@/lib/asciiControls";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
+import { projectFrameCapture } from "@/lib/projectTransfer";
 import { heroSignal } from "@/lib/heroSignal";
-import { AsciiEffect } from "./AsciiEffect";
+import { AsciiEffect, type AsciiProjectSignal } from "./AsciiEffect";
+import { GlyphTunnel } from "./GlyphTunnel";
+import { ProjectWorld } from "./ProjectWorld";
 import { AvatarBust } from "./AvatarBust";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { SignalFallback } from "./SignalFallback";
@@ -64,6 +67,15 @@ function PortfolioScene({
       }),
     [],
   );
+  const project = useMemo<AsciiProjectSignal>(
+    () => ({
+      frame: new Vector4(),
+      reveal: 0,
+      scramble: 0,
+      wipe: 0,
+    }),
+    [],
+  );
   const status = useRef({ rendered: false, loaded: false, fallback: false });
   const ready = useCallback(() => {
     const state = status.current;
@@ -86,13 +98,17 @@ function PortfolioScene({
   return (
     <>
       <color attach="background" args={["#000000"]} />
+      <GlyphTunnel light={light} />
       <PortfolioGlyphField />
+      <ProjectWorld display={project} />
       <AvatarBust assets={avatarAssets} eyes={eyes} onLoaded={onLoaded} />
       <AsciiEffect
         controls={controls}
         enableBloom={!light}
         sceneSignal={heroSignal}
         eyes={eyes}
+        project={project}
+        frameCapture={projectFrameCapture}
         onFirstFrame={onFirstFrame}
       />
     </>

@@ -4,7 +4,7 @@ import { site } from "@/content/site";
 import type { AvatarAsset } from "./avatarAssets";
 
 export function findAvatarAssets(): AvatarAsset[] {
-  const { model, image, depth } = site.avatar;
+  const { model, image, depth, detail } = site.avatar;
   const exists = (url: string) =>
     Boolean(url) &&
     statSync(join(process.cwd(), "public", url), {
@@ -12,7 +12,15 @@ export function findAvatarAssets(): AvatarAsset[] {
     })?.isFile();
   const assets: AvatarAsset[] = [];
   if (exists(model)) assets.push({ kind: "glb", url: model });
-  if (exists(image) && exists(depth))
-    assets.push({ kind: "depth", image, depth });
+  if (exists(image)) {
+    if (exists(depth))
+      assets.push({
+        kind: "portrait",
+        image,
+        depth,
+        ...(detail && exists(detail) ? { detail } : {}),
+      });
+    assets.push({ kind: "portrait", image });
+  }
   return assets;
 }

@@ -24,6 +24,7 @@ export default async function Home() {
       <SiteInterface githubStatus={github.status} avatarAssets={avatarAssets} />
       <main id="main" className="content-layer" tabIndex={-1}>
         <Hero commits={github.commits} />
+        <div className="scroll-tunnel" aria-hidden="true" />
         <About />
         <Work />
         <Stack />

@@ -23,6 +23,9 @@ export const asciiEffectFragment = /* glsl */ `
   uniform vec2 leftEye;
   uniform vec2 rightEye;
   uniform float eyeScramble;
+  uniform float sceneReveal;
+  uniform vec4 projectFrame;
+  uniform float scrollScramble;
   uniform float alertAmount;
   uniform vec3 alertTint;
   uniform float handoffAmount;
@@ -105,7 +108,9 @@ export const asciiEffectFragment = /* glsl */ `
     float blink = (1.0 - smoothstep(8.0, 25.0, eyeDist)) * eyeScramble;
     float row = (floor((1.0 - uv.y) * viewportSize.y / cellHeight) + 0.5) * cellHeight / viewportSize.y;
     float alert = step(row, alertAmount);
-    float scramble = max(max(wake, blink), max(alert * 0.58, handoffAmount * 0.69));
+    float scatter = scrollScramble * smoothstep(0.33, 0.82,
+      hashCell(floor(pixel / cell) + floor(elapsed * 18.0)));
+    float scramble = max(scatter, max(max(wake, blink), max(alert * 0.58, handoffAmount * 0.69)));
     vec3 color = drawCell(bent, cell, scramble, alert);
     float lens = (1.0 - smoothstep(lensRadius * 0.55, lensRadius, length(pixel - cursor)))
       * mousePresence * lensStrength;
@@ -115,6 +120,11 @@ export const asciiEffectFragment = /* glsl */ `
     }
 
     color += phosphor * max(ring, 0.0) * 0.052;
+    vec2 media = uv - projectFrame.xy;
+    if (sceneReveal > 0.001 && all(greaterThanEqual(media, vec2(0.0))) &&
+        all(lessThanEqual(media, projectFrame.zw))) {
+      color = mix(color, texture2D(inputBuffer, uv).rgb, sceneReveal);
+    }
     outputColor = vec4(color, 1.0);
   }
 `;

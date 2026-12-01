@@ -1,38 +1,150 @@
+"use client";
+
 import Link from "next/link";
-import { site } from "@/content/site";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { site, type Project } from "@/content/site";
+import { projectCover } from "@/lib/projectMedia";
+import { startProjectTransfer } from "@/lib/projectTransfer";
 import { themes } from "@/lib/themes";
+import { workSignal } from "@/lib/workSignal";
+
+function ProjectChannel({
+  project,
+  index,
+}: {
+  project: Project;
+  index: number;
+}) {
+  const cover = useRef<HTMLImageElement>(null);
+  const router = useRouter();
+  const hold = (active: boolean) => {
+    if (active) workSignal.held = index;
+    else if (workSignal.held === index) workSignal.held = -1;
+  };
+
+  return (
+    <article
+      className="project-channel"
+      aria-labelledby={`channel-${project.slug}`}
+    >
+      <div
+        data-scroll-pin
+        className="work-channel"
+        style={
+          {
+            "--project-ink": themes[project.accentTheme].phosphor,
+          } as React.CSSProperties
+        }
+      >
+        <div
+          className="work-media"
+          onPointerEnter={(event) => {
+            if (event.pointerType !== "touch") workSignal.hovered = index;
+          }}
+          onPointerLeave={() => {
+            if (workSignal.hovered === index) workSignal.hovered = -1;
+          }}
+        >
+          {/* The same media is sampled by the canvas and used as the HTML fallback. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={cover}
+            src={projectCover(project, index)}
+            alt=""
+            width={1000}
+            height={680}
+            loading="lazy"
+          />
+          {project.previewVideo && (
+            <button
+              type="button"
+              className="work-hold"
+              aria-label={`Hold to preview ${project.title}`}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                hold(true);
+              }}
+              onPointerUp={() => hold(false)}
+              onPointerCancel={() => hold(false)}
+              onLostPointerCapture={() => hold(false)}
+              onBlur={() => hold(false)}
+              onKeyDown={(event) => {
+                if (event.key === " " || event.key === "Enter") {
+                  event.preventDefault();
+                  hold(true);
+                }
+              }}
+              onKeyUp={(event) => {
+                if (event.key === " " || event.key === "Enter") {
+                  event.preventDefault();
+                  hold(false);
+                }
+              }}
+            >
+              [ HOLD TO PREVIEW ]
+            </button>
+          )}
+        </div>
+        <div className="work-overlay">
+          <span
+            className="work-number"
+            aria-label={`Project ${index + 1} of ${site.projects.length}`}
+          >
+            {String(index + 1).padStart(2, "0")}
+            <small>/{String(site.projects.length).padStart(2, "0")}</small>
+          </span>
+          <h3 id={`channel-${project.slug}`}>{project.title}</h3>
+          <p>
+            {project.year} / {project.role}
+          </p>
+          <ul className="work-tags" aria-label="Project stack">
+            {project.stack.map((tag) => (
+              <li key={tag}>[ {tag} ]</li>
+            ))}
+          </ul>
+          <Link
+            className="read-link work-case"
+            href={`/work/${project.slug}`}
+            aria-label={`View case for ${project.title}`}
+            scroll={false}
+            onNavigate={(event) => {
+              if (
+                !cover.current ||
+                matchMedia("(prefers-reduced-motion: reduce)").matches
+              ) {
+                window.scrollTo(0, 0);
+                return;
+              }
+              event.preventDefault();
+              startProjectTransfer(project.slug, cover.current, () =>
+                router.push(`/work/${project.slug}`, { scroll: false }),
+              );
+            }}
+          >
+            VIEW CASE <span aria-hidden="true">›</span>
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function Work() {
   return (
     <section
       id="work"
       tabIndex={-1}
-      className="panel section-panel"
+      className="scroll-work"
       aria-labelledby="work-title"
     >
-      <div className="section-copy">
-        <h2 id="work-title">Work</h2>
-        <ul className="work-list">
-          {site.projects.map((project, index) => (
-            <li key={project.slug}>
-              <Link href={`/work/${project.slug}`} className="project-link">
-                <span
-                  className="project-index"
-                  style={{ color: themes[project.accentTheme].phosphor }}
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span>
-                  <strong>{project.title}</strong>
-                  <small>{project.stack.join(" / ")}</small>
-                </span>
-                <span className="project-year">{project.year}</span>
-                <span aria-hidden="true">↗</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h2 id="work-title" className="sr-only">
+        Work
+      </h2>
+      {site.projects.map((project, index) => (
+        <ProjectChannel project={project} index={index} key={project.slug} />
+      ))}
     </section>
   );
 }

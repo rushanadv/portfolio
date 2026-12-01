@@ -17,6 +17,7 @@ import {
   Uniform,
   UnsignedByteType,
   Vector2,
+  Vector4,
   type Texture,
 } from "three";
 import {
@@ -26,7 +27,7 @@ import {
   type AsciiControls,
 } from "@/lib/asciiControls";
 import { createGlyphAtlas } from "@/lib/glyphAtlas";
-import { themes } from "@/lib/themes";
+import { themes, type Theme } from "@/lib/themes";
 import { asciiEffectFragment } from "@/shaders/ascii";
 import { asciiCrtFragment } from "@/shaders/asciiCrt";
 import { useSiteStore } from "@/store/useSiteStore";
@@ -53,6 +54,15 @@ interface AsciiEyes {
   scramble: number;
 }
 
+export interface AsciiProjectSignal {
+  frame: Vector4;
+  reveal: number;
+  scramble: number;
+  wipe: number;
+  cellSize?: number;
+  theme?: Theme;
+}
+
 export interface AsciiEffectProps {
   /** Glyph height in CSS pixels. */
   cellSize?: number;
@@ -70,6 +80,8 @@ export interface AsciiEffectProps {
   sceneSignal?: AsciiSceneSignal;
   eyes?: AsciiEyes;
   onFirstFrame?: () => void;
+  project?: AsciiProjectSignal;
+  frameCapture?: { request?: (canvas: HTMLCanvasElement) => void };
 }
 
 function createUniforms() {
@@ -101,6 +113,9 @@ function createUniforms() {
       leftEye: new Uniform(new Vector2(-1, -1)),
       rightEye: new Uniform(new Vector2(-1, -1)),
       eyeScramble: new Uniform(0),
+      sceneReveal: new Uniform(0),
+      projectFrame: new Uniform(new Vector4()),
+      scrollScramble: new Uniform(0),
       alertAmount: new Uniform(0),
       alertTint: new Uniform(new Color("#ff2e88")),
       handoffAmount: new Uniform(0),
@@ -133,6 +148,8 @@ export function AsciiEffect({
   sceneSignal,
   eyes,
   onFirstFrame,
+  project,
+  frameCapture,
 }: AsciiEffectProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -141,6 +158,16 @@ export function AsciiEffect({
   const get = useThree((state) => state.get);
   const { width, height } = useThree((state) => state.size);
   const dpr = useThree((state) => state.viewport.dpr);
+  const palette = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(themes).map(([key, value]) => [
+          key,
+          [new Color(value.phosphor), new Color(value.glow)] as const,
+        ]),
+      ) as Record<Theme, readonly [Color, Color]>,
+    [],
+  );
   const rendered = useRef(false);
   const composer = useRef<EffectComposer | null>(null);
   const quality = useRef<AsciiQuality>("full");
@@ -327,10 +354,28 @@ export function AsciiEffect({
       ascii.rightEye.value.copy(eyes.right);
       ascii.eyeScramble.value = eyes.scramble;
     }
+    const capture = frameCapture?.request;
     ascii.cellHeight.value =
-      MathUtils.clamp(settings.cellSize, 4, 64) * (reduced ? 1.45 : 1);
+      MathUtils.clamp(project?.cellSize ?? settings.cellSize, 4, 64) *
+      (reduced ? 1.45 : 1);
+    if (project) {
+      ascii.projectFrame.value.copy(project.frame);
+      ascii.sceneReveal.value = capture ? 0 : clamp01(project.reveal);
+      ascii.scrollScramble.value = project.scramble;
+      const [phosphor, glow] = palette[project.theme ?? theme];
+      const blend = 1 - Math.exp(-6 * step);
+      ascii.phosphor.value.lerp(phosphor, blend);
+      ascii.phosphorGlow.value.lerp(glow, blend);
+    }
     ascii.supersample.value = reduced || !enableBloom ? 0 : 1;
-    ascii.sceneColorMix.value = clamp01(settings.colorMix);
+    ascii.sceneColorMix.value = capture
+      ? 0
+      : clamp01(
+          Math.max(
+            settings.colorMix,
+            project?.cellSize ? 1 : (project?.reveal ?? 0),
+          ),
+        );
     ascii.lensRadius.value = Math.max(1, settings.lensRadius);
     ascii.lensStrength.value =
       settings.lensRadius <= 0 ? 0 : clamp01(settings.lensStrength);
@@ -370,7 +415,10 @@ export function AsciiEffect({
     crt.scanlines.value = MathUtils.clamp(settings.scanlines, 0, 0.45);
     crt.rgbSplit.value = MathUtils.clamp(settings.rgbSplit, 0, 1.5);
 
-    crt.tearAmount.value = sceneSignal?.tear ?? 0;
+    crt.tearAmount.value = Math.max(
+      sceneSignal?.tear ?? 0,
+      (project?.wipe ?? 0) * 0.62,
+    );
     crt.screenScale.value.set(
       sceneSignal?.screenX ?? 1,
       sceneSignal?.screenY ?? 1,
@@ -379,6 +427,10 @@ export function AsciiEffect({
 
     if (visible) {
       composer.current.render(step);
+      if (capture && frameCapture) {
+        delete frameCapture.request;
+        capture(gl.domElement);
+      }
       if (!rendered.current) {
         rendered.current = true;
         onFirstFrame?.();

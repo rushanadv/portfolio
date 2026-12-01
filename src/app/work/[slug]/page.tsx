@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CaseChoreography } from "@/components/dom/CaseChoreography";
+import { DecryptText } from "@/components/dom/DecryptText";
 import { site } from "@/content/site";
+import { projectCover } from "@/lib/projectMedia";
 import { themes } from "@/lib/themes";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -19,13 +22,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const project = site.projects.find((entry) => entry.slug === slug);
+  const index = site.projects.findIndex((entry) => entry.slug === slug);
+  const project = site.projects[index];
   if (!project) notFound();
   const theme = themes[project.accentTheme];
+  const caseStudy = project.caseStudy;
+  const sections = [
+    ["Problem", caseStudy?.problem || project.summary],
+    [
+      "Process",
+      caseStudy?.process ||
+        "[Describe how you approached the work and the decisions you made.]",
+    ],
+    [
+      "Result",
+      caseStudy?.result || "[Describe what shipped and what changed.]",
+    ],
+  ];
 
   return (
     <main
-      className="project-page"
+      className="case-page"
       style={
         {
           "--phosphor": theme.phosphor,
@@ -33,35 +50,59 @@ export default async function ProjectPage({ params }: Props) {
         } as React.CSSProperties
       }
     >
-      <Link className="read-link" href="/#work">
-        <span aria-hidden="true">↖</span> All work
-      </Link>
+      <CaseChoreography slug={slug} />
       <article>
-        <p className="identity">
-          {project.year} / {project.role}
-        </p>
-        <h1>{project.title}</h1>
-        <p className="section-lead">{project.summary}</p>
-        {project.coverImage && (
-          <Image
-            src={project.coverImage}
-            width={1200}
-            height={750}
+        <header className="case-hero">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="case-cover-image"
+            src={projectCover(project, index)}
             alt=""
-            className="project-cover"
+            width={1000}
+            height={680}
+            fetchPriority="high"
           />
-        )}
-        <ul className="project-stack">
-          {project.stack.map((item) => (
-            <li key={item}>{item}</li>
+          <Link className="read-link case-back" href="/#work">
+            <span aria-hidden="true">↖</span> All work
+          </Link>
+          <div className="case-identity">
+            <p className="identity">
+              {project.year} / {project.role}
+            </p>
+            <h1>{project.title}</h1>
+            <ul className="project-stack" aria-label="Project stack">
+              {project.stack.map((item) => (
+                <li key={item}>[ {item} ]</li>
+              ))}
+            </ul>
+          </div>
+        </header>
+        <div className="case-body">
+          {sections.map(([title, text]) => (
+            <section key={title} className="case-section" aria-label={title}>
+              <h2>{title}</h2>
+              <DecryptText text={text} />
+            </section>
           ))}
-        </ul>
-        <div className="socials">
-          {project.links.live && (
-            <a href={project.links.live}>Live project ↗</a>
-          )}
-          {project.links.source && (
-            <a href={project.links.source}>Source code ↗</a>
+          {caseStudy?.images?.map(({ src, alt }) => (
+            <Image
+              className="case-image"
+              key={src}
+              src={src}
+              alt={alt}
+              width={1200}
+              height={800}
+            />
+          ))}
+          {(project.links.live || project.links.source) && (
+            <div className="socials">
+              {project.links.live && (
+                <a href={project.links.live}>Live project ↗</a>
+              )}
+              {project.links.source && (
+                <a href={project.links.source}>Source code ↗</a>
+              )}
+            </div>
           )}
         </div>
       </article>
