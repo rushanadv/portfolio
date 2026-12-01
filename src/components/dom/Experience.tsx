@@ -21,22 +21,27 @@ function Typed({ text }: { text: string }) {
 const isCurrent = (end: string) => /^(present|current|now)$/i.test(end.trim());
 
 export function Experience() {
+  const empty = site.experience.length === 0;
   const head = site.experience.findLastIndex((job) => isCurrent(job.end));
   return (
     <section
       id="experience"
       tabIndex={-1}
-      className="panel experience-panel"
+      className={`panel experience-panel${empty ? " compact-soon" : ""}`}
       aria-labelledby="experience-title"
     >
       <div className="section-copy experience-heading">
         <RevealTitle id="experience-title">Experience</RevealTitle>
-        <p className="git-command">
-          <span aria-hidden="true">$ </span>git log --graph
-        </p>
+        {!empty && (
+          <p className="git-command">
+            <span aria-hidden="true">$ </span>git log --graph
+          </p>
+        )}
       </div>
-      {site.experience.length === 0 ? (
-        <ComingSoon />
+      {empty ? (
+        <ComingSoon once>
+          <p>&gt; awaiting first commit…</p>
+        </ComingSoon>
       ) : (
         <>
           <ExperienceMotion />

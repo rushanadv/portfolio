@@ -57,8 +57,17 @@ export default async function Home() {
         <About />
         <MotionMarquee />
         {features.workDeck ? <WorkDeck /> : <Work />}
-        <Stack />
-        <Experience />
+        {site.stackComingSoon && site.experience.length === 0 ? (
+          <div className="coming-soon-band">
+            <Stack />
+            <Experience />
+          </div>
+        ) : (
+          <>
+            <Stack />
+            <Experience />
+          </>
+        )}
         <Terminal />
       </main>
       <Footer />

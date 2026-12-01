@@ -66,7 +66,13 @@ export function MotionMarquee() {
 const coming = "COMING SOON";
 const glyphs = "01▓▒░{}%#×";
 
-export function ComingSoon({ children }: { children?: React.ReactNode }) {
+export function ComingSoon({
+  children,
+  once = false,
+}: {
+  children?: React.ReactNode;
+  once?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!root.current) return;
@@ -74,6 +80,7 @@ export function ComingSoon({ children }: { children?: React.ReactNode }) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let timer = 0;
     let visible = false;
+    let played = false;
     registerScrollTrigger();
     const context = gsap.context(() => {
       const letters = Array.from(
@@ -115,7 +122,15 @@ export function ComingSoon({ children }: { children?: React.ReactNode }) {
         ([entry]) => {
           const entering = entry.isIntersecting && !visible;
           visible = entry.isIntersecting;
-          if (entering) context.add(() => scramble(1.05, true));
+          if (
+            entering &&
+            (!once || !played) &&
+            portraitTransition.enabled &&
+            !motion.matches
+          ) {
+            played = true;
+            context.add(() => scramble(1.05, true));
+          }
         },
         { threshold: 0.35 },
       );
@@ -136,7 +151,7 @@ export function ComingSoon({ children }: { children?: React.ReactNode }) {
       };
     }, node);
     return () => context.revert();
-  }, []);
+  }, [once]);
   return (
     <div className="git-empty" ref={root}>
       {!children && (

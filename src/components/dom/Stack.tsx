@@ -24,14 +24,14 @@ export function Stack() {
     <section
       id="stack"
       tabIndex={-1}
-      className="panel experience-panel"
+      className="panel experience-panel compact-soon"
       aria-labelledby="stack-title"
     >
       <div className="section-copy">
         <RevealTitle id="stack-title">Stack</RevealTitle>
       </div>
-      <ComingSoon>
-        <p>&gt; still compiling… currently learning: {learning.join(" · ")}</p>
+      <ComingSoon once>
+        <p>&gt; still compiling… learning {learning.join(" · ")}</p>
       </ComingSoon>
     </section>
   );
