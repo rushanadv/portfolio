@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { ClockTime } from "./ClockTime";
+import { CertVault } from "./CertVault";
 
 const rows: [string, React.ReactNode][] = [
   [
@@ -109,6 +110,9 @@ export function AboutIdCard() {
         <span className="id-print-lines" />
         <span className="id-print-scan" />
         <small>BIOMETRIC MATCH · RA</small>
+      </div>
+      <div className="id-vault">
+        <CertVault />
       </div>
       <span className="id-shine" aria-hidden="true" />
     </aside>

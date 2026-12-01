@@ -2800,3 +2800,155 @@ html[data-signal-god] .scene-fallback pre {
     transition: none;
   }
 }
+
+/* Certificate vault */
+.id-vault {
+  padding: 0 1rem 1rem;
+}
+.vault-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--phosphor);
+  background: transparent;
+  color: var(--phosphor);
+  font: inherit;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.vault-trigger small {
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.vault-trigger:hover,
+.vault-trigger:focus-visible {
+  background: var(--phosphor);
+  color: #020304;
+}
+.vault-trigger:hover small,
+.vault-trigger:focus-visible small {
+  color: #020304;
+}
+.vault {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    color-mix(in srgb, var(--phosphor) 14%, #050607),
+    #020304 75%
+  );
+}
+.vault::backdrop {
+  background: #020304;
+}
+.vault-head {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.1rem var(--gutter, 2rem);
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+}
+.vault-head h2 {
+  font-size: 0.8rem;
+  color: var(--phosphor);
+}
+.vault-head button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+}
+.vault-head button:hover {
+  border-color: var(--phosphor);
+  color: var(--phosphor);
+}
+.vault-table {
+  position: absolute;
+  inset: 0;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+.vault-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 1px solid #fff3;
+  background: #0b0d0e;
+  cursor: pointer;
+  opacity: 0;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 22px 50px #000a,
+    0 0 0 1px color-mix(in srgb, var(--phosphor) 25%, transparent);
+  transition: filter 0.3s;
+}
+.vault-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.vault-card[data-dim="true"] {
+  filter: brightness(0.35) blur(1px);
+}
+.vault-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    #fff3 48%,
+    transparent 62%
+  );
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  transition: background-position 0.7s;
+}
+.vault-card:hover .vault-sheen {
+  background-position: -20% 0;
+}
+.vault-caption {
+  position: absolute;
+  inset: auto 0 1.4rem 0;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.vault-caption strong {
+  color: var(--phosphor);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-sheen {
+    transition: none;
+  }
+}
