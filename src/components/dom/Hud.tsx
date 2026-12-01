@@ -6,6 +6,7 @@ import { useSiteStore } from "@/store/useSiteStore";
 import { scrollSignal } from "@/lib/lenis";
 import { gsap } from "@/lib/gsap";
 import { SectionLink } from "./SectionLink";
+import { CertVault } from "./CertVault";
 import { ClockTime } from "./ClockTime";
 import { SignalControls } from "./SignalControls";
 
@@ -76,6 +77,7 @@ export function Hud() {
                 {label}
               </SectionLink>
             ))}
+            <CertVault nav />
           </nav>
           <SignalControls />
         </div>

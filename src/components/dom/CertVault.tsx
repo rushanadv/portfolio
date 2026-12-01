@@ -33,7 +33,7 @@ function layout(width: number, height: number) {
   });
 }
 
-export function CertVault() {
+export function CertVault({ nav = false }: { nav?: boolean }) {
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -207,13 +207,19 @@ export function CertVault() {
     <>
       <button
         type="button"
-        className="vault-trigger"
+        className={nav ? "vault-nav" : "vault-trigger"}
         ref={trigger}
         onClick={show}
         aria-haspopup="dialog"
       >
-        <span>[ OPEN VAULT ]</span>
-        <small>{certificates.length} certificates</small>
+        {nav ? (
+          <>Vault</>
+        ) : (
+          <>
+            <span>[ OPEN VAULT ]</span>
+            <small>{certificates.length} certificates</small>
+          </>
+        )}
       </button>
       {open &&
         createPortal(

@@ -2952,3 +2952,20 @@ html[data-signal-god] .scene-fallback pre {
     transition: none;
   }
 }
+
+.vault-nav {
+  border: 0;
+  background: transparent;
+  color: var(--phosphor);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.vault-nav::before {
+  content: "✦ ";
+}
+.vault-nav:hover,
+.vault-nav:focus-visible {
+  text-shadow: 0 0 10px var(--phosphor);
+}
