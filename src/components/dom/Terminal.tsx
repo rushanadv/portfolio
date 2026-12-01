@@ -1,6 +1,7 @@
 import { RevealTitle } from "./RevealTitle";
 import { site, socialLinks } from "@/content/site";
 import { TerminalWindow } from "./TerminalWindow";
+import { ContactExtras, TerminalBoot } from "./ContactExtras";
 import styles from "./terminal.module.css";
 
 export function Terminal() {
@@ -26,7 +27,11 @@ export function Terminal() {
           </ul>
         )}
       </div>
-      <TerminalWindow />
+      <ContactExtras />
+      <div className="term-wrap">
+        <TerminalWindow />
+        <TerminalBoot />
+      </div>
     </section>
   );
 }

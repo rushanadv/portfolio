@@ -2581,3 +2581,126 @@ html[data-signal-god] .scene-fallback pre {
     animation: none;
   }
 }
+
+/* Phase 16 part 4: Contact uplink */
+.contact-extras {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.2rem;
+}
+.transmit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  list-style: none;
+  padding: 0;
+}
+.transmit {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--phosphor) 45%, var(--line));
+  background: rgb(5 6 7 / 80%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.transmit span {
+  color: var(--muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+}
+.transmit strong {
+  font-size: 1rem;
+}
+.transmit:hover,
+.transmit:focus-visible {
+  background: var(--phosphor);
+  color: #020304;
+  animation: transmit-shake 0.28s steps(2, end) 2;
+}
+.transmit:hover span,
+.transmit:focus-visible span {
+  color: #020304;
+}
+@keyframes transmit-shake {
+  0% {
+    transform: translate(0);
+  }
+  33% {
+    transform: translate(-2px, 1px);
+  }
+  66% {
+    transform: translate(2px, -1px);
+  }
+  100% {
+    transform: translate(0);
+  }
+}
+.uplink-ping {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.avail-marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding-block: 0.5rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: var(--phosphor);
+}
+.avail-marquee > div {
+  display: flex;
+  width: max-content;
+  animation: avail-slide 28s linear infinite;
+}
+.avail-marquee span {
+  white-space: pre;
+}
+@keyframes avail-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.term-wrap {
+  position: relative;
+}
+.term-boot {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 1.4rem;
+  background: #020304;
+  color: var(--phosphor);
+  font-size: 0.8rem;
+  line-height: 1.8;
+  pointer-events: none;
+  transition:
+    opacity 0.4s,
+    clip-path 0.4s;
+}
+.term-boot[data-state="idle"] {
+  opacity: 1;
+}
+.term-boot[data-state="done"] {
+  opacity: 0;
+  clip-path: inset(48% 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-boot {
+    display: none;
+  }
+  .avail-marquee > div,
+  .transmit:hover,
+  .transmit:focus-visible {
+    animation: none;
+  }
+}
