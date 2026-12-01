@@ -545,7 +545,7 @@ html:has(.boot[data-mode]):not(:has(main:target, main > section:target)) {
   will-change: transform, opacity;
 }
 .boot-console {
-  width: min(100%, 800px);
+  width: min(100%, 720px);
   opacity: 0;
   visibility: hidden;
   font-size: clamp(0.67rem, 1.5vw, 0.93rem);
@@ -554,8 +554,8 @@ html:has(.boot[data-mode]):not(:has(main:target, main > section:target)) {
 }
 .boot-log {
   perspective: 1200px;
-  text-shadow: 0 0 11px
-    color-mix(in srgb, var(--phosphor-glow) 66%, transparent);
+  line-height: 1.9;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--phosphor-glow) 35%, transparent);
 }
 .boot-bios,
 .boot-log ol {
@@ -634,7 +634,7 @@ html:has(.boot[data-mode]):not(:has(main:target, main > section:target)) {
 .boot-meter {
   display: block;
   width: 100%;
-  height: 3px;
+  height: 2px;
   margin-top: 0.65em;
   appearance: none;
   border: 0;
@@ -645,8 +645,14 @@ html:has(.boot[data-mode]):not(:has(main:target, main > section:target)) {
   background: transparent;
 }
 .boot-meter::-webkit-progress-value {
-  background: var(--phosphor);
-  box-shadow: 0 0 9px var(--phosphor-glow);
+  /* A bright head with a short fading trail. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--phosphor) 35%, transparent) 0%,
+    var(--phosphor) 85%,
+    #fff 100%
+  );
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .boot-meter::-moz-progress-bar {
   background: var(--phosphor);
@@ -682,6 +688,38 @@ html:has(.boot[data-mode]):not(:has(main:target, main > section:target)) {
   font-weight: 800;
   letter-spacing: 0.07em;
   text-shadow: 0 0 16px var(--phosphor-glow);
+}
+.boot-row {
+  border-radius: 2px;
+}
+.boot-log,
+.boot-preload {
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.boot-console[data-ready="true"] .boot-log,
+.boot-console[data-ready="true"] .boot-preload {
+  opacity: 0.35;
+}
+.boot-action[data-ready="true"] .boot-enter {
+  animation: boot-breathe 2.4s ease-in-out 0.8s infinite alternate;
+}
+@keyframes boot-breathe {
+  from {
+    scale: 1;
+    text-shadow: 0 0 10px
+      color-mix(in srgb, var(--phosphor-glow) 60%, transparent);
+  }
+  to {
+    scale: 1.02;
+    text-shadow:
+      0 0 22px var(--phosphor-glow),
+      0 0 4px #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-action[data-ready="true"] .boot-enter {
+    animation: none;
+  }
 }
 .boot-enter:enabled:hover {
   color: #f6ffff;

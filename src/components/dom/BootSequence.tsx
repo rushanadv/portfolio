@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { heroSignal } from "@/lib/heroSignal";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -16,6 +16,9 @@ const log = [
   { label: "compiling caffeine", dots: 20, result: "OK" },
 ];
 const bios = `SIGNAL BIOS v2.6 (c) 2026 ${site.name}`;
+// Small fixed offsets so the log feels like a machine, not a metronome.
+const drift = [0, 0.07, -0.04, 0.11, 0.02, -0.05];
+const scrambleGlyphs = "#%@01/\\<>{}";
 
 function Characters({ text }: { text: string }) {
   return text.split(/(\s+)/).map((word, index) =>
@@ -97,7 +100,7 @@ export function BootSequence({
       tl.addLabel("log", 0.56 * speed);
       const rows = select(".boot-typing");
       rows.forEach((row, index) => {
-        const start = (0.56 + index * 0.61) * speed;
+        const start = (0.56 + index * 0.61 + (drift[index] ?? 0)) * speed;
         const characters = row.querySelectorAll(".boot-char");
         tl.to(
           characters,
@@ -114,6 +117,18 @@ export function BootSequence({
         const ok = row.querySelector(".boot-ok");
         if (ok) {
           tl.call(() => playSound("boot-ok"), [], start + 0.48 * speed);
+          // The whole line flashes once as its OK lands.
+          tl.fromTo(
+            row,
+            { backgroundColor: "rgb(108 246 255 / 16%)" },
+            {
+              backgroundColor: "rgb(108 246 255 / 0%)",
+              duration: 0.28 * speed,
+              ease: "power2.out",
+              immediateRender: false,
+            },
+            start + 0.48 * speed,
+          );
           tl.fromTo(
             ok,
             { textShadow: "0 0 14px var(--phosphor), 0 0 3px currentColor" },
@@ -240,6 +255,30 @@ export function BootSequence({
     };
   }, [melting, onComplete]);
 
+  useEffect(() => {
+    const letters = scope.current?.querySelectorAll<HTMLElement>(
+      ".boot-enter .boot-char:not(.boot-space)",
+    );
+    if (!ready || !letters?.length) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const finals = Array.from(letters, (letter) => letter.textContent ?? "");
+    let step = 0;
+    const timer = window.setInterval(() => {
+      step += 1;
+      letters.forEach((letter, i) => {
+        letter.textContent =
+          step > i * 1.6 + 4
+            ? finals[i]
+            : scrambleGlyphs[(i * 5 + step * 3) % scrambleGlyphs.length];
+      });
+      if (step > finals.length * 1.6 + 4) window.clearInterval(timer);
+    }, 34);
+    return () => {
+      window.clearInterval(timer);
+      letters.forEach((letter, i) => (letter.textContent = finals[i]));
+    };
+  }, [ready]);
+
   const percent = Math.round((progress.settled / progress.total) * 100);
   const rows = [
     ...log,
@@ -247,7 +286,7 @@ export function BootSequence({
   ];
 
   return (
-    <div className="boot-console" ref={scope}>
+    <div className="boot-console" ref={scope} data-ready={ready}>
       <div className="boot-log" aria-hidden="true">
         <p className="boot-bios boot-typing">
           <Characters text={bios} />
