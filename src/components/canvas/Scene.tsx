@@ -2,6 +2,8 @@
 
 import {
   Component,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -22,7 +24,25 @@ import { GlyphTunnel } from "./GlyphTunnel";
 import { ProjectWorld } from "./ProjectWorld";
 import { AvatarBust } from "./AvatarBust";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
+import { useSiteStore } from "@/store/useSiteStore";
 import { SignalFallback } from "./SignalFallback";
+
+const StackPhysics = lazy(() => import("./StackPhysics"));
+
+function StackSlot({ display }: { display: AsciiProjectSignal }) {
+  const section = useSiteStore((state) => state.activeSection);
+  const phase = useSiteStore((state) => state.introState);
+  const active = section === "stack" && phase === "live";
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (active) setLoaded(true);
+  }, [active]);
+  return loaded || active ? (
+    <Suspense fallback={null}>
+      <StackPhysics active={active} display={display} />
+    </Suspense>
+  ) : null;
+}
 
 function ReadyFallback() {
   useEffect(markSceneFallback, []);
@@ -101,6 +121,7 @@ function PortfolioScene({
       <GlyphTunnel light={light} />
       <PortfolioGlyphField />
       <ProjectWorld display={project} />
+      <StackSlot display={project} />
       <AvatarBust assets={avatarAssets} eyes={eyes} onLoaded={onLoaded} />
       <AsciiEffect
         controls={controls}

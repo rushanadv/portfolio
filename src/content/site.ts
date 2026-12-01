@@ -20,13 +20,25 @@ export interface Project {
   };
 }
 
+export type StackCategory = "frontend" | "3d" | "backend" | "tools";
+
 export interface StackItem {
   name: string;
-  category: string;
+  category: StackCategory;
+  mark?: string;
   level: "Learning" | "Working knowledge" | "Advanced";
 }
 
+export interface ExperienceBranch {
+  label: string;
+  date: string;
+  summary: string;
+  hash?: string;
+}
+
 export interface ExperienceItem {
+  hash?: string;
+  branches?: ExperienceBranch[];
   company: string;
   role: string;
   start: string;
@@ -148,18 +160,58 @@ export const site: SiteContent = {
     },
   ],
   stack: [
-    { name: "TypeScript", category: "Language", level: "Advanced" },
-    { name: "React", category: "UI", level: "Advanced" },
-    { name: "Next.js", category: "Framework", level: "Working knowledge" },
-    { name: "Three.js", category: "Graphics", level: "Learning" },
+    { name: "React", mark: "(*)", category: "frontend", level: "Advanced" },
+    {
+      name: "Next.js",
+      mark: "N>",
+      category: "frontend",
+      level: "Working knowledge",
+    },
+    { name: "Three.js", mark: "/3", category: "3d", level: "Learning" },
+    { name: "GLSL", mark: "{ }", category: "3d", level: "Learning" },
+    {
+      name: "Node.js",
+      mark: "<N>",
+      category: "backend",
+      level: "Working knowledge",
+    },
+    {
+      name: "PostgreSQL",
+      mark: "|DB|",
+      category: "backend",
+      level: "Learning",
+    },
+    { name: "TypeScript", mark: "[TS]", category: "tools", level: "Advanced" },
+    { name: "Git", mark: "o-o", category: "tools", level: "Working knowledge" },
   ],
+  // List roles in chronological order. Projects attached to a role branch and merge locally.
   experience: [
     {
-      company: "[Company or Team]",
-      role: "[Role Title]",
+      company: "[Previous Team]",
+      role: "[Previous Role]",
+      start: "[Start Date]",
+      end: "[End Date]",
+      highlights: [
+        "[Describe the first thing you shipped.]",
+        "[Add a milestone or outcome.]",
+      ],
+      branches: [
+        {
+          label: "[Side Project]",
+          date: "[Project Date]",
+          summary: "[Describe a side project or freelance collaboration.]",
+        },
+      ],
+    },
+    {
+      company: "[Current Team]",
+      role: "[Current Role]",
       start: "[Start Date]",
       end: "Present",
-      highlights: ["[Describe your contribution and its impact.]"],
+      highlights: [
+        "[Describe your contribution and its impact.]",
+        "[Add a recent release or milestone.]",
+      ],
     },
   ],
 };
