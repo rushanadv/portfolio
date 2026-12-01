@@ -1,6 +1,7 @@
 "use client";
 
 import { ComingSoon } from "./PhaseTen";
+import { GlyphRain, StackLoader } from "./SoonExtras";
 import { RevealTitle } from "./RevealTitle";
 import { useEffect, useState } from "react";
 import { site, type StackCategory } from "@/content/site";
@@ -27,11 +28,13 @@ export function Stack() {
       className="panel experience-panel compact-soon"
       aria-labelledby="stack-title"
     >
+      <GlyphRain />
       <div className="section-copy">
         <RevealTitle id="stack-title">Stack</RevealTitle>
       </div>
       <ComingSoon once>
         <p>&gt; still compiling… learning {learning.join(" · ")}</p>
+        <StackLoader />
       </ComingSoon>
     </section>
   );

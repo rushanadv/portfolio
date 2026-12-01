@@ -2490,3 +2490,94 @@ html[data-signal-god] .scene-fallback pre {
 .about-panel {
   position: relative;
 }
+
+/* Phase 16 part 3: coming-soon band */
+.compact-soon {
+  overflow: hidden;
+}
+.soon-rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+  mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 85%);
+}
+.compact-soon > :not(.soon-rain) {
+  position: relative;
+  z-index: 1;
+}
+.compact-soon:hover .soon-letter {
+  animation: soon-jitter 0.18s steps(2, end) infinite;
+  text-shadow:
+    -2px 0 #f0f8,
+    2px 0 #0ff8;
+}
+.compact-soon:hover .soon-letter:nth-child(even) {
+  animation-direction: reverse;
+}
+@keyframes soon-jitter {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1px, -2px);
+  }
+  100% {
+    transform: translate(-1px, 1px);
+  }
+}
+.soon-loader,
+.soon-commit {
+  display: grid;
+  gap: 0.2rem;
+  font-size: clamp(0.66rem, 1vw, 0.8rem);
+  color: var(--phosphor);
+}
+.soon-loader small,
+.soon-commit small {
+  color: var(--muted);
+}
+.coming-soon-band {
+  position: relative;
+}
+.coming-soon-band::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--phosphor),
+    transparent
+  );
+  background-size: 100% 30%;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 10px var(--phosphor);
+  animation: band-scan 3.6s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes band-scan {
+  from {
+    background-position: 0 -40%;
+  }
+  to {
+    background-position: 0 140%;
+  }
+}
+@media (max-width: 767px) {
+  .coming-soon-band::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compact-soon:hover .soon-letter,
+  .coming-soon-band::after {
+    animation: none;
+  }
+}
