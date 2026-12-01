@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Fragment, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { useSiteStore } from "@/store/useSiteStore";
 import { scrollSignal } from "@/lib/lenis";
@@ -69,23 +68,13 @@ export function Hud() {
         <div className="hud-right">
           <nav aria-label="Portfolio sections">
             {navigation.map(([id, label]) => (
-              <Fragment key={id}>
-                <SectionLink
-                  section={id}
-                  aria-current={active === id ? "location" : undefined}
-                >
-                  {label}
-                </SectionLink>
-                {id === "work" && (
-                  <Link
-                    className="all-work-link"
-                    href="/work"
-                    aria-label="All projects"
-                  >
-                    [ALL]
-                  </Link>
-                )}
-              </Fragment>
+              <SectionLink
+                key={id}
+                section={id}
+                aria-current={active === id ? "location" : undefined}
+              >
+                {label}
+              </SectionLink>
             ))}
           </nav>
           <SignalControls />

@@ -16,7 +16,6 @@ export function startSmoothScroll() {
   const update = () => ScrollTrigger.update();
   const removeListener = instance.on("scroll", update);
   lenis = instance;
-  gsap.ticker.lagSmoothing(0);
   gsap.ticker.add(tick);
   return () => {
     gsap.ticker.remove(tick);

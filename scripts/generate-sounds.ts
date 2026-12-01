@@ -28,8 +28,12 @@ const {
     only: { type: "string" },
     force: { type: "boolean" },
     "pack-only": { type: "boolean" },
+    take: { type: "string" },
   },
 });
+const take = Number(
+  process.argv.find((_, i, args) => args[i - 1] === "--take") ?? 1,
+);
 const selected = sounds.filter(({ id }) => !only || id === only);
 const sourceRoot = "sounds-src";
 const output = "public/sounds";
@@ -110,17 +114,13 @@ async function generate() {
       let audio: ReadableStream<Uint8Array>;
       if (sound.kind === "voice") {
         audio = await client.textToSpeech.convert(
-          systemVoice.voice_id,
+          (sound.owner && process.env.ELEVENLABS_OWNER_VOICE_ID) ||
+            process.env.ELEVENLABS_SYSTEM_VOICE_ID ||
+            systemVoice.voice_id,
           {
             text: sound.text!,
-            modelId: "eleven_multilingual_v2",
+            modelId: "eleven_v3",
             outputFormat: "mp3_44100_128",
-            voiceSettings: {
-              stability: 0.72,
-              similarityBoost: 0.76,
-              style: 0.1,
-              speed: 0.93,
-            },
           },
           { maxRetries: 0 },
         );
@@ -178,7 +178,7 @@ function render(sound: SoundSpec, input: string, wave: string) {
     "silenceremove=start_periods=1:start_duration=0.001:start_threshold=-60dB:start_silence=0.004:window=0.002:detection=peak";
   const voice =
     sound.kind === "voice"
-      ? ",highpass=f=180,lowpass=f=3400,acrusher=bits=12:mix=0.08,aecho=0.9:0.85:37|71:0.14|0.08"
+      ? ",asplit[dry][wet];[wet]highpass=f=180,lowpass=f=7000,aecho=0.95:0.82:31|51|73:0.18|0.11|0.06[radio];[dry][radio]amix=inputs=2:weights='0.8 0.2':duration=longest"
       : "";
   if (sound.loop) {
     const fade = sound.id.startsWith("soundtrack-")
@@ -268,31 +268,45 @@ function encode(
 function pack() {
   if (provenance !== "local" && provenance !== "elevenlabs")
     throw new Error("No source pack found.");
+  const selectionsPath = join(sourceRoot, ".takes.json");
+  const choices: Record<string, number> = existsSync(selectionsPath)
+    ? JSON.parse(readFileSync(selectionsPath, "utf8"))
+    : {};
+  if (only && take !== 1 && !selected[0].sprite) {
+    if (!existsSync(sourcePath(only, take)))
+      throw new Error("The selected take has not been generated.");
+    choices[only] = take;
+  }
   const folder = temp();
   const manifest: AudioManifest = {
     source: provenance,
-    voice_id: provenance === "elevenlabs" ? systemVoice.voice_id : null,
+    voice_id:
+      provenance === "elevenlabs"
+        ? process.env.ELEVENLABS_SYSTEM_VOICE_ID || systemVoice.voice_id
+        : null,
     sounds: {},
   };
   const sprites = {
     ui: { waves: [] as string[], offset: 0 },
     "stack-thud": { waves: [] as string[], offset: 0 },
+    "ig-impact": { waves: [] as string[], offset: 0 },
   };
   try {
     for (const sound of sounds) {
       const variants = sound.sprite ? variantCount(sound) : 1;
       const required = Array.from({ length: variants }, (_, i) =>
-        sourcePath(sound.id, i + 1),
+        sourcePath(sound.id, !sound.sprite ? (choices[sound.id] ?? 1) : i + 1),
       );
       if (!required.every(existsSync)) continue;
-      const group = sound.id === "stack-thud" ? "stack-thud" : "ui";
+      const group =
+        sound.id === "stack-thud" || sound.id === "ig-impact" ? sound.id : "ui";
       const sprite = sprites[group];
       const asset: AudioAsset = {
         files: [`/sounds/${group}.webm`, `/sounds/${group}.mp3`],
         duration: 0,
         loop: sound.loop,
         volume: sound.volume,
-        subtitle: sound.text,
+        subtitle: sound.text?.replace(/\[[^\]]+\]\s*/g, ""),
       };
       for (const [i, input] of required.entries()) {
         const wave = join(folder, `${sound.id}-${i}.wav`);
@@ -362,12 +376,20 @@ function pack() {
       JSON.stringify(manifest, null, 2) + "\n",
     );
     renameSync(manifestPath + ".partial", manifestPath);
+    writeFileSync(selectionsPath, JSON.stringify(choices));
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
 async function main() {
+  if (
+    !Number.isInteger(take) ||
+    take < 1 ||
+    (only && take > variantCount(selected[0] ?? sounds[0])) ||
+    (!only && take !== 1)
+  )
+    throw new Error("Use --only <id> with a valid --take number.");
   if (!selected.length) throw new Error(`Unknown sound: ${only}`);
   execFileSync("ffmpeg", ["-version"]);
   execFileSync("ffprobe", ["-version"]);

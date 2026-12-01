@@ -6,8 +6,7 @@ import { switchChannel } from "./InterfacePolish";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { site, type Project } from "@/content/site";
-import { featuredProjects, projectCover } from "@/lib/projectMedia";
-import { openArchive } from "@/lib/archiveTransition";
+import { projectCover } from "@/lib/projectMedia";
 import { startProjectTransfer } from "@/lib/projectTransfer";
 import { themes } from "@/lib/themes";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -135,10 +134,10 @@ function ProjectChannel({
         <div className="work-overlay">
           <span
             className="work-number"
-            aria-label={`Project ${index + 1} of ${featuredProjects.length}`}
+            aria-label={`Project ${index + 1} of ${site.projects.length}`}
           >
             {String(index + 1).padStart(2, "0")}
-            <small>/{String(featuredProjects.length).padStart(2, "0")}</small>
+            <small>/{String(site.projects.length).padStart(2, "0")}</small>
           </span>
           <RevealTitle as="h3" id={`channel-${project.slug}`}>
             {project.title}
@@ -180,7 +179,6 @@ function ProjectChannel({
 }
 
 export function Work() {
-  const router = useRouter();
   return (
     <section
       id="work"
@@ -191,25 +189,9 @@ export function Work() {
       <h2 id="work-title" className="sr-only">
         Work
       </h2>
-      {featuredProjects.map((project, index) => (
+      {site.projects.map((project, index) => (
         <ProjectChannel project={project} index={index} key={project.slug} />
       ))}
-      <Link
-        href="/work"
-        className="archive-cta"
-        onNavigate={(event) => {
-          if (openArchive(document.querySelector(".archive-cta"))) {
-            event.preventDefault();
-            window.setTimeout(() => router.push("/work"), 315);
-          }
-        }}
-      >
-        <span className="archive-cta-label">ENTER THE ARCHIVE</span>
-        <i aria-hidden="true">→</i>
-        <small>
-          {String(site.projects.length).padStart(2, "0")} SIGNALS ON FILE
-        </small>
-      </Link>
     </section>
   );
 }

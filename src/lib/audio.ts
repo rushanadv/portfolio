@@ -39,8 +39,9 @@ export function updateContourAudio(progress: number) {
   const previous = contour;
   contour = progress;
   updateFilter();
-  if (previous < 0.12 && progress >= 0.12 && progress < 0.95 && audible()) {
-    const asset = manifest?.sounds["contour-riser"];
+  if (previous < 0.12 && progress >= 0.12 && progress < 0.45 && audible()) {
+    const asset =
+      manifest?.sounds["tr-dive"] ?? manifest?.sounds["contour-riser"];
     if (asset) {
       const howl = track(asset);
       const id = howl.play();
@@ -56,17 +57,16 @@ export function updateContourAudio(progress: number) {
   }
   if (riser) {
     const { howl, id } = riser;
-    if (progress < previous || progress < 0.12 || progress >= 0.95) {
+    if (progress < previous || progress < 0.12 || progress >= 0.45) {
       howl.fade(readVolume(howl, id), 0, 260, id);
       howl.once("fade", () => howl.stop(id), id);
       riser = undefined;
     } else {
-      const advance = Math.max(0, Math.min(1, (progress - 0.12) / 0.83));
+      const advance = Math.max(0, Math.min(1, (progress - 0.12) / 0.33));
       howl.rate(0.85 + advance * 0.3, id);
       howl.volume(0.12 + advance * 0.18, id);
     }
   }
-  if (previous < 0.95 && progress >= 0.95) playSound("contour-land");
 }
 
 export function setCrashAudio(active: boolean) {
@@ -151,6 +151,15 @@ function preload(howl: Howl) {
 
 const crashSounds = ["crt-off", "crash-alarm", "glitch-burst", "voice-crash"];
 
+const introCues = [
+  "ig-sub-drop",
+  "ig-heartbeat",
+  "ig-hyperspace",
+  "ig-impact",
+  "vo-detected",
+  "vo-decrypt",
+  "vo-hey",
+];
 const bootSounds = [
   "crt-on",
   "key-tick",
@@ -163,8 +172,11 @@ export async function preloadBootAudio() {
   const assets = await readManifest();
   if (!assets) return false;
   const sounds = bootSounds.map((id) => assets.sounds[id]);
+  const optional = introCues.map((id) => assets.sounds[id]).filter(Boolean);
   const loaded = await Promise.all(
-    [...new Set(sounds.filter(Boolean).map(track))].map(preload),
+    [...new Set([...sounds.filter(Boolean), ...optional].map(track))].map(
+      preload,
+    ),
   );
   return sounds.every(Boolean) && loaded.every(Boolean);
 }
@@ -216,9 +228,12 @@ export function enableBootSound() {
   playVoice("voice-boot");
 }
 
-export function playSound(id: string) {
+export function playSound(id: string, fallback?: string, rate?: number) {
   if (!audible()) return;
-  const isEarly = bootSounds.includes(id) || location.pathname === "/work";
+  const isEarly =
+    bootSounds.includes(id) ||
+    location.pathname === "/work" ||
+    /^(ig-|vo-)/.test(id);
   if (
     !isEarly &&
     useSiteStore.getState().introState !== "live" &&
@@ -234,18 +249,29 @@ export function playSound(id: string) {
   effectTimes.set(id, now);
   function play(assets: AudioManifest | null) {
     if (!audible()) return;
-    const asset =
-      assets?.sounds[id] ??
-      (id === "archive-open" ? assets?.sounds["channel-switch"] : undefined);
+    const resolvedId = assets?.sounds[id]
+      ? id
+      : (fallback ?? (id === "archive-open" ? "channel-switch" : id));
+    const asset = assets?.sounds[resolvedId];
     if (!asset) return;
     const howl = track(asset);
-    const random = id === "key-tick" || id === "stack-thud";
+    const random =
+      resolvedId === "key-tick" ||
+      resolvedId === "stack-thud" ||
+      resolvedId.startsWith("ig-") ||
+      resolvedId.startsWith("tr-");
     const index = random
       ? Math.floor(Math.random() * (asset.sprite?.length ?? 1))
       : 0;
-    const sound = asset.sprite ? howl.play(`${id}-${index}`) : howl.play();
+    const sound = asset.sprite
+      ? howl.play(`${resolvedId}-${index}`)
+      : howl.play();
     howl.volume(asset.volume, sound);
-    if (random) howl.rate(0.94 + Math.random() * 0.12, sound);
+    if (random || rate)
+      howl.rate(
+        (rate ?? 1) * (random ? 0.94 + Math.random() * 0.12 : 1),
+        sound,
+      );
     if (asset.subtitle) {
       const text = asset.subtitle;
       if (voice) voice.howl.stop(voice.id);
@@ -403,3 +429,37 @@ export function stopCue() {
 
 export const playCue = () => playSound("ui-click");
 export const playChannelCue = () => playSound("channel-switch");
+
+export function playVoiceOnce(id: string, fallback?: string) {
+  if (!audible()) return;
+  const queue = (assets: AudioManifest | null) => {
+    if (
+      !audible() ||
+      !(assets?.sounds[id] || (fallback && assets?.sounds[fallback]))
+    )
+      return;
+    try {
+      if (sessionStorage.getItem(`signal:voice:${id}`)) return;
+      sessionStorage.setItem(`signal:voice:${id}`, "1");
+    } catch {}
+    playSound(id, fallback);
+  };
+  if (manifest) queue(manifest);
+  else void readManifest().then(queue);
+}
+
+export function setIgnitionAudio(silent: boolean) {
+  Howler.mute(silent || !audible());
+}
+
+export function endIgnitionAudio() {
+  for (const [name, howl] of tracks) {
+    if (
+      name.includes("/ig-") ||
+      name.includes("/vo-detected.") ||
+      name.includes("/vo-decrypt.")
+    )
+      howl.stop();
+  }
+  setIgnitionAudio(false);
+}

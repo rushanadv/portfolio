@@ -10,6 +10,7 @@ type Sound = {
   sprite?: boolean;
   ambient?: boolean;
   text?: string;
+  owner?: boolean;
 };
 
 const sfx = (
@@ -54,6 +55,57 @@ const soundtrackPrompt =
   "Dark minimal ambient electronica for a futuristic portfolio website. 84 BPM. Warm analog pads, soft sub bass pulse, gentle glitchy granular textures, distant tape-saturated piano notes, subtle vinyl/CRT hiss. Calm, confident, mysterious, hypnotic, no drums drop, no vocals, no build-ups, steady energy, seamless loop.";
 
 export const sounds: Sound[] = [
+  sfx("ig-sub-drop", 2, 0.42, "Deep cinematic sub bass drop, clean."),
+  sfx(
+    "ig-heartbeat",
+    1.6,
+    0.36,
+    "Two slow heavy heartbeat thumps, processed, digital edge.",
+  ),
+  sfx(
+    "ig-hyperspace",
+    3,
+    0.36,
+    "Hyperspace jump riser, accelerating whoosh with digital glitch shimmer, ends abruptly.",
+  ),
+  sfx(
+    "ig-impact",
+    1,
+    0.32,
+    "Massive punchy cinematic hit, metallic digital transient, short tail.",
+    { sprite: true },
+  ),
+  sfx(
+    "tr-lock",
+    0.8,
+    0.24,
+    "Targeting system lock-on beep sequence, three rising tones.",
+  ),
+  sfx("tr-dive", 3, 0.32, "Smooth deep dive riser with airy whoosh."),
+  sfx(
+    "tr-shatter",
+    1.5,
+    0.34,
+    "Glassy digital shatter crumble, thousands of tiny tiles falling.",
+  ),
+  sfx("ui-tick", 0.1, 0.12, "Very soft tiny click."),
+  ...(
+    [
+      ["detected", "[whispers] Signal detected.", false],
+      ["decrypt", "Decrypting identity… [short pause] match found.", false],
+      ["hey", "[casual] Hey. I'm Rushan.", true],
+      ["dive", "[whispers] Look closer.", false],
+      ["broadcasts", "Incoming broadcasts.", false],
+      ["log", "[amused] Log empty. For now.", false],
+      ["uplink", "So… let's build something crazy together.", true],
+      ["outro", "End of transmission. [whispers] Come back soon.", false],
+    ] as const
+  ).map(([id, text, owner]) => ({
+    ...voice(`vo-${id}`, text, 5),
+    owner,
+    variants: 3,
+  })),
+
   sfx(
     "contour-riser",
     4,

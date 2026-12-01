@@ -62,7 +62,6 @@ export function SceneMount({ avatarAssets }: { avatarAssets: AvatarAsset[] }) {
     const refresh = () => {
       portraitTransition.enabled =
         (tier === "high" || tier === "mid") && !useSiteStore.getState().noFlash;
-      portraitTransition.terrain = tier === "high";
       root.toggleAttribute(
         "data-portrait-transition",
         portraitTransition.enabled,

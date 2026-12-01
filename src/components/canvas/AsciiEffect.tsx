@@ -365,7 +365,9 @@ export function AsciiEffect({
     const cinematic = sceneSignal && !safe && portraitTransition.enabled;
     const progress = cinematic ? portraitTransition.progress : 0;
     const velocity = cinematic ? portraitTransition.velocity : 0;
-    const diving = progress > 0 && progress < 1;
+    const kick =
+      MathUtils.smoothstep(progress, 0.15, 0.175) *
+      (1 - MathUtils.smoothstep(progress, 0.175, 0.235));
     ascii.portraitProgress.value = progress;
     ascii.velocitySmear.value = velocity;
     ascii.elapsed.value +=
@@ -374,7 +376,6 @@ export function AsciiEffect({
         Math.abs(velocity) * 1.7 +
         (sceneSignal?.hover ?? 0) * 3.9 +
         (sceneSignal?.alert ?? 0) * 1.3);
-    if (diving) ascii.elapsed.value = progress * 8;
     ascii.alertAmount.value = safe ? 0 : (sceneSignal?.alert ?? 0);
     ascii.handoffAmount.value = sceneSignal?.handoff ?? 0;
     if (eyes) {
@@ -394,7 +395,7 @@ export function AsciiEffect({
         : 2;
     ascii.cellHeight.value =
       MathUtils.clamp(
-        god ? 4 : (project?.cellSize ?? settings.cellSize),
+        god ? 4 : (project?.cellSize ?? settings.cellSize) * (1 + kick * 0.42),
         4,
         64,
       ) * (reduced ? 1.45 : 1);
@@ -442,7 +443,9 @@ export function AsciiEffect({
     crt.scrollSpeed.value = MathUtils.damp(
       crt.scrollSpeed.value,
       MathUtils.clamp(
-        (getScrollVelocity?.() ?? nativeScroll.current) + velocity * 800,
+        (getScrollVelocity?.() ?? nativeScroll.current) +
+          velocity * 800 +
+          kick * 1300,
         -3600,
         3600,
       ),
@@ -464,10 +467,13 @@ export function AsciiEffect({
     crt.rgbSplit.value = safe ? 0 : MathUtils.clamp(settings.rgbSplit, 0, 1.5);
 
     crt.rewindAmount.value = sceneSignal && !safe ? terminalSignal.rewind : 0;
-    crt.tearAmount.value =
-      safe || diving
-        ? 0
-        : Math.max(sceneSignal?.tear ?? 0, (project?.wipe ?? 0) * 0.62);
+    crt.tearAmount.value = safe
+      ? 0
+      : Math.max(
+          sceneSignal?.tear ?? 0,
+          (project?.wipe ?? 0) * 0.62,
+          kick * 0.31,
+        );
     crt.screenScale.value.set(
       sceneSignal?.screenX ?? 1,
       sceneSignal?.screenY ?? 1,

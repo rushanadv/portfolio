@@ -1,4 +1,5 @@
-import { portraitTransition, contourEase } from "@/lib/portraitTransition";
+import { portraitTransition, portraitHandoff } from "@/lib/portraitTransition";
+import { PortraitParticles } from "./PortraitParticles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -99,8 +100,10 @@ export function AvatarBust({
   assets,
   eyes,
   onLoaded,
+  lightTier,
 }: {
   assets: AvatarAsset[];
+  lightTier: boolean;
   eyes: AvatarEyes;
   onLoaded: (fallback: boolean) => void;
 }) {
@@ -201,7 +204,7 @@ export function AvatarBust({
     const { width, height } = viewport;
     const cinematic = portraitTransition.enabled && isPortrait;
     const p = portraitTransition.progress;
-    const lock = cinematic ? contourEase(p, 0, 0.12) : 0;
+    const lock = cinematic ? MathUtils.smoothstep(p, 0.015, 0.115) : 0;
     const sectionFade = cinematic
       ? Number(p < 1)
       : (1 - MathUtils.smoothstep(scrollSignal.section, 0.6, 1.04)) *
@@ -223,11 +226,6 @@ export function AvatarBust({
       5,
       dt,
     );
-    if (cinematic && p > 0.001)
-      root.current.position.x =
-        width *
-        0.198 *
-        (1 - (portraitTransition.terrain ? contourEase(p, 0.4, 0.65) : 0));
     root.current.position.y = MathUtils.damp(
       root.current.position.y,
       mobile ? height * (gate ? 0.12 : 0.145) : 0,
@@ -277,8 +275,8 @@ export function AvatarBust({
     bust.current.rotation.y *= 1 - lock;
     // Lean slightly into the turn and breathe.
     bust.current.rotation.z = -motion.yaw.velocity * 0.035 * (1 - lock);
-    bust.current.position.y = Math.sin(time * 1.15) * 0.018 * (1 - lock);
-    bust.current.position.x = gaze.x * 0.06 * (1 - lock);
+    bust.current.position.y = Math.sin(time * 1.15) * 0.018;
+    bust.current.position.x = gaze.x * 0.06;
     light.current.intensity = MathUtils.damp(
       light.current.intensity,
       gate ? 1.65 : 0.52,
@@ -289,7 +287,7 @@ export function AvatarBust({
     const t = (clock.elapsedTime + 2.5) % 4.35;
     const wink = 1 - MathUtils.smoothstep(Math.abs(winkAge - 0.37), 0.07, 0.24);
     const blink =
-      lock > 0.99 || winkAge < 0.85
+      winkAge < 0.85
         ? 0
         : 1 - MathUtils.smoothstep(Math.abs(t - 4), 0.024, 0.142);
     eyes.wink = root.current.visible && anchors.length ? wink : 0;
@@ -301,7 +299,7 @@ export function AvatarBust({
       root.current.visible && anchors.length ? Math.max(blink, flare * 0.3) : 0;
     lenses.current.forEach((lens, index) => {
       if (!lens) return;
-      lens.visible = !cinematic || p < 0.28;
+      lens.visible = !cinematic || portraitHandoff(MathUtils.smoothstep) < 0.85;
       const anchor = anchors[index];
       if (anchor) {
         // Pupils glance toward the cursor a little ahead of the head.
@@ -348,7 +346,18 @@ export function AvatarBust({
           {asset?.kind === "glb" ? (
             <primitive object={asset.object} dispose={null} />
           ) : asset?.kind === "portrait" ? (
-            <PortraitMesh asset={asset} look={gaze} />
+            <>
+              <PortraitMesh
+                asset={asset}
+                look={gaze}
+                handoff={() =>
+                  portraitTransition.enabled
+                    ? portraitHandoff(MathUtils.smoothstep)
+                    : 0
+                }
+              />
+              <PortraitParticles asset={asset} light={lightTier} />
+            </>
           ) : (
             <PlaceholderBust />
           )}
