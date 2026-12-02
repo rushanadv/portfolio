@@ -93,9 +93,11 @@ function placeFor(
 export function CertVault({
   nav = false,
   link = false,
+  linkLabel,
 }: {
   nav?: boolean;
   link?: boolean;
+  linkLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState<number | null>(null);
@@ -419,9 +421,12 @@ export function CertVault({
         ref={trigger}
         onClick={show}
         aria-haspopup="dialog"
+        aria-label={linkLabel ? `View certificates (${linkLabel})` : undefined}
       >
         {nav ? (
           <>Vault</>
+        ) : linkLabel ? (
+          linkLabel
         ) : link ? (
           <>
             view certificates <span aria-hidden="true">→</span>

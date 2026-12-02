@@ -15,7 +15,6 @@ const secrets: { text: string; x: number; y: number; r: number }[] = [
   { text: "learning GLSL", x: 8, y: 36, r: 5 },
   { text: "learning Three.js", x: 40, y: 48, r: -5 },
   { text: "dream: an Awwwards win", x: 60, y: 62, r: 2 },
-  { text: "Delhi NCR, UTC+5:30", x: 6, y: 66, r: -3 },
   { text: "4 months in", x: 30, y: 82, r: 4 },
   { text: "everything is text", x: 66, y: 86, r: -4 },
   { text: "10+ projects shipped", x: 84, y: 14, r: 6 },

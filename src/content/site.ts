@@ -56,7 +56,6 @@ interface SiteContent {
   bio: string;
   bioHighlights: string[];
   currentlyBuilding: string;
-  location: string;
   email: string;
   timeZone: string;
   avatar: {
@@ -89,10 +88,9 @@ export const site: SiteContent = {
   initials: "RA",
   role: "Student / Developer",
   tagline: "Everything here is made of text, because I write it.",
-  bio: "I'm a student developer in Delhi NCR. I'm currently building NyayLink, which connects citizens with verified Bar Council advocates. I also built DocsDrive, which catches documentation that goes stale when code changes, and Vaani, a sign language learning experience.",
+  bio: "I'm a student developer. I'm currently building NyayLink, which connects citizens with verified Bar Council advocates. I also built DocsDrive, which catches documentation that goes stale when code changes, and Vaani, a sign language learning experience.",
   bioHighlights: ["NyayLink", "DocsDrive", "Vaani", "shipping"],
   currentlyBuilding: "nyay.link",
-  location: "Delhi NCR",
   email: "rushan.a26300@nst.rishihood.edu.in",
   timeZone: "Asia/Kolkata",
   avatar: {
