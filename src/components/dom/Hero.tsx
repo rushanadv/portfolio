@@ -7,6 +7,8 @@ import { portraitTransition } from "@/lib/portraitTransition";
 import { gsap } from "@/lib/gsap";
 import { heroSignal } from "@/lib/heroSignal";
 import { useSiteStore } from "@/store/useSiteStore";
+import { avatarText } from "@/components/canvas/Avatar";
+import portraitStyles from "./hero-portrait.module.css";
 import { SectionLink } from "./SectionLink";
 
 const glyphs = "01<>/{}[];#+*·";
@@ -202,6 +204,11 @@ export function Hero({ commits }: { commits: number | null }) {
           </SectionLink>
         </div>
       </div>
+      {phase === "live" && (
+        <pre aria-hidden="true" className={portraitStyles.staticFace}>
+          {avatarText}
+        </pre>
+      )}
       <div className="portrait-frame" aria-hidden="true">
         <span className="frame-top">GLYPH PORTRAIT</span>
         <span className="frame-center">+</span>

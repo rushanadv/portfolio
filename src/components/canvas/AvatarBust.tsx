@@ -1,3 +1,4 @@
+import { heroFaceMotion } from "@/lib/heroFaceMotion";
 import { destructSignal } from "@/lib/selfDestruct";
 import { portraitTransition } from "@/lib/portraitTransition";
 import { SelectCutPaste } from "./SelectCutPaste";
@@ -198,6 +199,13 @@ export function AvatarBust({
     };
   }, [look, motion]);
 
+  const liveMotion = useRef({
+    time: 0,
+    nextGlance: 0,
+    glanceAt: -10,
+    direction: 1,
+  });
+
   useFrame(({ camera, clock, size, viewport }, dt) => {
     if (!root.current || !bust.current || !light.current) return;
     const phase = useSiteStore.getState().introState;
@@ -222,6 +230,31 @@ export function AvatarBust({
       (gate ? 1 : mobile ? 0.78 : 0.91) *
       (gate ? 1 : sectionFade);
     root.current.visible = gate || sectionFade > 0.012;
+    const live = liveMotion.current;
+    const config = heroFaceMotion;
+    const animateFace =
+      !gate &&
+      !useSiteStore.getState().noFlash &&
+      scrollSignal.section < 1 &&
+      p < cutAt &&
+      !document.hidden;
+    if (animateFace) live.time += Math.min(dt, 0.05);
+    const breathing = animateFace
+      ? Math.sin(live.time * config.breathSpeed) * config.breathScale
+      : 0;
+    if (animateFace && live.time >= live.nextGlance && motion.idle > 0.8) {
+      live.glanceAt = live.time;
+      live.direction = Math.random() < 0.5 ? -1 : 1;
+      live.nextGlance =
+        live.time +
+        config.saccadeMinInterval +
+        Math.random() * config.saccadeIntervalVariation;
+    }
+    const glance =
+      animateFace && !lightTier
+        ? live.direction *
+          Math.max(0, 1 - Math.abs(live.time - live.glanceAt - 0.18) / 0.18)
+        : 0;
     root.current.position.x = MathUtils.damp(
       root.current.position.x,
       mobile ? 0 : width * (gate ? 0.02 : 0.198),
@@ -236,7 +269,7 @@ export function AvatarBust({
     );
     const scale = MathUtils.damp(
       root.current.scale.x,
-      Math.max(0.001, targetScale),
+      Math.max(0.001, targetScale * (1 + breathing)),
       7,
       dt,
     );
@@ -278,8 +311,12 @@ export function AvatarBust({
       bust.current.rotation.x * (1 - lock) +
       (cinematic ? Math.sin(Math.PI * Math.min(1, p / 0.1)) * 0.13 : 0);
     bust.current.rotation.y *= 1 - lock;
+    if (animateFace && cinematic && !lightTier)
+      bust.current.rotation.y +=
+        config.scrollYaw * Math.sin(Math.PI * MathUtils.clamp(p / cutAt, 0, 1));
     // Lean slightly into the turn and breathe.
-    bust.current.rotation.z = -motion.yaw.velocity * 0.035 * (1 - lock);
+    bust.current.rotation.z =
+      -motion.yaw.velocity * 0.035 * (1 - lock) + glance * config.idleTilt;
     bust.current.position.y = Math.sin(time * 1.15) * 0.018;
     bust.current.position.x = gaze.x * 0.06;
     light.current.intensity = MathUtils.damp(
@@ -309,7 +346,8 @@ export function AvatarBust({
       if (anchor) {
         // Pupils glance toward the cursor a little ahead of the head.
         lens.position.set(
-          anchor[0] + gaze.x * (isPortrait ? 0.022 : 0.03),
+          anchor[0] +
+            (gaze.x + glance * config.saccade) * (isPortrait ? 0.022 : 0.03),
           anchor[1] + gaze.y * (isPortrait ? 0.012 : 0.02),
           anchor[2],
         );

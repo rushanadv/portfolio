@@ -1,5 +1,11 @@
 export const asciiEffectFragment = /* glsl */ `
   uniform sampler2D glyphAtlas;
+  uniform vec4 heroFace;
+  uniform vec4 heroDetail;
+  uniform vec2 heroCursor;
+  uniform float heroTime;
+  uniform float heroBreathSpeed;
+  uniform float heroSweep;
   uniform vec2 atlasGrid;
   uniform vec2 atlasInset;
   uniform vec2 viewportSize;
@@ -68,10 +74,38 @@ export const asciiEffectFragment = /* glsl */ `
     float change = hashCell(address + floor(cycle) * 5.13);
     float flicker = mix(0.82, 1.13, smoothstep(0.12, 0.8, fract(cycle)));
     float localContrast = smoothstep(0.045, 0.28, level);
+    vec2 local = fract(pixel / cell);
+    float layers = 0.0;
+    if (heroFace.x > 0.5 && !selected && (editStage < .395 || editStage > .98)) {
+      float depth = smoothstep(.12, .78, level);
+      float region = sin(floor(center.x * 7.) * 1.3 + floor(center.y * 9.) * 2.1);
+      float pulse = sin(heroTime * heroBreathSpeed + region * 1.6);
+      float lightSpot = 1.0 - smoothstep(0.025, .235,
+        length((center - mousePosition) * vec2(viewportSize.x / viewportSize.y, 1.0)));
+      float scan = heroSweep >= 0.0
+        ? 1.0 - smoothstep(0.0, .035, abs(1.0 - center.y - heroSweep)) : 0.0;
+      level = clamp(level + depth * (pulse * heroFace.z
+        + lightSpot * lightSpot * heroDetail.x * mousePresence
+        + scan * heroDetail.w), 0.0, 1.0);
+      float dissolving = heroFace.w * depth * smoothstep(.15, .9, seed);
+      vec2 shift = heroCursor * depth * heroFace.y;
+      shift.y += scan * heroDetail.w * depth * .3 + dissolving * (seed - .5);
+      local = clamp(local - shift, 0.0, 1.0);
+      level *= 1.0 - dissolving;
+      if (heroDetail.y + heroDetail.z > 0.0) {
+        vec2 back = pixel / cell - vec2(heroTime * .19, heroTime * .34) - heroCursor * .24;
+        vec2 front = pixel / (cell * 1.3) - vec2(heroTime * .72, heroTime * 1.31) - heroCursor * .72;
+        float b = hashCell(floor(back) + 31.);
+        float f = hashCell(floor(front) + 73.);
+        if (b > .86) layers += glyphInk(rampLength + floor(b * codeLength), fract(back))
+          * heroDetail.y * (1.0 - depth);
+        if (f > .984) layers += glyphInk(rampLength + floor(f * codeLength), fract(front) * .88 + .06)
+          * heroDetail.z * .7;
+      }
+    }
     float ramp = floor(clamp(level + (change - 0.5) * 0.17, 0.0, 0.9999) * rampLength);
     float scrambled = hashCell(address + floor(elapsed * 23.0) * 3.07);
     float code = rampLength + floor(mix(change, scrambled, scramble) * codeLength);
-    vec2 local = fract(pixel / cell);
     float codeInk = glyphInk(code, local);
     float rampInk = glyphInk(ramp, local);
     float ink = mix(codeInk, rampInk, localContrast * (1.0 - scramble * 0.93));
@@ -89,7 +123,7 @@ export const asciiEffectFragment = /* glsl */ `
     energy += handoffAmount * seed * 0.25;
     vec3 glyphColor = mix(tint * energy, max(source, vec3(0.0)) * flicker,
       sceneColorMix * smoothstep(0.03, 0.25, level));
-    return vec3(0.0015, 0.0023, 0.0031) + glyphColor * ink;
+    return vec3(0.0015, 0.0023, 0.0031) + glyphColor * ink + phosphor * layers;
   }
 
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {

@@ -1,0 +1,14 @@
+.staticFace {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .staticFace {
+    display: block;
+    position: absolute;
+    inset: auto 5% 14% auto;
+    font: 600 clamp(3px, 0.85vw, 14px)/0.96 monospace;
+    color: var(--phosphor);
+    opacity: 0.22;
+    pointer-events: none;
+  }
+}

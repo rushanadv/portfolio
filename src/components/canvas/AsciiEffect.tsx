@@ -1,5 +1,7 @@
 "use client";
 
+import { heroFaceMotion } from "@/lib/heroFaceMotion";
+import { scrollSignal } from "@/lib/lenis";
 import { destructSignal } from "@/lib/selfDestruct";
 import { crashEscalation } from "@/lib/crashSignal";
 import { editProgress } from "@/lib/selectCutPaste";
@@ -98,6 +100,12 @@ function createUniforms() {
     ascii: {
       viewportSize,
       elapsed,
+      heroFace: new Uniform(new Vector4()),
+      heroDetail: new Uniform(new Vector4()),
+      heroCursor: new Uniform(new Vector2()),
+      heroTime: new Uniform(0),
+      heroBreathSpeed: new Uniform(0),
+      heroSweep: new Uniform(-1),
       glyphAtlas: new Uniform<Texture | null>(null),
       atlasGrid: new Uniform(new Vector2(1, 1)),
       atlasInset: new Uniform(new Vector2()),
@@ -368,7 +376,8 @@ export function AsciiEffect({
     const reduced = quality.current === "reduced";
     const step = Math.min(dt, 0.1);
 
-    const safe = Boolean(sceneSignal && useSiteStore.getState().noFlash);
+    const intro = useSiteStore.getState();
+    const safe = Boolean(sceneSignal && intro.noFlash);
     if (sceneSignal && !safe && crashEscalation.freeze) return;
     const heat = sceneSignal && !safe ? crashEscalation.heat : 0;
     ascii.crashHeat.value = crt.crashHeat.value = heat;
@@ -394,6 +403,50 @@ export function AsciiEffect({
       ascii.eyeWink.value = eyes.wink;
     }
     const capture = frameCapture?.request;
+    const liveFace = Boolean(
+      sceneSignal &&
+      !safe &&
+      !capture &&
+      intro.introState === "live" &&
+      scrollSignal.section < 1 &&
+      !destructSignal.warning &&
+      destructSignal.age < 0,
+    );
+    const richFace = liveFace && !reduced && enableBloom;
+    const config = heroFaceMotion;
+    if (liveFace && visible) ascii.heroTime.value += step;
+    const faceTime = ascii.heroTime.value;
+    const cycle = faceTime % config.sweepPeriod;
+    ascii.heroSweep.value =
+      richFace && cycle < config.sweepDuration && faceTime >= config.sweepPeriod
+        ? cycle / config.sweepDuration
+        : -1;
+    ascii.heroBreathSpeed.value = config.breathSpeed;
+    ascii.heroFace.value.set(
+      Number(liveFace),
+      config.parallaxCells,
+      config.breathDensity,
+      richFace && edit < 0.395
+        ? config.scrollDissolve * MathUtils.smoothstep(edit, 0.05, 0.395)
+        : 0,
+    );
+    ascii.heroDetail.value.set(
+      richFace ? config.cursorLight : 0,
+      richFace ? config.farField : 0,
+      richFace ? config.foreground : 0,
+      richFace ? config.sweepStrength : 0,
+    );
+    const follow = 1 - Math.exp(-config.damping * step);
+    ascii.heroCursor.value.x = MathUtils.lerp(
+      ascii.heroCursor.value.x,
+      (pointer.position.x - 0.5) * 2 * Number(pointer.inside),
+      follow,
+    );
+    ascii.heroCursor.value.y = MathUtils.lerp(
+      ascii.heroCursor.value.y,
+      (pointer.position.y - 0.5) * 2 * Number(pointer.inside),
+      follow,
+    );
     const god = Boolean(
       sceneSignal && !safe && terminalSignal.godMode && !capture,
     );
