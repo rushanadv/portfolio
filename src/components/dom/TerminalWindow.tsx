@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent } from "react";
+import { playSound } from "@/lib/audio";
 import { site, socialLinks } from "@/content/site";
 import { contactLimits, validateContactField } from "@/lib/contactFields";
 import { launchGlyphFireworks } from "@/lib/terminalEffects";
@@ -131,6 +132,7 @@ function runCommand(value: string) {
           });
         return;
       }
+      playSound("terminal-error");
       printTerminal(`Command lost in the static: ${value}. Try help.`, {
         tone: "error",
       });
@@ -219,9 +221,9 @@ export function TerminalWindow({
     event.preventDefault();
     const { draft, mode } = useTerminalStore.getState();
     const value = draft.trim();
-    if (mode === "sending") return;
+    if (mode === "sending" || (mode === "command" && !value)) return;
+    playSound("terminal-enter");
     if (mode === "command") {
-      if (!value) return;
       keepFocus.current = true;
       historyIndex.current = null;
       set(({ history }) => ({
@@ -314,6 +316,16 @@ export function TerminalWindow({
         onSubmit={submit}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
+          if (
+            mode !== "sending" &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            (event.key.length === 1 ||
+              event.key === "Backspace" ||
+              event.key === "Delete")
+          )
+            playSound("terminal-key");
           if (mode === "message" && event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             event.currentTarget.requestSubmit();

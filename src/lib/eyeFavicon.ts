@@ -240,13 +240,22 @@ export function startEyeFavicon(showLine: (text: string) => void) {
           clearTitleOverride();
           return;
         }
-        returns = Math.min(returns + 1, awayLines.length);
+        let pressed = false;
         try {
-          sessionStorage.setItem("signal-tab-returns", String(returns));
+          pressed = Number(sessionStorage.getItem("signal-dnp")) > 0;
         } catch {}
-        showLine(awayLines[returns - 1]);
+        if (pressed) {
+          showLine("I told you not to press it.");
+          if (canPlayReaction()) playTabReturn("vo-told-you");
+        } else {
+          returns = Math.min(returns + 1, awayLines.length);
+          try {
+            sessionStorage.setItem("signal-tab-returns", String(returns));
+          } catch {}
+          showLine(awayLines[returns - 1]);
+          if (canPlayReaction()) playTabReturn(`vo-where-${returns}`);
+        }
         changeTitle("come back.");
-        if (canPlayReaction()) playTabReturn(`vo-where-${returns}`);
         restoreTitle = window.setTimeout(() => {
           showLine("");
           clearTitleOverride();

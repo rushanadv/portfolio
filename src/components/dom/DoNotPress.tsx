@@ -180,6 +180,10 @@ export function DoNotPress() {
     if (ready) reboot.current?.focus({ preventScroll: true });
   }, [ready]);
 
+  useEffect(() => {
+    if (running && achievement) playSound("achievement-ding");
+  }, [running, achievement]);
+
   function restart() {
     const dialog = modal.current;
     if (rewinding.current || !dialog || !sequence) return;
@@ -350,7 +354,14 @@ export function DoNotPress() {
               <p aria-label="well. you pressed it. i told you not to.">
                 {["well.", "you pressed it.", "i told you not to."].map(
                   (line) => (
-                    <span key={line} className={styles.line} aria-hidden="true">
+                    <span
+                      key={line}
+                      className={styles.line}
+                      aria-hidden="true"
+                      data-pressed-line={
+                        line === "you pressed it." ? "" : undefined
+                      }
+                    >
                       {Array.from(line, (letter, index) => (
                         <span data-letter key={index}>
                           {letter}

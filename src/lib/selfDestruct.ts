@@ -349,13 +349,24 @@ export function createDestructTimeline(
     );
   const aftermath = rich ? 9.6 : 1.15;
   if (!rich) tl.call(() => setDestructEye("crossed"), [], aftermath);
-  tl.call(() => playSound("vo-told-you"), [], aftermath + 0.3)
-    .set(query("[data-aftermath]"), { visibility: "visible" }, aftermath)
-    .fromTo(
-      query("[data-letter]"),
-      { opacity: 0 },
-      { opacity: 1, duration: 0.025, stagger: 0.074 },
-      aftermath,
+  const typed = { duration: 0.025, stagger: 0.074 };
+  const pressedLetters = query("[data-pressed-line] [data-letter]");
+  tl.set(
+    query("[data-aftermath]"),
+    { visibility: "visible" },
+    aftermath,
+  ).fromTo(
+    query("[data-letter]"),
+    { opacity: 0 },
+    { opacity: 1, ...typed },
+    aftermath,
+  );
+  const last = query("[data-letter]").indexOf(pressedLetters.at(-1)!);
+  if (last >= 0)
+    tl.call(
+      () => playSound("vo-told-you"),
+      [],
+      aftermath + last * typed.stagger + typed.duration,
     );
   if (!rich) tl.timeScale(1.7);
   return tl;

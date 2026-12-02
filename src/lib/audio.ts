@@ -10,6 +10,16 @@ import {
 type Caption = { text: string; duration: number } | null;
 const captionListeners = new Set<(caption: Caption) => void>();
 const tracks = new Map<string, Howl>();
+const uiCues = new Set([
+  "ui-hover",
+  "ui-click",
+  "section-blip",
+  "terminal-key",
+  "terminal-enter",
+  "terminal-error",
+  "achievement-ding",
+]);
+const terminalKeyRates = [0.94, 1, 1.06] as const;
 let manifest: AudioManifest | null = null;
 let loading: Promise<AudioManifest | null> | undefined;
 let unlocked = false;
@@ -566,7 +576,7 @@ export function playSound(id: string, fallback?: string, rate?: number) {
   const now = performance.now();
   if (
     now - (effectTimes.get(id) ?? -Infinity) <
-    (id === "stack-thud" ? 90 : 42)
+    (id === "stack-thud" ? 90 : id === "ui-hover" ? 80 : 42)
   )
     return;
   effectTimes.set(id, now);
@@ -589,8 +599,18 @@ export function playSound(id: string, fallback?: string, rate?: number) {
     const sound = asset.sprite
       ? howl.play(`${resolvedId}-${index}`)
       : howl.play();
-    howl.volume(asset.volume, sound);
-    if (random || rate)
+    howl.volume(
+      uiCues.has(resolvedId)
+        ? Math.min(asset.volume, voice ? 0.07 : 0.14)
+        : asset.volume,
+      sound,
+    );
+    if (resolvedId === "terminal-key")
+      howl.rate(
+        terminalKeyRates[Math.floor(Math.random() * terminalKeyRates.length)],
+        sound,
+      );
+    else if (random || rate)
       howl.rate(
         (rate ?? 1) * (random ? 0.94 + Math.random() * 0.12 : 1),
         sound,
@@ -759,12 +779,21 @@ export function bindAudioLifecycle() {
       if (bootFinished || location.pathname === "/work") void startAmbient();
     }
   };
+  const unsubscribe = useSiteStore.subscribe((state, previous) => {
+    if (
+      state.introState === "live" &&
+      state.activeSection !== previous.activeSection &&
+      !document.documentElement.hasAttribute("data-destruct-eye")
+    )
+      playSound("section-blip");
+  });
   document.addEventListener("visibilitychange", visibility);
   Howler.mute(!audible());
   return () => {
     clearTimeout(hideTimer);
     if (departure) departure.howl.stop(departure.id);
     departure = undefined;
+    unsubscribe();
     document.removeEventListener("visibilitychange", visibility);
   };
 }

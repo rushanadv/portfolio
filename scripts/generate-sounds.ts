@@ -22,12 +22,13 @@ import {
 } from "./sounds.manifest";
 
 const {
-  values: { only, force, "pack-only": packOnly },
+  values: { only, force, "pack-only": packOnly, "source-only": sourceOnly },
 } = parseArgs({
   options: {
     only: { type: "string" },
     force: { type: "boolean" },
     "pack-only": { type: "boolean" },
+    "source-only": { type: "boolean" },
     take: { type: "string" },
   },
 });
@@ -169,7 +170,10 @@ async function generate() {
 function render(sound: SoundSpec, input: string, wave: string) {
   const target = sound.id.startsWith("soundtrack-")
     ? -20
-    : sound.id === "boot-drone" || sound.id.startsWith("tab-")
+    : sound.id === "boot-drone" ||
+        /^(tab-|dnp-|ui-|section-blip$|terminal-|achievement-ding$)/.test(
+          sound.id,
+        )
       ? -18
       : sound.ambient
         ? -24
@@ -242,13 +246,17 @@ function encode(
   name: string,
   ambient = false,
 ): AudioAsset["files"] {
+  const compact =
+    /^(dnp-|vo-(?:told-you|selfdestruct)$|section-blip$|terminal-|achievement-ding$)/.test(
+      name,
+    );
   ffmpeg(
     "-i",
     wave,
     "-c:a",
     "libopus",
     "-b:a",
-    ambient ? "44k" : "20k",
+    ambient ? "44k" : compact ? "14k" : "20k",
     "-vbr",
     "constrained",
     join(folder, name + ".webm"),
@@ -259,7 +267,7 @@ function encode(
     "-c:a",
     "libmp3lame",
     "-b:a",
-    ambient ? "80k" : "24k",
+    ambient ? "80k" : compact ? "16k" : "24k",
     "-ar",
     "24000",
     join(folder, name + ".mp3"),
@@ -395,8 +403,10 @@ async function main() {
   if (!selected.length) throw new Error(`Unknown sound: ${only}`);
   execFileSync("ffmpeg", ["-version"]);
   execFileSync("ffprobe", ["-version"]);
+  if (packOnly && sourceOnly)
+    throw new Error("Choose either --pack-only or --source-only.");
   if (!packOnly) await generate();
-  pack();
+  if (!sourceOnly) pack();
 }
 
 void main().catch((error: unknown) => {

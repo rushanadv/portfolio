@@ -315,6 +315,152 @@
       "duration": 1,
       "loop": false,
       "volume": 0.14
+    },
+    "dnp-hum": {
+      "files": [
+        "/sounds/dnp-hum.webm",
+        "/sounds/dnp-hum.mp3"
+      ],
+      "duration": 3,
+      "loop": true,
+      "volume": 0.16
+    },
+    "dnp-cover": {
+      "files": [
+        "/sounds/dnp-cover.webm",
+        "/sounds/dnp-cover.mp3"
+      ],
+      "duration": 0.45,
+      "loop": false,
+      "volume": 0.25
+    },
+    "dnp-klaxon": {
+      "files": [
+        "/sounds/dnp-klaxon.webm",
+        "/sounds/dnp-klaxon.mp3"
+      ],
+      "duration": 2.480042,
+      "loop": false,
+      "volume": 0.25
+    },
+    "dnp-suck": {
+      "files": [
+        "/sounds/dnp-suck.webm",
+        "/sounds/dnp-suck.mp3"
+      ],
+      "duration": 0.8,
+      "loop": false,
+      "volume": 0.25
+    },
+    "dnp-explosion": {
+      "files": [
+        "/sounds/dnp-explosion.webm",
+        "/sounds/dnp-explosion.mp3"
+      ],
+      "duration": 4,
+      "loop": false,
+      "volume": 0.32
+    },
+    "dnp-chain": {
+      "files": [
+        "/sounds/dnp-chain.webm",
+        "/sounds/dnp-chain.mp3"
+      ],
+      "duration": 3,
+      "loop": false,
+      "volume": 0.3
+    },
+    "dnp-debris": {
+      "files": [
+        "/sounds/dnp-debris.webm",
+        "/sounds/dnp-debris.mp3"
+      ],
+      "duration": 2.480042,
+      "loop": false,
+      "volume": 0.22
+    },
+    "dnp-tinnitus": {
+      "files": [
+        "/sounds/dnp-tinnitus.webm",
+        "/sounds/dnp-tinnitus.mp3"
+      ],
+      "duration": 3,
+      "loop": false,
+      "volume": 0.1
+    },
+    "vo-selfdestruct": {
+      "files": [
+        "/sounds/vo-selfdestruct.webm",
+        "/sounds/vo-selfdestruct.mp3"
+      ],
+      "duration": 3.5,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "Self destruct sequence activated. Three. Two. One."
+    },
+    "vo-told-you": {
+      "files": [
+        "/sounds/vo-told-you.webm",
+        "/sounds/vo-told-you.mp3"
+      ],
+      "duration": 2.402271,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "I told you not to press it."
+    },
+    "dnp-glass": {
+      "files": [
+        "/sounds/dnp-glass.webm",
+        "/sounds/dnp-glass.mp3"
+      ],
+      "duration": 1.480042,
+      "loop": false,
+      "volume": 0.25
+    },
+    "section-blip": {
+      "files": [
+        "/sounds/section-blip.webm",
+        "/sounds/section-blip.mp3"
+      ],
+      "duration": 0.32,
+      "loop": false,
+      "volume": 0.12
+    },
+    "terminal-key": {
+      "files": [
+        "/sounds/terminal-key.webm",
+        "/sounds/terminal-key.mp3"
+      ],
+      "duration": 0.14,
+      "loop": false,
+      "volume": 0.1
+    },
+    "terminal-enter": {
+      "files": [
+        "/sounds/terminal-enter.webm",
+        "/sounds/terminal-enter.mp3"
+      ],
+      "duration": 0.38,
+      "loop": false,
+      "volume": 0.12
+    },
+    "terminal-error": {
+      "files": [
+        "/sounds/terminal-error.webm",
+        "/sounds/terminal-error.mp3"
+      ],
+      "duration": 0.38,
+      "loop": false,
+      "volume": 0.12
+    },
+    "achievement-ding": {
+      "files": [
+        "/sounds/achievement-ding.webm",
+        "/sounds/achievement-ding.mp3"
+      ],
+      "duration": 0.480042,
+      "loop": false,
+      "volume": 0.14
     }
   }
 }
