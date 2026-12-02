@@ -1,5 +1,6 @@
 "use client";
 
+import { recordTabReturnPress } from "@/lib/tabReturnPress";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -121,6 +122,7 @@ export function DoNotPress() {
     }
     stopHum();
     setArmed(false);
+    recordTabReturnPress();
     try {
       const presses = Number(sessionStorage.getItem("signal-dnp") ?? "0") + 1;
       sessionStorage.setItem("signal-dnp", String(presses));

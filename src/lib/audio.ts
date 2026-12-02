@@ -329,8 +329,40 @@ export function playTabLeave() {
   if (document.hidden) scheduleHiddenMute();
 }
 
+const tabReturnCues = [
+  "tab-leave",
+  "tab-return",
+  "vo-where-1",
+  "vo-where-2",
+  "vo-where-3",
+  "vo-told-you",
+];
+
+function warmTabReturnAudio() {
+  if (!bootAudioUnlocked || !audible()) return;
+  const warm = () => {
+    if (!audible()) return;
+    void readManifest().then((assets) => {
+      if (!audible()) return;
+      for (const id of tabReturnCues) {
+        const asset = assets?.sounds[id];
+        if (asset) track(asset); // Howler decodes Web Audio buffers during preload.
+      }
+    });
+  };
+  if (typeof window.requestIdleCallback === "function")
+    window.requestIdleCallback(warm, { timeout: 500 });
+  else window.setTimeout(warm, 0);
+}
+
 export function playTabReturn(id: string) {
-  if (bootAudioUnlocked) playSound(id);
+  const asset = manifest?.sounds[id];
+  if (
+    bootAudioUnlocked &&
+    asset &&
+    tracks.get(asset.files[0])?.state() === "loaded"
+  )
+    playSound(id);
 }
 
 export function setSoundPreference(enabled: boolean) {
@@ -341,6 +373,7 @@ export function setSoundPreference(enabled: boolean) {
   if (enabled) {
     unlocked = true;
     void Howler.ctx?.resume().catch(() => {});
+    warmTabReturnAudio();
   }
   Howler.mute(!audible());
   if (!enabled) stopCue();
@@ -487,6 +520,7 @@ function createBootMix() {
       useSiteStore.getState().setSound(true);
       void Howler.ctx?.resume().catch(() => {});
       Howler.mute(!audible());
+      warmTabReturnAudio();
       void readManifest().then(() => {
         if (!began || !audible()) return;
         cue("boot-sub-boom");
@@ -728,11 +762,7 @@ async function startAmbient() {
 export function activateLiveAudio() {
   if (useSiteStore.getState().introState === "live") bootMix?.stop();
   bootFinished = true;
-  if (bootAudioUnlocked && audible())
-    void readManifest().then((assets) => {
-      const asset = assets?.sounds["tab-leave"];
-      if (asset && audible()) track(asset);
-    });
+  warmTabReturnAudio();
   // The remaining sounds are requested on demand after the hero becomes live.
   void startAmbient();
 }

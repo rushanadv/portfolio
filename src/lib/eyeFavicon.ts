@@ -1,4 +1,5 @@
 import { useSiteStore } from "@/store/useSiteStore";
+import { consumeTabReturnPress } from "./tabReturnPress";
 import { playTabLeave, playTabReturn } from "./audio";
 import { isTheme, themes } from "./themes";
 
@@ -229,37 +230,34 @@ export function startEyeFavicon(showLine: (text: string) => void) {
         performance.now() - (hiddenAt ?? Infinity) > 5000 &&
         canReact();
       hiddenAt = undefined;
-      changeTitle(restored);
-      if (eligible && canPlayReaction()) playTabReturn("tab-return");
       restoreEye = window.setTimeout(() => {
         returnWide = false;
         requestPaint();
       }, 1000);
-      restoreTitle = window.setTimeout(() => {
-        if (!eligible || !leaveEligible || !canReact()) {
-          clearTitleOverride();
-          return;
-        }
-        let pressed = false;
-        try {
-          pressed = Number(sessionStorage.getItem("signal-dnp")) > 0;
-        } catch {}
+      if (eligible) {
+        changeTitle("come back.");
+        const pressed = consumeTabReturnPress();
+        let cue = "vo-told-you";
         if (pressed) {
           showLine("I told you not to press it.");
-          if (canPlayReaction()) playTabReturn("vo-told-you");
         } else {
           returns = Math.min(returns + 1, awayLines.length);
           try {
             sessionStorage.setItem("signal-tab-returns", String(returns));
           } catch {}
           showLine(awayLines[returns - 1]);
-          if (canPlayReaction()) playTabReturn(`vo-where-${returns}`);
+          cue = `vo-where-${returns}`;
         }
-        changeTitle("come back.");
-        restoreTitle = window.setTimeout(() => {
-          showLine("");
-          clearTitleOverride();
-        }, restoreDuration);
+        if (canPlayReaction()) {
+          playTabReturn("tab-return");
+          playTabReturn(cue);
+        }
+      } else {
+        changeTitle(restored);
+      }
+      restoreTitle = window.setTimeout(() => {
+        showLine("");
+        clearTitleOverride();
       }, restoreDuration);
     }
     scheduleBlink();
