@@ -171,7 +171,7 @@ function render(sound: SoundSpec, input: string, wave: string) {
   const target = sound.id.startsWith("soundtrack-")
     ? -20
     : sound.id === "boot-drone" ||
-        /^(tab-|dnp-|ui-|section-blip$|terminal-|achievement-ding$)/.test(
+        /^(tab-|dnp-|ui-|section-blip$|scroll-whoosh$|terminal-|achievement-ding$)/.test(
           sound.id,
         )
       ? -18
@@ -247,7 +247,7 @@ function encode(
   ambient = false,
 ): AudioAsset["files"] {
   const compact =
-    /^(dnp-|vo-(?:told-you|selfdestruct)$|section-blip$|terminal-|achievement-ding$)/.test(
+    /^(dnp-|vo-(?:told-you|selfdestruct)$|section-blip$|scroll-whoosh$|terminal-|achievement-ding$)/.test(
       name,
     );
   ffmpeg(

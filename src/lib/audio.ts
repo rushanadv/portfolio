@@ -313,6 +313,29 @@ function audible() {
 
 // Visibility already reports hidden when the departure cue is requested.
 // The audio lifecycle fades the bed and mutes the bus shortly afterward.
+let scrollWhoosh: { howl: Howl; id: number } | undefined;
+
+export function setScrollWhoosh(intensity: number) {
+  if (!audible() || intensity <= 0.015) {
+    if (scrollWhoosh) scrollWhoosh.howl.stop(scrollWhoosh.id);
+    scrollWhoosh = undefined;
+    return;
+  }
+  const asset = manifest?.sounds["scroll-whoosh"];
+  if (!asset) return;
+  if (!scrollWhoosh) {
+    const howl = track(asset);
+    if (howl.state() !== "loaded") return;
+    const id = howl.play();
+    howl.loop(true, id);
+    scrollWhoosh = { howl, id };
+  }
+  scrollWhoosh.howl.volume(
+    Math.min(asset.volume, 0.14) * intensity,
+    scrollWhoosh.id,
+  );
+}
+
 export function playTabLeave() {
   if (
     !bootAudioUnlocked ||

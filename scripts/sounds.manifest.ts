@@ -436,6 +436,13 @@ export const sounds: Sound[] = [
     0.14,
     "A short soft video-game achievement chime, two ascending clean bell tones, gentle and no rumbling bass.",
   ),
+  sfx(
+    "scroll-whoosh",
+    1.2,
+    0.12,
+    "A soft continuous filtered CRT static whoosh, narrow band, smooth loop with no impact, speech, or music.",
+    { loop: true },
+  ),
   voice("voice-boot", "Signal acquired. Welcome.", 2.5),
   voice("voice-crash", "Critical error. Rebooting in creative mode.", 3.6),
   voice("voice-hire-me", "Permission granted. Let's talk.", 2.7),

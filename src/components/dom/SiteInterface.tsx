@@ -7,6 +7,7 @@ import type { AvatarAsset } from "@/lib/avatarAssets";
 import { isTheme } from "@/lib/themes";
 import { useSiteStore } from "@/store/useSiteStore";
 import { Gate } from "./Gate";
+import { ScrollVelocityGlitch } from "./ScrollVelocityGlitch";
 import { Hud } from "./Hud";
 import { Cursor } from "./Cursor";
 import { SectionFlow } from "./SectionFlow";
@@ -41,6 +42,7 @@ export function SiteInterface({
       <SceneMount avatarAssets={avatarAssets} />
       <div className="crt-overlay" aria-hidden="true" />
       <Gate githubStatus={githubStatus} />
+      <ScrollVelocityGlitch />
       <Hud />
       <Cursor />
       <SectionFlow />
