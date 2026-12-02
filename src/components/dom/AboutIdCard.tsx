@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { certificates } from "@/content/certificates";
 import { ClockTime } from "./ClockTime";
+import { SectionLink } from "./SectionLink";
+import styles from "./about.module.css";
 import { CertVault } from "./CertVault";
 
 const rows: [string, React.ReactNode][] = [
@@ -53,6 +55,9 @@ export function AboutIdCard() {
           </div>
         ))}
       </dl>
+      <SectionLink section="contact" className={styles.internships}>
+        Open to internships
+      </SectionLink>
       <CertVault link />
     </aside>
   );

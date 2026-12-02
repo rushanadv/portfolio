@@ -89,8 +89,8 @@ export const site: SiteContent = {
   initials: "RA",
   role: "Student / Developer",
   tagline: "Everything here is made of text, because I write it.",
-  bio: "I build scroll-driven websites that feel more like experiences than pages: shaders, glyphs and motion that react to every pixel you scroll. Chasing the kind of craft that wins Awwwards, one wild interaction at a time.",
-  bioHighlights: ["scroll-driven websites", "wins Awwwards"],
+  bio: "I'm a student developer in Delhi NCR. I'm currently building NyayLink, which connects citizens with verified Bar Council advocates. I also built DocsDrive, which catches documentation that goes stale when code changes, and Vaani, a sign language learning experience.",
+  bioHighlights: ["NyayLink", "DocsDrive", "Vaani", "shipping"],
   currentlyBuilding: "nyay.link",
   location: "Delhi NCR",
   email: "rushan.a26300@nst.rishihood.edu.in",
@@ -212,3 +212,27 @@ export const socialLinks = [
   { label: "LinkedIn", href: site.socials.linkedin },
   { label: "X", href: site.socials.x },
 ].filter(({ href }) => href);
+
+export const aboutCopy = {
+  headline: "Four months in. Ten-plus projects. Still shipping.",
+  closer:
+    "This site is the rest of the pitch. Everything on it is text, because I write it.",
+  // TODO: Add verified project dates and chronology when available.
+  buildLog: [
+    {
+      label: "project",
+      slug: "docsdrive",
+      message: "Catch stale documentation",
+    },
+    {
+      label: "project",
+      slug: "vaani",
+      message: "Build a sign language learning experience",
+    },
+    {
+      label: "now",
+      slug: "nyaylink",
+      message: "Connect citizens with verified advocates",
+    },
+  ],
+};

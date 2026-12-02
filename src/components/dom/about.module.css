@@ -1,0 +1,109 @@
+.layout {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 5rem);
+}
+
+.main,
+.sidebar {
+  min-width: 0;
+}
+.sidebar {
+  display: grid;
+  gap: 1.4rem;
+}
+.sidebar :global(.dossier) {
+  max-width: none;
+  box-shadow: none;
+}
+
+.terminal,
+.log {
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  background: rgb(5 6 7 / 88%);
+}
+.terminal {
+  margin-top: 0.8rem;
+}
+.title {
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.title span,
+.prompt,
+.terminalBody mark {
+  color: var(--phosphor);
+}
+.title span {
+  margin-inline-end: 0.5rem;
+  font-size: 0.65em;
+}
+.terminalBody {
+  display: grid;
+  gap: 0.85rem;
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+}
+.terminalBody h3 {
+  font:
+    700 clamp(1.1rem, 2.1vw, 2.15rem)/1.16 var(--font-display),
+    sans-serif;
+}
+.terminalBody p {
+  font-size: clamp(0.78rem, 1.15vw, 0.98rem);
+  line-height: 1.65;
+}
+.terminalBody mark {
+  background: transparent;
+}
+.log {
+  padding: 0.8rem 1rem;
+}
+.log h3,
+.ref {
+  color: var(--phosphor);
+  font-size: 0.72rem;
+}
+.log li {
+  border-left: 1px solid color-mix(in srgb, var(--phosphor) 36%, transparent);
+  margin-top: 0.6rem;
+  padding-inline-start: 0.7rem;
+  font-size: 0.78rem;
+}
+.log p {
+  margin-top: 0.15rem;
+}
+.internships {
+  display: inline-block;
+  margin: 0.65rem 0.75rem 0.4rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminalBody[data-typed] > * {
+    animation: type-line 0.55s steps(18, end) both;
+  }
+  .terminalBody[data-typed] > :nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .terminalBody[data-typed] > :nth-child(3) {
+    animation-delay: 0.27s;
+  }
+  .terminalBody[data-typed] > :nth-child(4) {
+    animation-delay: 0.43s;
+  }
+}
+@keyframes type-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
