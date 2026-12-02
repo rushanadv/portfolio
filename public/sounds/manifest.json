@@ -461,6 +461,24 @@
       "duration": 0.480042,
       "loop": false,
       "volume": 0.14
+    },
+    "scroll-whoosh": {
+      "files": [
+        "/sounds/scroll-whoosh.webm",
+        "/sounds/scroll-whoosh.mp3"
+      ],
+      "duration": 1.2,
+      "loop": true,
+      "volume": 0.12
+    },
+    "lens-tick": {
+      "files": [
+        "/sounds/lens-tick.webm",
+        "/sounds/lens-tick.mp3"
+      ],
+      "duration": 0.16,
+      "loop": false,
+      "volume": 0.065
     }
   }
 }
