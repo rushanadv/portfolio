@@ -13,6 +13,8 @@ const tracks = new Map<string, Howl>();
 let manifest: AudioManifest | null = null;
 let loading: Promise<AudioManifest | null> | undefined;
 let unlocked = false;
+let bootAudioUnlocked = false;
+let departure: { howl: Howl; id: number; duration: number } | undefined;
 let music: { howl: Howl; id: number }[] = [];
 let voice: { howl: Howl; id: number } | null = null;
 let captionTimeout: number | undefined;
@@ -299,6 +301,28 @@ function audible() {
   );
 }
 
+// Visibility already reports hidden when the departure cue is requested.
+// The audio lifecycle fades the bed and mutes the bus shortly afterward.
+export function playTabLeave() {
+  if (
+    !bootAudioUnlocked ||
+    !useSiteStore.getState().soundOn ||
+    destructMix !== "normal"
+  )
+    return;
+  const asset = manifest?.sounds["tab-leave"];
+  if (!asset) return;
+  const howl = track(asset);
+  const id = howl.play();
+  howl.volume(asset.volume, id);
+  departure = { howl, id, duration: asset.duration };
+  if (document.hidden) scheduleHiddenMute();
+}
+
+export function playTabReturn(id: string) {
+  if (bootAudioUnlocked) playSound(id);
+}
+
 export function setSoundPreference(enabled: boolean) {
   useSiteStore.getState().setSound(enabled);
   try {
@@ -449,6 +473,7 @@ function createBootMix() {
       began = true;
       // Unlock in the gesture handler, including when the manifest is still loading.
       unlocked = true;
+      bootAudioUnlocked = true;
       useSiteStore.getState().setSound(true);
       void Howler.ctx?.resume().catch(() => {});
       Howler.mute(!audible());
@@ -519,6 +544,7 @@ export function enableBootSound() {
   } catch {}
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!(preference === "on" || (preference === null && !reduced))) return;
+  bootAudioUnlocked = true;
   setSoundPreference(true);
   playSound("crt-on");
   playVoice("voice-boot");
@@ -682,8 +708,24 @@ async function startAmbient() {
 export function activateLiveAudio() {
   if (useSiteStore.getState().introState === "live") bootMix?.stop();
   bootFinished = true;
+  if (bootAudioUnlocked && audible())
+    void readManifest().then((assets) => {
+      const asset = assets?.sounds["tab-leave"];
+      if (asset && audible()) track(asset);
+    });
   // The remaining sounds are requested on demand after the hero becomes live.
   void startAmbient();
+}
+
+function scheduleHiddenMute() {
+  clearTimeout(hideTimer);
+  hideTimer = window.setTimeout(
+    () => {
+      for (const entry of music) entry.howl.pause(entry.id);
+      Howler.mute(true);
+    },
+    Math.max(200, (departure?.duration ?? 0) * 1000),
+  );
 }
 
 export function bindAudioLifecycle() {
@@ -697,11 +739,12 @@ export function bindAudioLifecycle() {
       }
       for (const entry of music)
         entry.howl.fade(readVolume(entry.howl, entry.id), 0, 180, entry.id);
-      hideTimer = window.setTimeout(() => {
-        for (const entry of music) entry.howl.pause(entry.id);
-        Howler.mute(true);
-      }, 200);
+      scheduleHiddenMute();
     } else {
+      if (departure) {
+        departure.howl.stop(departure.id);
+        departure = undefined;
+      }
       Howler.mute(!audible());
       if (!audible()) return;
       for (const [i, entry] of music.entries()) {
@@ -718,7 +761,12 @@ export function bindAudioLifecycle() {
   };
   document.addEventListener("visibilitychange", visibility);
   Howler.mute(!audible());
-  return () => document.removeEventListener("visibilitychange", visibility);
+  return () => {
+    clearTimeout(hideTimer);
+    if (departure) departure.howl.stop(departure.id);
+    departure = undefined;
+    document.removeEventListener("visibilitychange", visibility);
+  };
 }
 
 export function stopCue() {

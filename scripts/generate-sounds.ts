@@ -169,7 +169,7 @@ async function generate() {
 function render(sound: SoundSpec, input: string, wave: string) {
   const target = sound.id.startsWith("soundtrack-")
     ? -20
-    : sound.id === "boot-drone"
+    : sound.id === "boot-drone" || sound.id.startsWith("tab-")
       ? -18
       : sound.ambient
         ? -24

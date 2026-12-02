@@ -1,0 +1,18 @@
+.notice {
+  position: fixed;
+  inset: 4.5rem 1rem auto auto;
+  z-index: 60;
+  pointer-events: none;
+  text-align: right;
+  color: var(--phosphor);
+  font:
+    0.75rem/1.4 var(--font-jetbrains),
+    monospace;
+}
+
+.notice span {
+  display: inline-block;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--phosphor) 35%, transparent);
+  background: #050607;
+}

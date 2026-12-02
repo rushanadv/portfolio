@@ -267,6 +267,54 @@
       "loop": false,
       "volume": 0.58,
       "subtitle": "God mode enabled."
+    },
+    "vo-where-1": {
+      "files": [
+        "/sounds/vo-where-1.webm",
+        "/sounds/vo-where-1.mp3"
+      ],
+      "duration": 1.298542,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "where did you go."
+    },
+    "vo-where-2": {
+      "files": [
+        "/sounds/vo-where-2.webm",
+        "/sounds/vo-where-2.mp3"
+      ],
+      "duration": 1.5,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "again?"
+    },
+    "vo-where-3": {
+      "files": [
+        "/sounds/vo-where-3.webm",
+        "/sounds/vo-where-3.mp3"
+      ],
+      "duration": 1.437583,
+      "loop": false,
+      "volume": 0.58,
+      "subtitle": "fine. leave."
+    },
+    "tab-leave": {
+      "files": [
+        "/sounds/tab-leave.webm",
+        "/sounds/tab-leave.mp3"
+      ],
+      "duration": 1,
+      "loop": false,
+      "volume": 0.14
+    },
+    "tab-return": {
+      "files": [
+        "/sounds/tab-return.webm",
+        "/sounds/tab-return.mp3"
+      ],
+      "duration": 1,
+      "loop": false,
+      "volume": 0.14
     }
   }
 }

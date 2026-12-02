@@ -1,3 +1,5 @@
+import { useSiteStore } from "@/store/useSiteStore";
+import { playTabLeave, playTabReturn } from "./audio";
 import { isTheme, themes } from "./themes";
 
 const frameInterval = 100;
@@ -75,7 +77,10 @@ export function setDestructEye(mode?: DestructEye) {
   else delete document.documentElement.dataset.destructEye;
 }
 
-export function startEyeFavicon() {
+const awayLines = ["where did you go.", "again?", "fine. leave."] as const;
+const restoreDuration = 2000;
+
+export function startEyeFavicon(showLine: (text: string) => void) {
   const small = faviconSurface(32);
   const large = faviconSurface(64);
   if (!small || !large) return;
@@ -86,6 +91,13 @@ export function startEyeFavicon() {
   let title = document.title;
   let titleOverride: string | undefined;
   let restoreTitle: number | undefined;
+  let hiddenAt: number | undefined;
+  let leaveEligible = false;
+  let returns = 0;
+  try {
+    const saved = Number(sessionStorage.getItem("signal-tab-returns"));
+    if (Number.isInteger(saved) && saved >= 0) returns = Math.min(saved, 3);
+  } catch {}
   let restoreEye: number | undefined;
   let blinkTimer: number | undefined;
   let paintTimer: number | undefined;
@@ -184,19 +196,62 @@ export function startEyeFavicon() {
     document.title = next;
   }
 
+  function canReact() {
+    return (
+      useSiteStore.getState().introState === "live" &&
+      !root.hasAttribute("data-destruct-eye")
+    );
+  }
+
+  function canPlayReaction() {
+    return (
+      !calm() &&
+      Boolean(
+        document.querySelector('[data-gpu-tier="high"], [data-gpu-tier="mid"]'),
+      )
+    );
+  }
+
   function visibility() {
+    if (document.hidden === (hiddenAt !== undefined)) return;
     clearTimeout(restoreTitle);
     clearTimeout(restoreEye);
     returnWide = !document.hidden;
     if (document.hidden) {
+      hiddenAt = performance.now();
+      leaveEligible = canReact();
+      showLine("");
       changeTitle(lost);
+      if (leaveEligible && canPlayReaction()) playTabLeave();
     } else {
+      const eligible =
+        leaveEligible &&
+        performance.now() - (hiddenAt ?? Infinity) > 5000 &&
+        canReact();
+      hiddenAt = undefined;
       changeTitle(restored);
+      if (eligible && canPlayReaction()) playTabReturn("tab-return");
       restoreEye = window.setTimeout(() => {
         returnWide = false;
         requestPaint();
       }, 1000);
-      restoreTitle = window.setTimeout(clearTitleOverride, 2000);
+      restoreTitle = window.setTimeout(() => {
+        if (!eligible || !leaveEligible || !canReact()) {
+          clearTitleOverride();
+          return;
+        }
+        returns = Math.min(returns + 1, awayLines.length);
+        try {
+          sessionStorage.setItem("signal-tab-returns", String(returns));
+        } catch {}
+        showLine(awayLines[returns - 1]);
+        changeTitle("come back.");
+        if (canPlayReaction()) playTabReturn(`vo-where-${returns}`);
+        restoreTitle = window.setTimeout(() => {
+          showLine("");
+          clearTitleOverride();
+        }, restoreDuration);
+      }, restoreDuration);
     }
     scheduleBlink();
     requestPaint();
@@ -205,6 +260,14 @@ export function startEyeFavicon() {
   const attributes = new MutationObserver((changes) => {
     if (changes.some(({ attributeName }) => attributeName === "data-no-flash"))
       scheduleBlink();
+    if (!canReact()) {
+      leaveEligible = false;
+      showLine("");
+      if (titleOverride === "come back.") {
+        clearTimeout(restoreTitle);
+        clearTitleOverride();
+      }
+    }
     if (!document.hidden) requestPaint();
   });
   attributes.observe(root, {
