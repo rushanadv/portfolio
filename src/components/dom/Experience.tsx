@@ -32,7 +32,9 @@ export function Experience() {
       aria-labelledby="experience-title"
     >
       <div className="section-copy experience-heading">
-        <p className="section-label">05 / experience</p>
+        <p className="section-label" data-decrypt="">
+          05 / experience
+        </p>
         <RevealTitle id="experience-title">Experience</RevealTitle>
         {!empty && (
           <p className="git-command">

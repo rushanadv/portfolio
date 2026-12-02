@@ -214,7 +214,9 @@ export function WorkDeck() {
         }
       >
         <p className={styles.label}>03 / work</p>
-        <h2 id="work-title">Work</h2>
+        <h2 id="work-title" data-decrypt="">
+          Work
+        </h2>
         <div className={styles.grid}>
           <div className={styles.list}>
             <span className={styles.bar} ref={bar} aria-hidden="true" />

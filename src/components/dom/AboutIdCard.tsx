@@ -14,23 +14,23 @@ export function AboutIdCard() {
       <div className={styles.cardBody}>
         <dl className={styles.rows}>
           <div>
-            <dt>Status</dt>
+            <dt data-decrypt="">Status</dt>
             <dd className="dossier-status">
               <i aria-hidden="true" /> online
             </dd>
           </div>
           <div>
-            <dt>Local time</dt>
+            <dt data-decrypt="">Local time</dt>
             <dd>
               <ClockTime /> IST
             </dd>
           </div>
           <div>
-            <dt>Open to</dt>
+            <dt data-decrypt="">Open to</dt>
             <dd>internships, freelance</dd>
           </div>
           <div>
-            <dt>Certificates</dt>
+            <dt data-decrypt="">Certificates</dt>
             <dd>
               <CertVault link linkLabel={String(certificates.length)} />
             </dd>

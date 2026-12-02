@@ -1,6 +1,7 @@
 export const fxConfig = {
   scrollGlitch: true,
-  decryptLens: false,
+  decryptLens: true,
+  decryptLensTuning: { radius: 22, trailMs: 600, resolveMs: 280 },
   scrollGlitchTuning: {
     startSpeed: 550,
     fullSpeed: 2600,

@@ -16,7 +16,9 @@ export function About() {
         className={`panel section-panel about-panel ${styles.layout}`}
       >
         <div className={styles.main}>
-          <p className="section-label">02 / about</p>
+          <p className="section-label" data-decrypt="">
+            02 / about
+          </p>
           <RevealTitle id="about-title">About</RevealTitle>
         </div>
         <AboutTerminal />

@@ -8,7 +8,7 @@ export function RevealTitle({
   as?: "h2" | "h3";
 }) {
   return (
-    <Heading {...props} data-reveal-title="">
+    <Heading {...props} data-reveal-title="" data-decrypt={children}>
       <span className="sr-only">{children}</span>
       <span aria-hidden="true">
         {children.split(" ").map((word, i) => (

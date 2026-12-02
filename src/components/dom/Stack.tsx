@@ -29,7 +29,9 @@ export function Stack() {
       aria-labelledby="stack-title"
     >
       <div className="section-copy">
-        <p className="section-label">04 / stack</p>
+        <p className="section-label" data-decrypt="">
+          04 / stack
+        </p>
         <RevealTitle id="stack-title">Stack</RevealTitle>
       </div>
       <ComingSoon once>

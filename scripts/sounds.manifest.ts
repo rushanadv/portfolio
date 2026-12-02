@@ -443,6 +443,12 @@ export const sounds: Sound[] = [
     "A soft continuous filtered CRT static whoosh, narrow band, smooth loop with no impact, speech, or music.",
     { loop: true },
   ),
+  sfx(
+    "lens-tick",
+    0.16,
+    0.065,
+    "One very quiet CRT scanner tick, soft and dry, with no echo, buzz, alarm, music or speech.",
+  ),
   voice("voice-boot", "Signal acquired. Welcome.", 2.5),
   voice("voice-crash", "Critical error. Rebooting in creative mode.", 3.6),
   voice("voice-hire-me", "Permission granted. Let's talk.", 2.7),

@@ -72,6 +72,7 @@ export function Hud() {
               <SectionLink
                 key={id}
                 section={id}
+                data-decrypt={label}
                 aria-current={active === id ? "location" : undefined}
               >
                 {label}

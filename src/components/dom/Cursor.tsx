@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { portraitTransition } from "@/lib/portraitTransition";
+import { fxConfig } from "@/lib/fxConfig";
+import { useSiteStore } from "@/store/useSiteStore";
+import { DecryptLens } from "./DecryptLens";
 import { gsap } from "@/lib/gsap";
 
 export function Cursor() {
@@ -26,6 +29,16 @@ export function Cursor() {
     const dots = [...(trail.current?.children ?? [])] as HTMLElement[];
     const move = (event: PointerEvent) => {
       if (!enabled.matches || event.pointerType !== "mouse") return;
+      const state = useSiteStore.getState();
+      if (
+        fxConfig.decryptLens &&
+        state.introState === "live" &&
+        !state.noFlash &&
+        !document.documentElement.hasAttribute("data-destruct-eye")
+      ) {
+        if (visible) hide();
+        return;
+      }
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
       const target = event.target;
@@ -103,6 +116,7 @@ export function Cursor() {
 
   return (
     <>
+      <DecryptLens />
       <span className="cursor-trail" aria-hidden="true" ref={trail}>
         {["·", "░", "+", "/", "▒", "×"].map((glyph) => (
           <i key={glyph}>{glyph}</i>

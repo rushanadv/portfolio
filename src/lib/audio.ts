@@ -15,6 +15,7 @@ const uiCues = new Set([
   "ui-click",
   "section-blip",
   "terminal-key",
+  "lens-tick",
   "terminal-enter",
   "terminal-error",
   "achievement-ding",
@@ -633,7 +634,13 @@ export function playSound(id: string, fallback?: string, rate?: number) {
   const now = performance.now();
   if (
     now - (effectTimes.get(id) ?? -Infinity) <
-    (id === "stack-thud" ? 90 : id === "ui-hover" ? 80 : 42)
+    (id === "stack-thud"
+      ? 90
+      : id === "ui-hover"
+        ? 80
+        : id === "lens-tick"
+          ? 300
+          : 42)
   )
     return;
   effectTimes.set(id, now);
