@@ -18,7 +18,8 @@ import { Work } from "@/components/dom/Work";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export const revalidate = 86400;
+// Keep the rendered hero in step with the hourly GitHub contributions cache.
+export const revalidate = 3600;
 
 export default async function Home() {
   const github = await getGithubStats();
@@ -53,7 +54,7 @@ export default async function Home() {
       </a>
       <SiteInterface githubStatus={github.status} avatarAssets={avatarAssets} />
       <main id="main" className="content-layer" tabIndex={-1}>
-        <Hero commits={github.commits} />
+        <Hero contributions={github.contributions} />
         <div className="scroll-tunnel" aria-hidden="true" />
         <About />
         <MotionMarquee />

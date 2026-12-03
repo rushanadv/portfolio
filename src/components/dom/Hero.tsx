@@ -13,13 +13,13 @@ import { SectionLink } from "./SectionLink";
 
 const glyphs = "01<>/{}[];#+*·";
 
-export function Hero({ commits }: { commits: number | null }) {
+export function Hero({ contributions }: { contributions: number | null }) {
   const scope = useRef<HTMLElement>(null);
   const phase = useSiteStore((state) => state.introState);
   const stats = [
     { label: "Months building", value: site.hero.monthsBuilding },
     { label: "Projects", value: site.hero.projectCountFloor, suffix: "+" },
-    { label: "Commits this year", value: commits },
+    { label: "Contributions this year", value: contributions },
   ];
 
   useLayoutEffect(() => {
