@@ -19,7 +19,10 @@ const top = (element: HTMLElement) =>
 
 export function startChoreography() {
   const main = document.querySelector<HTMLElement>(".content-layer");
-  const sections = sectionIds.map((id) => document.getElementById(id));
+  const ids = sectionIds.filter(
+    (id) => id !== "signal-log" || document.getElementById(id),
+  );
+  const sections = ids.map((id) => document.getElementById(id));
   const about = sections[1];
   const work = sections[2];
   const tunnel = main?.querySelector<HTMLElement>(".scroll-tunnel");
@@ -39,7 +42,7 @@ export function startChoreography() {
 
   const heading = about.querySelector<HTMLElement>("#about-title");
   const hero = nodes[0];
-  const contact = nodes[5];
+  const contact = nodes[ids.indexOf("contact")];
   const configure = () => {
     cleanup?.();
     const cinematic = portraitTransition.enabled && !reduced.matches;
@@ -212,7 +215,7 @@ export function startChoreography() {
       const position = window.scrollY + viewport * 0.44;
       const next = starts.findIndex((start) => start > position);
       const index = next < 0 ? nodes.length - 1 : Math.max(0, next - 1);
-      const section = sectionIds[index];
+      const section = ids[index];
       if (useSiteStore.getState().activeSection !== section)
         useSiteStore.getState().setSection(section);
       const span =

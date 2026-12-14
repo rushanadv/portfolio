@@ -11,12 +11,13 @@ export const chapterNames = [
   "IDENT",
   "SIGNAL",
   "BROADCASTS",
+  "SIGNAL LOG",
   "TOOLKIT",
   "LOG",
   "UPLINK",
 ] as const;
 
-export function ChapterRail() {
+export function ChapterRail({ hasTerrain = false }: { hasTerrain?: boolean }) {
   const current = useSiteStore((state) => state.activeSection);
   const live = useSiteStore((state) => state.introState === "live");
   const rail = useRef<HTMLElement>(null);
@@ -76,38 +77,44 @@ export function ChapterRail() {
         <b>00</b>
         <span>BOOT</span>
       </Link>
-      {sectionIds.map((section, i) => (
-        <SectionLink
-          key={section}
-          section={section}
-          aria-current={live && current === section ? "location" : undefined}
-          onFollow={() => {
-            if (
-              !document.documentElement.hasAttribute("data-portrait-transition")
-            )
-              return;
-            const wipe = document.createElement("div");
-            wipe.className = "chapter-wipe";
-            wipe.textContent = "░▒▓█".repeat(40);
-            wipe.setAttribute("aria-hidden", "true");
-            document.body.append(wipe);
-            gsap.fromTo(
-              wipe,
-              { xPercent: -100, opacity: 0.65 },
-              {
-                xPercent: 100,
-                opacity: 0,
-                duration: 0.32,
-                ease: "power2.out",
-                onComplete: () => wipe.remove(),
-              },
-            );
-          }}
-        >
-          <b>0{i + 1}</b>
-          <span key={section}>{chapterNames[i]}</span>
-        </SectionLink>
-      ))}
+      {sectionIds
+        .filter((section) => section !== "signal-log" || hasTerrain)
+        .map((section, i) => (
+          <SectionLink
+            key={section}
+            section={section}
+            aria-current={live && current === section ? "location" : undefined}
+            onFollow={() => {
+              if (
+                !document.documentElement.hasAttribute(
+                  "data-portrait-transition",
+                )
+              )
+                return;
+              const wipe = document.createElement("div");
+              wipe.className = "chapter-wipe";
+              wipe.textContent = "░▒▓█".repeat(40);
+              wipe.setAttribute("aria-hidden", "true");
+              document.body.append(wipe);
+              gsap.fromTo(
+                wipe,
+                { xPercent: -100, opacity: 0.65 },
+                {
+                  xPercent: 100,
+                  opacity: 0,
+                  duration: 0.32,
+                  ease: "power2.out",
+                  onComplete: () => wipe.remove(),
+                },
+              );
+            }}
+          >
+            <b>0{i + 1}</b>
+            <span key={section}>
+              {chapterNames[sectionIds.indexOf(section)]}
+            </span>
+          </SectionLink>
+        ))}
     </nav>
   );
 }

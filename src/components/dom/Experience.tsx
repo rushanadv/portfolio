@@ -21,7 +21,7 @@ function Typed({ text }: { text: string }) {
 }
 const isCurrent = (end: string) => /^(present|current|now)$/i.test(end.trim());
 
-export function Experience() {
+export function Experience({ chapter = "05" }: { chapter?: string }) {
   const empty = site.experience.length === 0;
   const head = site.experience.findLastIndex((job) => isCurrent(job.end));
   return (
@@ -33,7 +33,7 @@ export function Experience() {
     >
       <div className="section-copy experience-heading">
         <p className="section-label" data-decrypt="">
-          05 / experience
+          {chapter} / experience
         </p>
         <RevealTitle id="experience-title">Experience</RevealTitle>
         {!empty && (

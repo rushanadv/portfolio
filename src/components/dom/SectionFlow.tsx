@@ -9,6 +9,7 @@ import { SectionLink } from "./SectionLink";
 const labels: Partial<Record<Section, string>> = {
   about: "ABOUT",
   work: "WORK",
+  "signal-log": "TERRAIN",
   stack: "STACK",
   experience: "EXPERIENCE",
   contact: "CONTACT",
@@ -19,6 +20,7 @@ const hues: Record<Section, number> = {
   hero: 0,
   about: 0,
   work: 22,
+  "signal-log": 0,
   stack: -18,
   experience: -18,
   contact: 12,
@@ -57,7 +59,7 @@ function play(overlay: HTMLElement, variant: Variant) {
 }
 
 /** Section-to-section transitions, a hue shift per section and the right-edge progress rail. */
-export function SectionFlow() {
+export function SectionFlow({ hasTerrain }: { hasTerrain: boolean }) {
   const overlay = useRef<HTMLDivElement>(null);
   const current = useSiteStore((state) => state.activeSection);
   const live = useSiteStore((state) => state.introState === "live");
@@ -126,18 +128,20 @@ export function SectionFlow() {
     <>
       <div className="flow-overlay" ref={overlay} aria-hidden="true" />
       <nav className="flow-rail" aria-label="Section progress">
-        {rail.map((section, index) => (
-          <SectionLink
-            key={section}
-            section={section}
-            aria-current={current === section ? "location" : undefined}
-          >
-            <b>{String(index + 1).padStart(2, "0")}</b>
-            <span ref={current === section ? labelRef : undefined}>
-              {labels[section]}
-            </span>
-          </SectionLink>
-        ))}
+        {rail
+          .filter((section) => section !== "signal-log" || hasTerrain)
+          .map((section, index) => (
+            <SectionLink
+              key={section}
+              section={section}
+              aria-current={current === section ? "location" : undefined}
+            >
+              <b>{String(index + 1).padStart(2, "0")}</b>
+              <span ref={current === section ? labelRef : undefined}>
+                {labels[section]}
+              </span>
+            </SectionLink>
+          ))}
       </nav>
     </>
   );

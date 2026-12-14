@@ -14,6 +14,7 @@ import {
 import { Canvas } from "@react-three/fiber";
 import { Vector2, Vector4 } from "three";
 import type { AvatarAsset } from "@/lib/avatarAssets";
+import type { ContributionCalendar } from "@/lib/contributionData";
 import { finishBootAsset, markSceneFallback } from "@/lib/bootPreload";
 import { createAsciiControls } from "@/lib/asciiControls";
 import { observeRenderVisibility } from "@/lib/renderVisibility";
@@ -27,8 +28,14 @@ import { site } from "@/content/site";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { useSiteStore } from "@/store/useSiteStore";
 import { SignalFallback } from "./SignalFallback";
+import { ContributionTerrain } from "./ContributionTerrain";
 
 const StackPhysics = lazy(() => import("./StackPhysics"));
+
+function TerrainSlot({ calendar }: { calendar: ContributionCalendar }) {
+  const active = useSiteStore((state) => state.terrainActive);
+  return active ? <ContributionTerrain calendar={calendar} /> : null;
+}
 
 function StackSlot({ display }: { display: AsciiProjectSignal }) {
   const section = useSiteStore((state) => state.activeSection);
@@ -66,9 +73,11 @@ class CanvasBoundary extends Component<
 function PortfolioScene({
   avatarAssets,
   light,
+  calendar,
 }: {
   avatarAssets: AvatarAsset[];
   light: boolean;
+  calendar: ContributionCalendar | null;
 }) {
   const eyes = useMemo(
     () => ({
@@ -116,6 +125,12 @@ function PortfolioScene({
     status.current.rendered = true;
     ready();
   }, [ready]);
+  useEffect(() => {
+    if (!calendar) return;
+    const store = useSiteStore.getState();
+    store.setTerrainAvailable(true);
+    return () => store.setTerrainAvailable(false);
+  }, [calendar]);
 
   return (
     <>
@@ -123,6 +138,7 @@ function PortfolioScene({
       <GlyphTunnel light={light} />
       <PortfolioGlyphField />
       <ProjectWorld display={project} />
+      {calendar && <TerrainSlot calendar={calendar} />}
       {!site.stackComingSoon && <StackSlot display={project} />}
       <AvatarBust
         lightTier={light}
@@ -138,6 +154,10 @@ function PortfolioScene({
         project={project}
         frameCapture={projectFrameCapture}
         onFirstFrame={onFirstFrame}
+        onQualityChange={(quality) => {
+          if (calendar)
+            useSiteStore.getState().setTerrainAvailable(quality === "full");
+        }}
       />
     </>
   );
@@ -146,9 +166,11 @@ function PortfolioScene({
 export default function Scene({
   avatarAssets,
   light,
+  calendar,
 }: {
   avatarAssets: AvatarAsset[];
   light: boolean;
+  calendar: ContributionCalendar | null;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const [running, setRunning] = useState(true);
@@ -175,7 +197,11 @@ export default function Scene({
           }}
           fallback={<ReadyFallback />}
         >
-          <PortfolioScene light={light} avatarAssets={avatarAssets} />
+          <PortfolioScene
+            light={light}
+            avatarAssets={avatarAssets}
+            calendar={calendar}
+          />
         </Canvas>
       </CanvasBoundary>
     </div>

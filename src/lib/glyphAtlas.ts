@@ -72,3 +72,26 @@ export function createGlyphAtlas(charset: string) {
     codeLength: filler.length,
   };
 }
+
+const atlases = new Map<
+  string,
+  { atlas: ReturnType<typeof createGlyphAtlas>; users: number }
+>();
+
+export function acquireGlyphAtlas(charset: string) {
+  let entry = atlases.get(charset);
+  if (!entry) {
+    entry = { atlas: createGlyphAtlas(charset), users: 0 };
+    atlases.set(charset, entry);
+  }
+  entry.users++;
+  const current = entry;
+  return {
+    atlas: current.atlas,
+    release() {
+      if (--current.users > 0) return;
+      current.atlas.texture.dispose();
+      atlases.delete(charset);
+    },
+  };
+}

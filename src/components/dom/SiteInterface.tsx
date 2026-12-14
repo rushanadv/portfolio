@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { registerScrollTrigger } from "@/lib/gsap";
 import { startChoreography } from "@/lib/scrollChoreography";
 import type { AvatarAsset } from "@/lib/avatarAssets";
+import type { ContributionCalendar } from "@/lib/contributionData";
 import { isTheme } from "@/lib/themes";
 import { useSiteStore } from "@/store/useSiteStore";
 import { Gate } from "./Gate";
@@ -19,9 +20,11 @@ import { SceneMount } from "@/components/canvas/SceneMount";
 export function SiteInterface({
   githubStatus,
   avatarAssets,
+  calendar,
 }: {
   githubStatus: string;
   avatarAssets: AvatarAsset[];
+  calendar: ContributionCalendar | null;
 }) {
   useEffect(() => {
     try {
@@ -39,13 +42,13 @@ export function SiteInterface({
 
   return (
     <>
-      <SceneMount avatarAssets={avatarAssets} />
+      <SceneMount avatarAssets={avatarAssets} calendar={calendar} />
       <div className="crt-overlay" aria-hidden="true" />
       <Gate githubStatus={githubStatus} />
       <ScrollVelocityGlitch />
       <Hud />
       <Cursor />
-      <SectionFlow />
+      <SectionFlow hasTerrain={Boolean(calendar)} />
       <ConsoleSignature />
       <Screensaver />
       <TerminalShortcuts />

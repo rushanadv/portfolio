@@ -1,3 +1,4 @@
+import { parseContributionCalendar } from "./contributionData";
 import { site } from "@/content/site";
 
 const api = "https://api.github.com";
@@ -47,28 +48,13 @@ async function contributionCount(
       },
     );
     if (!response.ok) return null;
-    const html = await response.text();
-    const counts = new Map<string, number>();
-    for (const [, id, amount] of html.matchAll(
-      /<tool-tip\b[^>]*\bfor="(contribution-day-component-[^"]+)"[^>]*>\s*(No|[\d,]+) contributions? on /g,
-    )) {
-      counts.set(id, amount === "No" ? 0 : Number(amount.replaceAll(",", "")));
-    }
-
-    let total = 0;
-    const dates = new Set<string>();
-    for (const [, date, id] of html.matchAll(
-      /<td\b[^>]*\bdata-date="(\d{4}-\d{2}-\d{2})"[^>]*\bid="(contribution-day-component-[^"]+)"/g,
-    )) {
-      if (date < from || date > today || dates.has(date)) continue;
-      const count = counts.get(id);
-      if (count === undefined || !Number.isSafeInteger(count)) return null;
-      dates.add(date);
-      total += count;
-    }
-    const days =
+    const calendar = parseContributionCalendar(await response.text());
+    const days = calendar?.filter(({ date }) => date >= from && date <= today);
+    const expected =
       Math.round((Date.parse(today) - Date.parse(from)) / 86400000) + 1;
-    return dates.size === days ? total : null;
+    return days?.length === expected
+      ? days.reduce((total, { count }) => total + count, 0)
+      : null;
   } catch {
     return null;
   }

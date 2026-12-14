@@ -4,7 +4,7 @@ import { TerminalWindow } from "./TerminalWindow";
 import { ContactExtras, TerminalBoot } from "./ContactExtras";
 import styles from "./terminal.module.css";
 
-export function Terminal() {
+export function Terminal({ chapter = "06" }: { chapter?: string }) {
   return (
     <section
       id="contact"
@@ -14,7 +14,7 @@ export function Terminal() {
     >
       <div className={styles.header}>
         <p className="section-label" data-decrypt="">
-          06 / contact
+          {chapter} / contact
         </p>
         <RevealTitle id="contact-title">Contact</RevealTitle>
         <a className={styles.email} href={`mailto:${site.email}`}>

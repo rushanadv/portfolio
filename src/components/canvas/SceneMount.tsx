@@ -5,6 +5,7 @@ import { useSiteStore } from "@/store/useSiteStore";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import type { AvatarAsset } from "@/lib/avatarAssets";
+import type { ContributionCalendar } from "@/lib/contributionData";
 import { markSceneFallback } from "@/lib/bootPreload";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -19,7 +20,13 @@ const Canvas2D = dynamic(() => import("./Canvas2D"), {
   loading: SignalFallback,
 });
 
-export function SceneMount({ avatarAssets }: { avatarAssets: AvatarAsset[] }) {
+export function SceneMount({
+  avatarAssets,
+  calendar,
+}: {
+  avatarAssets: AvatarAsset[];
+  calendar: ContributionCalendar | null;
+}) {
   const [tier, setTier] = useState<GpuTier | null>(null);
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -82,6 +89,12 @@ export function SceneMount({ avatarAssets }: { avatarAssets: AvatarAsset[] }) {
   if (tier === "static") return null;
   if (tier === "2d") return <Canvas2D />;
   if (tier === "mid" || tier === "high")
-    return <Scene avatarAssets={avatarAssets} light={tier === "mid"} />;
+    return (
+      <Scene
+        avatarAssets={avatarAssets}
+        light={tier === "mid"}
+        calendar={calendar}
+      />
+    );
   return <SignalFallback />;
 }

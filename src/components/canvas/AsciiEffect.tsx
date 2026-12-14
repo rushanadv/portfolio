@@ -33,7 +33,8 @@ import {
   defaultAsciiCharset,
   type AsciiControls,
 } from "@/lib/asciiControls";
-import { createGlyphAtlas } from "@/lib/glyphAtlas";
+import { acquireGlyphAtlas } from "@/lib/glyphAtlas";
+import { terrainSignal } from "@/lib/terrainSignal";
 import { themes, type Theme } from "@/lib/themes";
 import { asciiEffectFragment } from "@/shaders/ascii";
 import { asciiCrtFragment } from "@/shaders/asciiCrt";
@@ -257,13 +258,13 @@ export function AsciiEffect({
   }, [ascii, camera, dpr, height, setDpr, width]);
 
   useLayoutEffect(() => {
-    const atlas = createGlyphAtlas(charset);
+    const { atlas, release } = acquireGlyphAtlas(charset);
     ascii.glyphAtlas.value = atlas.texture;
     ascii.atlasGrid.value.copy(atlas.grid);
     ascii.atlasInset.value.copy(atlas.inset);
     ascii.rampLength.value = atlas.rampLength;
     ascii.codeLength.value = atlas.codeLength;
-    return () => atlas.texture.dispose();
+    return release;
   }, [ascii, charset]);
 
   useLayoutEffect(() => {
@@ -469,6 +470,20 @@ export function AsciiEffect({
       const blend = 1 - Math.exp(-6 * step);
       ascii.phosphor.value.lerp(phosphor, blend);
       ascii.phosphorGlow.value.lerp(glow, blend);
+    }
+    const terrain = terrainSignal.frame;
+    const terrainFrame =
+      sceneSignal && intro.terrainActive && terrain.ready && !capture && !god;
+    if (terrainFrame) {
+      ascii.projectFrame.value.set(
+        terrain.left,
+        terrain.bottom,
+        terrain.width,
+        terrain.height,
+      );
+      // Retain the authored atlas shapes beneath the same ASCII and CRT passes.
+      ascii.sceneReveal.value = 0.78;
+      ascii.scrollScramble.value = 0;
     }
     ascii.supersample.value = reduced || !enableBloom ? 0 : 1;
     ascii.sceneColorMix.value =

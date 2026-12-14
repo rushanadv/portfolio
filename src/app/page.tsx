@@ -3,6 +3,10 @@ import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
 import { siteOrigin } from "@/lib/siteUrl";
 import { getGithubStats } from "@/lib/githubStats";
+import {
+  contributionUsername,
+  getGithubContributions,
+} from "@/lib/githubContributions";
 import { findAvatarAssets } from "@/lib/findAvatarAssets";
 import { About } from "@/components/dom/About";
 import { Experience } from "@/components/dom/Experience";
@@ -15,6 +19,7 @@ import { Terminal } from "@/components/dom/Terminal";
 import { features } from "@/lib/features";
 import { WorkDeck } from "@/components/dom/WorkDeck";
 import { Work } from "@/components/dom/Work";
+import { SignalTerrain } from "@/components/dom/SignalTerrain";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -22,7 +27,12 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 export const revalidate = 3600;
 
 export default async function Home() {
-  const github = await getGithubStats();
+  const [github, calendar] = await Promise.all([
+    getGithubStats(),
+    getGithubContributions(),
+  ]);
+  const stackChapter = calendar ? "05" : "04";
+  const experienceChapter = calendar ? "06" : "05";
   const avatarAssets = findAvatarAssets();
   const person = {
     "@context": "https://schema.org",
@@ -52,25 +62,32 @@ export default async function Home() {
       <a className="skip-content" href="#main">
         Skip to content
       </a>
-      <SiteInterface githubStatus={github.status} avatarAssets={avatarAssets} />
+      <SiteInterface
+        githubStatus={github.status}
+        avatarAssets={avatarAssets}
+        calendar={calendar}
+      />
       <main id="main" className="content-layer" tabIndex={-1}>
         <Hero contributions={github.contributions} />
         <div className="scroll-tunnel" aria-hidden="true" />
         <About />
         <MotionMarquee />
         {features.workDeck ? <WorkDeck /> : <Work />}
+        {calendar && (
+          <SignalTerrain calendar={calendar} username={contributionUsername} />
+        )}
         {site.stackComingSoon && site.experience.length === 0 ? (
           <div className="coming-soon-band">
-            <Stack />
-            <Experience />
+            <Stack chapter={stackChapter} />
+            <Experience chapter={experienceChapter} />
           </div>
         ) : (
           <>
-            <Stack />
-            <Experience />
+            <Stack chapter={stackChapter} />
+            <Experience chapter={experienceChapter} />
           </>
         )}
-        <Terminal />
+        <Terminal chapter={calendar ? "07" : "06"} />
         <DoNotPress />
       </main>
       <Footer />

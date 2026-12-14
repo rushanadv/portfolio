@@ -7,6 +7,7 @@ export const sectionIds = [
   "hero",
   "about",
   "work",
+  "signal-log",
   "stack",
   "experience",
   "contact",
@@ -20,6 +21,10 @@ interface SiteState {
   setNoFlash: (enabled: boolean) => void;
   introState: "boot" | "gate" | "live";
   activeSection: Section;
+  terrainAvailable: boolean;
+  terrainActive: boolean;
+  setTerrainAvailable: (available: boolean) => void;
+  setTerrainActive: (active: boolean) => void;
   setTheme: (theme: Theme) => void;
   setSound: (soundOn: boolean) => void;
   setIntro: (intro: SiteState["introState"]) => void;
@@ -39,6 +44,10 @@ export const useSiteStore = create<SiteState>((set) => ({
   },
   introState: "boot",
   activeSection: "hero",
+  terrainAvailable: false,
+  terrainActive: false,
+  setTerrainAvailable: (terrainAvailable) => set({ terrainAvailable }),
+  setTerrainActive: (terrainActive) => set({ terrainActive }),
   setTheme: (theme) => {
     const root = document.documentElement;
     root.dataset.theme = theme;

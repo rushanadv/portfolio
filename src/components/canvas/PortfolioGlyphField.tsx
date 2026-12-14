@@ -33,7 +33,8 @@ export function PortfolioGlyphField() {
   useEffect(() => () => material.dispose(), [material]);
 
   useFrame((_, dt) => {
-    const { introState, activeSection } = useSiteStore.getState();
+    const { introState, activeSection, terrainActive } =
+      useSiteStore.getState();
     const live = introState === "live";
     uniforms.uSection.value = MathUtils.damp(
       uniforms.uSection.value,
@@ -48,6 +49,7 @@ export function PortfolioGlyphField() {
     if (mesh.current)
       mesh.current.visible =
         live &&
+        !terrainActive &&
         activeSection !== "stack" &&
         workSignal.index < 0 &&
         (workSignal.tunnel === 0 || workSignal.tunnel > 0.93) &&

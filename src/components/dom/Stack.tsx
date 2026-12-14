@@ -11,8 +11,8 @@ type OrientationConstructor = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<PermissionState>;
 };
 
-export function Stack() {
-  if (!site.stackComingSoon) return <InteractiveStack />;
+export function Stack({ chapter = "04" }: { chapter?: string }) {
+  if (!site.stackComingSoon) return <InteractiveStack chapter={chapter} />;
   const focus = new Set(["Three.js", "GLSL", "Next.js", "TypeScript"]);
   const learning = site.stack
     .filter(({ name }) => focus.has(name))
@@ -30,7 +30,7 @@ export function Stack() {
     >
       <div className="section-copy">
         <p className="section-label" data-decrypt="">
-          04 / stack
+          {chapter} / stack
         </p>
         <RevealTitle id="stack-title">Stack</RevealTitle>
       </div>
@@ -42,7 +42,7 @@ export function Stack() {
   );
 }
 
-function InteractiveStack() {
+function InteractiveStack({ chapter }: { chapter: string }) {
   const [category, setCategory] = useState<StackCategory | null>(null);
   const [tiltState, setTiltState] = useState<
     "available" | "listening" | "active" | "unavailable" | null
@@ -135,6 +135,9 @@ function InteractiveStack() {
       aria-labelledby="stack-title"
     >
       <div className="stack-copy section-copy">
+        <p className="section-label" data-decrypt="">
+          {chapter} / stack
+        </p>
         <RevealTitle id="stack-title">Stack</RevealTitle>
         <ul className="stack-legend" aria-label="Technology groups">
           {stackGroups.map(({ id, label }) => (
