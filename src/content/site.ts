@@ -1,8 +1,15 @@
 import type { Theme } from "@/lib/themes";
 
+export interface ProjectOrigin {
+  kind: "startup" | "personal" | "hackathon" | "event";
+  label: string;
+  detail?: string;
+}
+
 export interface Project {
   slug: string;
   featured?: boolean;
+  origin?: ProjectOrigin;
   title: string;
   year: number;
   role: string;
@@ -126,6 +133,11 @@ export const site: SiteContent = {
       slug: "docsdrive",
       featured: true,
       title: "DocsDrive",
+      origin: {
+        kind: "event",
+        label: "HACKTOBERFEST",
+        detail: "built for Hacktoberfest",
+      },
       year: 2026,
       role: "Developer",
       summary:
@@ -142,6 +154,11 @@ export const site: SiteContent = {
       slug: "vaani",
       featured: true,
       title: "Vaani",
+      origin: {
+        kind: "hackathon",
+        label: "CAFFEINE & CODE",
+        detail: "hackathon build",
+      },
       year: 2026,
       role: "Developer",
       summary:
@@ -158,6 +175,11 @@ export const site: SiteContent = {
       slug: "nyaylink",
       featured: true,
       title: "NyayLink",
+      origin: {
+        kind: "startup",
+        label: "STARTUP",
+        detail: "founder-built · live",
+      },
       year: 2026,
       role: "Developer",
       summary:
@@ -172,6 +194,11 @@ export const site: SiteContent = {
       slug: "sword-history",
       featured: true,
       title: "Sword History",
+      origin: {
+        kind: "personal",
+        label: "PERSONAL PROJECT",
+        detail: "built for the love of it",
+      },
       year: 2026,
       role: "Developer",
       summary:

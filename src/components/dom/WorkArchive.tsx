@@ -8,6 +8,7 @@ import { gsap } from "@/lib/gsap";
 import { setAudioMotion } from "@/lib/audio";
 import { SignalControls } from "./SignalControls";
 import { switchChannel } from "./InterfacePolish";
+import { OriginStamp } from "./OriginStamp";
 import styles from "./workArchive.module.css";
 
 const projects = site.projects.filter(
@@ -22,6 +23,7 @@ export function WorkArchive() {
   const [filter, setFilter] = useState("");
   const [active, setActive] = useState<Project | null>(null);
   const float = useRef<HTMLDivElement>(null);
+  const revealedStamps = useRef(new Set<string>());
   const preview = active?.previewImage ?? active?.coverImage;
 
   useEffect(() => {
@@ -127,18 +129,27 @@ export function WorkArchive() {
                 <span className={styles.number} aria-hidden="true">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <Image
-                  className={styles.thumbnail}
-                  src={project.coverImage}
-                  alt=""
-                  width={256}
-                  height={160}
-                  sizes="112px"
-                />
+                <div className={styles.thumbnail}>
+                  <Image
+                    src={project.coverImage}
+                    alt=""
+                    width={256}
+                    height={160}
+                    sizes="112px"
+                  />
+                  <OriginStamp origin={project.origin} placement="thumbnail" />
+                </div>
                 <span className={styles.title} title={project.title}>
                   {project.title}
                 </span>
-                <span className={styles.role}>{project.role}</span>
+                <span className={styles.role}>
+                  {project.role}
+                  {project.origin && (
+                    <small className={styles.origin}>
+                      {project.origin.label}
+                    </small>
+                  )}
+                </span>
                 <span className={styles.year}>{project.year}</span>
                 <span
                   className={styles.stack}
@@ -168,6 +179,15 @@ export function WorkArchive() {
             fill
             sizes="360px"
             loading="eager"
+          />
+        )}
+        {active?.origin && (
+          <OriginStamp
+            key={active.slug}
+            origin={active.origin}
+            placement="cover"
+            animate={!revealedStamps.current.has(active.origin.label)}
+            onReveal={(label) => revealedStamps.current.add(label)}
           />
         )}
       </div>

@@ -5,6 +5,7 @@ import { RevealTitle } from "@/components/dom/RevealTitle";
 import { notFound } from "next/navigation";
 import { CaseChoreography } from "@/components/dom/CaseChoreography";
 import { DecryptText } from "@/components/dom/DecryptText";
+import { OriginStamp } from "@/components/dom/OriginStamp";
 import { site } from "@/content/site";
 import { projectCover } from "@/lib/projectMedia";
 import { themes } from "@/lib/themes";
@@ -83,10 +84,17 @@ export default async function ProjectPage({ params }: Props) {
             fetchPriority="high"
           />
           <ChannelBackLink />
+          <OriginStamp origin={project.origin} placement="cover" />
           <div className="case-identity">
             <p className="identity">
               {project.year} / {project.role}
             </p>
+            {project.origin && (
+              <p className="case-origin-label">
+                {project.origin.label}
+                {project.origin.detail && ` · ${project.origin.detail}`}
+              </p>
+            )}
             <h1>{project.title}</h1>
             <ul className="project-stack" aria-label="Project stack">
               {project.stack.map((item) => (

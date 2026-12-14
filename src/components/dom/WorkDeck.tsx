@@ -16,6 +16,7 @@ import { gsap, registerScrollTrigger } from "@/lib/gsap";
 import { playSound } from "@/lib/audio";
 import { useSiteStore } from "@/store/useSiteStore";
 import { themes } from "@/lib/themes";
+import { OriginStamp } from "./OriginStamp";
 import styles from "./workDeck.module.css";
 
 const AsciiPreview = dynamic(() => import("./ArchiveAsciiPreview"), {
@@ -320,7 +321,14 @@ export function WorkDeck() {
             <span className={styles.bar} ref={bar} aria-hidden="true" />
             <ol className={styles.channels} aria-label="Featured channels">
               {featuredProjects.map((entry, i) => (
-                <li key={entry.slug}>
+                <li
+                  key={entry.slug}
+                  style={
+                    {
+                      "--entry-accent": themes[entry.accentTheme].phosphor,
+                    } as React.CSSProperties
+                  }
+                >
                   <Link
                     href={`/work/${entry.slug}`}
                     aria-current={i === index ? "true" : undefined}
@@ -351,8 +359,15 @@ export function WorkDeck() {
                     <span>CH.{String(i + 1).padStart(2, "0")}</span>
                     <strong>{entry.title}</strong>
                     <small>{entry.role}</small>
-                    <span>
-                      {entry.year} <b aria-hidden="true">↗</b>
+                    <span className={styles.channelYear}>
+                      {entry.origin && (
+                        <span className={styles.originLabel}>
+                          {entry.origin.label} ·{" "}
+                        </span>
+                      )}
+                      <span>
+                        {entry.year} <b aria-hidden="true">↗</b>
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -400,6 +415,12 @@ export function WorkDeck() {
                   />
                 )}
               </Fragment>
+              <OriginStamp
+                origin={project.origin}
+                placement="monitor"
+                enabled={phase === "live" && visible}
+                monitor={monitor}
+              />
               <span className={styles.glare} aria-hidden="true" />
               <span className={styles.meter} aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((bar) => (
@@ -429,17 +450,36 @@ export function WorkDeck() {
         </div>
         <ol className={styles.carousel} aria-label="Featured projects">
           {featuredProjects.map((entry, i) => (
-            <li key={entry.slug}>
+            <li
+              key={entry.slug}
+              style={
+                {
+                  "--entry-accent": themes[entry.accentTheme].phosphor,
+                } as React.CSSProperties
+              }
+            >
               <Link href={`/work/${entry.slug}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={projectCover(entry, i)}
-                  alt={entry.coverAlt ?? ""}
-                  width={1000}
-                  height={680}
-                  loading="lazy"
-                />
+                <div className={styles.mobileCover}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={projectCover(entry, i)}
+                    alt={entry.coverAlt ?? ""}
+                    width={1000}
+                    height={680}
+                    loading="lazy"
+                  />
+                  <OriginStamp
+                    origin={entry.origin}
+                    placement="cover"
+                    enabled={phase === "live" && visible}
+                  />
+                </div>
                 <strong>{entry.title}</strong>
+                {entry.origin && (
+                  <small className={styles.mobileOrigin}>
+                    {entry.origin.label} · {entry.year}
+                  </small>
+                )}
                 <p>{entry.summary}</p>
               </Link>
             </li>

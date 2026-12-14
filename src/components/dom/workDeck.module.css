@@ -37,7 +37,7 @@
 }
 .channels a {
   display: grid;
-  grid-template-columns: 5ch minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  grid-template-columns: 5ch minmax(0, 1fr) max-content auto;
   gap: 0.7em;
   align-items: center;
   padding: 1rem 0.5rem;
@@ -48,7 +48,7 @@
 .channels strong {
   color: var(--ink);
   font:
-    750 clamp(1rem, 1.85vw, 1.75rem)/1.2 var(--font-display),
+    750 clamp(1rem, 1.7vw, 1.65rem)/1.2 var(--font-display),
     sans-serif;
   overflow-wrap: anywhere;
   letter-spacing: -0.05em;
@@ -83,6 +83,33 @@
 }
 .channels a[aria-current] strong {
   color: inherit;
+}
+.channelYear {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45em;
+  text-align: end;
+}
+.originLabel,
+.mobileOrigin {
+  color: var(--entry-accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mobileOrigin {
+  display: block;
+  margin-top: 0.45rem;
+}
+.mobileCover {
+  position: relative;
+}
+@media (max-width: 1100px) {
+  .channelYear {
+    display: grid;
+    gap: 0.15em;
+  }
 }
 .output {
   display: grid;

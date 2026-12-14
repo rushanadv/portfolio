@@ -1521,6 +1521,13 @@ body:has(.avatar-gate[data-crashing="true"]) .signal-cursor {
 .case-identity h1 {
   font-size: clamp(2.8rem, 8.4vw, 9rem);
 }
+.case-origin-label {
+  margin-bottom: 0.5rem;
+  color: var(--phosphor);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 .case-body {
   max-width: 1140px;
   margin-inline: auto;

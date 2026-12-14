@@ -1,0 +1,159 @@
+.monitor,
+.cover,
+.thumbnail {
+  position: absolute;
+  display: block;
+  z-index: 5;
+  top: var(--stamp-inset);
+  right: var(--stamp-inset);
+  width: var(--stamp-width);
+  pointer-events: none;
+}
+.monitor {
+  --stamp-inset: clamp(0.9rem, 2vw, 1.7rem);
+  --stamp-width: clamp(8.4rem, 13.3vw, 12.7rem);
+}
+.cover {
+  --stamp-inset: clamp(0.9rem, 2.8vw, 2.8rem);
+  --stamp-width: var(--origin-cover-width, clamp(9rem, 17vw, 16rem));
+}
+.thumbnail {
+  --stamp-inset: 0.25rem;
+  --stamp-width: min(5.3rem, 88%);
+}
+.defs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.mark,
+.tear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  transform-origin: 55% 45%;
+}
+.mark {
+  visibility: hidden;
+}
+.tear {
+  transform: rotate(var(--stamp-angle));
+  animation: tear-away 200ms ease-in both;
+}
+.imprint {
+  width: 100%;
+  border-radius: 0.4em;
+  font-size: clamp(0.71rem, 1.1vw, 1rem);
+  background: #0506079e;
+}
+.imprint[data-kind="startup"] {
+  width: 65%;
+  min-width: 7.25em;
+  border-radius: 50%;
+}
+.ink {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.18em;
+  padding: 0.48em 0.3em;
+  color: var(--stamp-ink);
+  border: 0.23em double currentColor;
+  border-radius: 0.4em;
+  opacity: 0.85;
+  mix-blend-mode: screen;
+  text-align: center;
+  filter: var(--stamp-filter);
+  mask-image: repeating-radial-gradient(
+    circle at 12% 47%,
+    #000 0 2px,
+    #0009 2.5px 3px,
+    #000 3.5px 6px
+  );
+}
+.ink[data-kind="startup"] {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.label {
+  font:
+    850 1.02em/1.05 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.ink[data-kind="event"] .label {
+  font-size: 0.83em;
+  white-space: nowrap;
+}
+.detail {
+  font:
+    0.64em/1.25 var(--font-jetbrains),
+    monospace;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  font:
+    700 8px var(--font-jetbrains),
+    monospace;
+  letter-spacing: 1px;
+}
+.coffee {
+  position: absolute;
+  top: -26%;
+  right: -13%;
+  width: 60%;
+  opacity: 0.15;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.underline {
+  width: 83%;
+  height: 0.37em;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.cover .imprint {
+  font-size: clamp(0.78rem, 1.35vw, 1.28rem);
+}
+.thumbnail .imprint {
+  font-size: clamp(0.47rem, 1.65vw, 0.68rem);
+}
+.thumbnail .imprint[data-kind="startup"] {
+  min-width: 0;
+}
+@keyframes tear-away {
+  from {
+    clip-path: inset(-25%);
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(-25% -25% 100% -25%);
+    transform: translateY(-0.5rem) rotate(var(--stamp-angle));
+    opacity: 0;
+  }
+}
+:global(html[data-no-flash]) .tear {
+  animation-name: fade-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tear {
+    animation-name: fade-out;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

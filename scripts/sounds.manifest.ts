@@ -56,6 +56,12 @@ const soundtrackPrompt =
 
 export const sounds: Sound[] = [
   sfx(
+    "stamp-thud",
+    0.4,
+    0.17,
+    "A single rubber stamp hitting paper on a desk, close and dry. A soft, short rubber impact against paper and wood. No voice, music or reverb. 0.4 seconds.",
+  ),
+  sfx(
     "face-cut",
     0.8,
     0.24,
