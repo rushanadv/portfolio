@@ -96,7 +96,12 @@ export function InterfacePolish() {
       )
         return;
       playSound("ui-hover");
-      if (motion.matches || !pointer.matches) return;
+      if (
+        motion.matches ||
+        !pointer.matches ||
+        control.hasAttribute("data-no-hover-scramble")
+      )
+        return;
       clearLabels();
       const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
       let node: Node | null;

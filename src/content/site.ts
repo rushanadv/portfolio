@@ -238,6 +238,11 @@ export const aboutCopy = {
       message: "Build a sign language learning experience",
     },
     {
+      label: "project",
+      slug: "sword-history",
+      message: "Five thousand years, fifteen blades",
+    },
+    {
       label: "now",
       slug: "nyaylink",
       message: "Connect citizens with verified advocates",

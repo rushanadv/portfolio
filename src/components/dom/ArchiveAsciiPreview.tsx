@@ -26,29 +26,22 @@ export default function ArchiveAsciiPreview({ src }: { src: string }) {
     );
     return () => clearTimeout(timeout);
   }, [firstFrame]);
+  if (resolved) return null;
   return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" />
-      {!resolved && (
-        <div className="archive-ascii">
-          <Canvas
-            dpr={1}
-            orthographic
-            gl={{ antialias: false }}
-            camera={{ position: [0, 0, 5], zoom: 100 }}
-          >
-            <Suspense fallback={null}>
-              <Cover src={src} />
-              <AsciiEffect
-                cellSize={10}
-                enableBloom={false}
-                onFirstFrame={() => setFirstFrame(true)}
-              />
-            </Suspense>
-          </Canvas>
-        </div>
-      )}
-    </>
+    <Canvas
+      dpr={1}
+      orthographic
+      gl={{ antialias: false }}
+      camera={{ position: [0, 0, 5], zoom: 100 }}
+    >
+      <Suspense fallback={null}>
+        <Cover src={src} />
+        <AsciiEffect
+          cellSize={10}
+          enableBloom={false}
+          onFirstFrame={() => setFirstFrame(true)}
+        />
+      </Suspense>
+    </Canvas>
   );
 }

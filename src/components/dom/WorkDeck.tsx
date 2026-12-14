@@ -4,6 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   Component,
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -146,9 +147,18 @@ export function WorkDeck() {
       y: row.offsetTop,
       height: row.offsetHeight,
     };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       gsap.set(node, place);
-    else gsap.to(node, { ...place, duration: 0.55, ease: "expo.out" });
+      return;
+    }
+    const animation = gsap.to(node, {
+      ...place,
+      duration: 0.55,
+      ease: "expo.out",
+    });
+    return () => {
+      animation.kill();
+    };
   }, [index]);
   const [onAir, setOnAir] = useState(project?.title ?? "");
 
@@ -266,7 +276,7 @@ export function WorkDeck() {
           trigger: node,
           pin: pinned,
           start: "top top",
-          end: "+=50%",
+          end: () => "+=" + window.innerHeight * 0.35 * featuredProjects.length,
           scrub: 1.2,
           anticipatePin: 1,
         },
@@ -356,39 +366,40 @@ export function WorkDeck() {
               onPointerMove={aim}
               onPointerLeave={relax}
             >
-              <div key={project.slug} className={styles.picture}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={cover}
-                  alt={project.coverAlt ?? ""}
-                  width={1000}
-                  height={680}
-                  loading="lazy"
-                />
-                {visible && effects && (
-                  <div className={styles.ascii} aria-hidden="true">
-                    <PreviewBoundary>
-                      <AsciiPreview src={cover} />
-                    </PreviewBoundary>
-                  </div>
+              <Fragment key={project.slug}>
+                <div className={styles.picture}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={cover}
+                    alt={project.coverAlt ?? ""}
+                    width={1000}
+                    height={680}
+                    loading="lazy"
+                  />
+                  {visible && effects && (
+                    <div className={styles.ascii} aria-hidden="true">
+                      <PreviewBoundary>
+                        <AsciiPreview src={cover} />
+                      </PreviewBoundary>
+                    </div>
+                  )}
+                  {effects && (
+                    <div className={styles.static} aria-hidden="true" />
+                  )}
+                  <div className={styles.burst} aria-hidden="true" />
+                  <span className={styles.channelTag} aria-hidden="true">
+                    CH.{String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                {project.previewImage && (
+                  <MonitorPreview
+                    src={project.previewImage}
+                    alt={project.previewAlt ?? ""}
+                    visible={visible && phase === "live"}
+                    effects={effects}
+                  />
                 )}
-                {effects && (
-                  <div className={styles.static} aria-hidden="true" />
-                )}
-                <div className={styles.burst} aria-hidden="true" />
-                <span className={styles.channelTag} aria-hidden="true">
-                  CH.{String(index + 1).padStart(2, "0")}
-                </span>
-              </div>
-              {project.previewImage && (
-                <MonitorPreview
-                  key={project.slug}
-                  src={project.previewImage}
-                  alt={project.previewAlt ?? ""}
-                  visible={visible && phase === "live"}
-                  effects={effects}
-                />
-              )}
+              </Fragment>
               <span className={styles.glare} aria-hidden="true" />
               <span className={styles.meter} aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((bar) => (

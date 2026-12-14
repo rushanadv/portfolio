@@ -185,6 +185,7 @@
 @media (max-width: 767px), (pointer: coarse) {
   .deck {
     min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
     padding-block: 6rem 4rem;
   }
   .grid {
@@ -196,6 +197,7 @@
     grid-auto-columns: 83%;
     gap: 0.8rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
   }
   .carousel li {
