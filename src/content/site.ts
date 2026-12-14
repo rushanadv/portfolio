@@ -11,6 +11,8 @@ export interface Project {
   links: { live: string; source: string };
   coverImage: string;
   coverAlt?: string;
+  previewImage?: string;
+  previewAlt?: string;
   accentTheme: Theme;
   coverVideo?: string;
   previewVideo?: string;
@@ -132,6 +134,8 @@ export const site: SiteContent = {
       links: { live: "https://www.docsdrive.tech/", source: "" },
       coverImage: "/img/projects/docsdrive.webp",
       coverAlt: "DocsDrive home page",
+      previewImage: "/img/projects/docsdrive-preview.webp",
+      previewAlt: "DocsDrive 3D workstation",
       accentTheme: "ice",
     },
     {
@@ -143,9 +147,11 @@ export const site: SiteContent = {
       summary:
         "A sign language learning experience with a guide called Mira, playable with your hand or your cursor.",
       stack: ["Web"],
-      links: { live: "https://vaani-mu.vercel.app/", source: "" },
+      links: { live: "https://vaani-mu.vercel.app/learn", source: "" },
       coverImage: "/img/projects/vaani.webp",
       coverAlt: "Vaani home page",
+      previewImage: "/img/projects/vaani-preview.webp",
+      previewAlt: "Vaani learn page",
       accentTheme: "amber",
     },
     {
@@ -155,7 +161,7 @@ export const site: SiteContent = {
       year: 2026,
       role: "Developer",
       summary:
-        "A legal access platform connecting citizens to verified Bar Council advocates, with transparent fees and vernacular guidance.",
+        "India’s legal access platform for plain-language guidance, multilingual intake and an advocate directory with upfront fees. Booking is currently a demo.",
       stack: ["Next.js"],
       links: { live: "https://www.nyay.link/", source: "" },
       coverImage: "/img/projects/nyaylink.webp",
@@ -163,16 +169,20 @@ export const site: SiteContent = {
       accentTheme: "acid",
     },
     {
-      slug: "project-four",
-      title: "[Project Four]",
-      year: 2024,
-      role: "[Your project role]",
-      summary: "[Describe what changed through testing and iteration.]",
-      stack: ["Node.js", "PostgreSQL"],
-      links: { live: "", source: "" },
-      coverImage: "",
+      slug: "sword-history",
+      featured: true,
+      title: "Sword History",
+      year: 2026,
+      role: "Developer",
+      summary:
+        "An illustrated history of the sword, told through fifteen blades spanning five thousand years.",
+      stack: ["Three.js"],
+      links: { live: "https://sword-history.vercel.app/", source: "" },
+      coverImage: "/img/projects/sword-history.webp",
+      coverAlt: "Sword History landing page: the Armoury",
+      previewImage: "/img/projects/sword-history-preview.webp",
+      previewAlt: "Sword History blade rack",
       accentTheme: "blood",
-      previewVideo: "/img/projects/channel-4-preview.mp4",
     },
   ],
   stackComingSoon: true,

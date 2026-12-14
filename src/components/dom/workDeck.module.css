@@ -291,6 +291,73 @@
   );
   mix-blend-mode: screen;
 }
+.previewLayer,
+.previewImage,
+.previewSignal {
+  position: absolute;
+  inset: 0;
+}
+.previewLayer {
+  z-index: 4;
+}
+.previewImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease-in-out;
+}
+.previewImage[data-showing="true"] {
+  opacity: 1;
+}
+.previewSignal {
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    #d8f7ff30 3px 4px,
+    #0004 4px 5px
+  );
+  animation: preview-roll 300ms ease-out both;
+}
+@keyframes preview-roll {
+  from {
+    opacity: 0.42;
+    transform: translateY(-5%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(2%);
+  }
+}
+.previewControls {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  background: #050607ed;
+  border: 1px solid #ffffff46;
+}
+.previewControls button {
+  padding: 0.25rem 0.45rem;
+  min-height: 24px;
+  color: var(--ink);
+  font-size: 0.68rem;
+}
+.previewControls button[aria-pressed="true"] {
+  color: #050607;
+  background: var(--channel-accent);
+}
+.previewControls button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
 .meter {
   position: absolute;
   left: 0.7rem;
@@ -323,6 +390,16 @@
   min-height: 1.3em;
 }
 @media (prefers-reduced-motion: reduce) {
+  .monitor {
+    transform: none;
+    transition: none;
+  }
+  .previewImage {
+    transition-duration: 300ms;
+  }
+  .previewSignal {
+    display: none;
+  }
   .picture {
     animation: tune-in 180ms ease-out both;
   }

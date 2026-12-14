@@ -1540,6 +1540,16 @@ body:has(.avatar-gate[data-crashing="true"]) .signal-cursor {
   max-width: 100%;
   height: auto;
 }
+.case-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.case-preview-caption {
+  margin-top: 0.65rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
 .case-body .socials a {
   display: inline-block;
   min-height: 44px;

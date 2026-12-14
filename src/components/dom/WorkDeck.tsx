@@ -23,6 +23,94 @@ const AsciiPreview = dynamic(() => import("./ArchiveAsciiPreview"), {
 const desktop =
   "(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
+function MonitorPreview({
+  src,
+  alt,
+  visible,
+  effects,
+}: {
+  src: string;
+  alt: string;
+  visible: boolean;
+  effects: boolean;
+}) {
+  const image = useRef<HTMLImageElement>(null);
+  const [choice, choose] = useState<"main" | "preview" | null>(null);
+  const [ready, setReady] = useState(false);
+  const showing = choice === "preview" && ready;
+
+  useEffect(() => {
+    const node = image.current;
+    if (!node) return;
+    let active = true;
+    void node.decode().then(
+      () => {
+        if (active) setReady(true);
+      },
+      () => {
+        if (active) setReady(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [src]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setTimeout(() => {
+      choose((current) => current ?? "preview");
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
+
+  return (
+    <div
+      className={styles.previewLayer}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") choose("preview");
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") choose("main");
+      }}
+    >
+      {/* Keep the same loaded image in place for both directions of the fade. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={image}
+        className={styles.previewImage}
+        src={src}
+        alt={alt}
+        aria-hidden={!showing}
+        data-showing={showing}
+      />
+      {effects && choice && ready && (
+        <span
+          key={choice}
+          className={styles.previewSignal}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        className={styles.previewControls}
+        role="group"
+        aria-label="Monitor image"
+      >
+        {(["main", "preview"] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={mode === "preview" ? showing : !showing}
+            onClick={() => choose(mode)}
+          >
+            {mode}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 class PreviewBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }
@@ -292,6 +380,15 @@ export function WorkDeck() {
                   CH.{String(index + 1).padStart(2, "0")}
                 </span>
               </div>
+              {project.previewImage && (
+                <MonitorPreview
+                  key={project.slug}
+                  src={project.previewImage}
+                  alt={project.previewAlt ?? ""}
+                  visible={visible && phase === "live"}
+                  effects={effects}
+                />
+              )}
               <span className={styles.glare} aria-hidden="true" />
               <span className={styles.meter} aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((bar) => (

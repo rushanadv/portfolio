@@ -31,7 +31,10 @@ export function WorkArchive() {
   const before = useRef<ReturnType<typeof Flip.getState> | null>(null);
   const noFlash = useSiteStore((s) => s.noFlash);
   const preview =
-    active === null ? null : projectCover(site.projects[active], active);
+    active === null
+      ? null
+      : (site.projects[active].previewImage ??
+        projectCover(site.projects[active], active));
 
   useEffect(() => {
     let live = true;

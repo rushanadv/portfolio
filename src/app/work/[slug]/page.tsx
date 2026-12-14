@@ -102,6 +102,26 @@ export default async function ProjectPage({ params }: Props) {
               <DecryptText text={text} />
             </section>
           ))}
+          {project.previewImage && (
+            <section className="case-section" aria-labelledby="case-inside">
+              <h2 id="case-inside">Inside</h2>
+              <figure>
+                <Image
+                  className="case-preview"
+                  src={project.previewImage}
+                  alt={project.previewAlt ?? ""}
+                  sizes="(max-width: 1140px) 100vw, 1140px"
+                  width={1600}
+                  height={900}
+                />
+                {project.previewAlt && (
+                  <figcaption className="case-preview-caption">
+                    {project.previewAlt}
+                  </figcaption>
+                )}
+              </figure>
+            </section>
+          )}
           {caseStudy?.images?.map(({ src, alt }) => (
             <Image
               className="case-image"
