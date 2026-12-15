@@ -14,6 +14,7 @@ import { Cursor } from "../fx/Cursor";
 import { CursorTag } from "../fx/CursorTag";
 import { HoverScramble } from "../fx/HoverScramble";
 import { TypeRain } from "../fx/TypeRain";
+import { CommandPalette } from "@/components/fx/CommandPalette";
 import { SectionFlow } from "./SectionFlow";
 import { ConsoleSignature } from "../fx/ConsoleSignature";
 import { Screensaver } from "../fx/Screensaver";
@@ -54,6 +55,7 @@ export function SiteInterface({
       <CursorTag />
       <HoverScramble />
       <TypeRain />
+      <CommandPalette />
       <SectionFlow hasTerrain={Boolean(calendar)} />
       <ConsoleSignature />
       <Screensaver />

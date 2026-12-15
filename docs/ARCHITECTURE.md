@@ -9,20 +9,20 @@
 
 ## Components (`src/components`)
 
-| Folder                | What's in it                                                                                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shell/`              | Always-on chrome: `SiteInterface` (mounts everything global), `Hud`, `StatusTicker`, `SectionFlow` (rail + section transitions), audio, keyboard shortcuts             |
-| `intro/`              | Preloader and gate: `Gate`, `BootSequence`, `AvatarGate`, crash sequence                                                                                               |
-| `fx/`                 | Global effects that sit over the page: cursor, cursor labels + magnets, hover scramble, type-anywhere letters, screensaver, decrypt lens, eye favicon, console message |
-| `ui/`                 | Small reusable pieces: `RevealTitle`, `DecryptText`, `SectionLink`, `ClockTime`, `GlyphText`                                                                           |
-| `sections/hero`       | The glyph portrait hero                                                                                                                                                |
-| `sections/about`      | About, the dossier, the certificate vault                                                                                                                              |
-| `sections/work`       | Work deck, archive, origin stamps, case-page choreography                                                                                                              |
-| `sections/interludes` | Between-section moments: marquee + coming-soon (`Interludes.tsx`), `Manifesto`                                                                                         |
-| `sections/terrain`    | GitHub contributions "signal terrain"                                                                                                                                  |
-| `sections/soon`       | Stack + Experience "coming soon" band                                                                                                                                  |
-| `sections/contact`    | Contact, terminal, LET'S TALK glyphs, DO NOT PRESS, footer                                                                                                             |
-| `canvas/`             | Three.js / R3F scenes and the ASCII post-process                                                                                                                       |
+| Folder                | What's in it                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shell/`              | Always-on chrome: `SiteInterface` (mounts everything global), `Hud`, `StatusTicker`, `SectionFlow` (rail + section transitions), audio, keyboard shortcuts                                 |
+| `intro/`              | Preloader and gate: `Gate`, `BootSequence`, `AvatarGate`, crash sequence                                                                                                                   |
+| `fx/`                 | Global effects that sit over the page: cursor, cursor labels + magnets, hover scramble, type-anywhere letters, ⌘K command palette, screensaver, decrypt lens, eye favicon, console message |
+| `ui/`                 | Small reusable pieces: `RevealTitle`, `DecryptText`, `SectionLink`, `ClockTime`, `GlyphText`                                                                                               |
+| `sections/hero`       | The glyph portrait hero                                                                                                                                                                    |
+| `sections/about`      | About, the dossier, the certificate vault                                                                                                                                                  |
+| `sections/work`       | Work deck, archive, origin stamps, case-page choreography                                                                                                                                  |
+| `sections/interludes` | Between-section moments: marquee + coming-soon (`Interludes.tsx`), `Manifesto`                                                                                                             |
+| `sections/terrain`    | GitHub contributions "signal terrain"                                                                                                                                                      |
+| `sections/soon`       | Stack + Experience "coming soon" band                                                                                                                                                      |
+| `sections/contact`    | Contact, terminal, LET'S TALK glyphs, DO NOT PRESS, footer                                                                                                                                 |
+| `canvas/`             | Three.js / R3F scenes and the ASCII post-process                                                                                                                                           |
 
 ## Data (`src/content`)
 

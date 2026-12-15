@@ -25,7 +25,21 @@ export function StatusTicker() {
   useEffect(() => {
     const el = node.current;
     if (!el) return;
-    const options = lines[section] ?? [];
+    const options = [...(lines[section] ?? [])];
+    // A little personality from the visitor's own clock, on the first section only.
+    if (section === "hero") {
+      const hour = new Date().getHours();
+      options.push(
+        hour < 5
+          ? "you're up late. respect."
+          : hour < 12
+            ? "good morning, early bird"
+            : hour < 18
+              ? "afternoon. good time to look around"
+              : "evening. best hour for side projects",
+      );
+    }
+    options.push("press ⌘K for anything");
     if (!options.length) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let index = 0;
