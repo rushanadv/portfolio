@@ -1,5 +1,5 @@
-import { Manifesto } from "@/components/dom/Manifesto";
-import { MotionMarquee } from "@/components/dom/PhaseTen";
+import { Manifesto } from "@/components/sections/interludes/Manifesto";
+import { MotionMarquee } from "@/components/sections/interludes/Interludes";
 import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
 import { siteOrigin } from "@/lib/siteUrl";
@@ -9,18 +9,18 @@ import {
   getGithubContributions,
 } from "@/lib/githubContributions";
 import { findAvatarAssets } from "@/lib/findAvatarAssets";
-import { About } from "@/components/dom/About";
-import { Experience } from "@/components/dom/Experience";
-import { Footer } from "@/components/dom/Footer";
-import { Hero } from "@/components/dom/Hero";
-import { SiteInterface } from "@/components/dom/SiteInterface";
-import { Stack } from "@/components/dom/Stack";
-import { DoNotPress } from "@/components/dom/DoNotPress";
-import { Terminal } from "@/components/dom/Terminal";
+import { About } from "@/components/sections/about/About";
+import { Experience } from "@/components/sections/soon/Experience";
+import { Footer } from "@/components/sections/contact/Footer";
+import { Hero } from "@/components/sections/hero/Hero";
+import { SiteInterface } from "@/components/shell/SiteInterface";
+import { Stack } from "@/components/sections/soon/Stack";
+import { DoNotPress } from "@/components/sections/contact/DoNotPress";
+import { Terminal } from "@/components/sections/contact/Terminal";
 import { features } from "@/lib/features";
-import { WorkDeck } from "@/components/dom/WorkDeck";
-import { Work } from "@/components/dom/Work";
-import { SignalTerrain } from "@/components/dom/SignalTerrain";
+import { WorkDeck } from "@/components/sections/work/WorkDeck";
+import { Work } from "@/components/sections/work/Work";
+import { SignalTerrain } from "@/components/sections/terrain/SignalTerrain";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 

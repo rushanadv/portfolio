@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect } from "react";
+import { registerScrollTrigger } from "@/lib/gsap";
+import { startChoreography } from "@/lib/scrollChoreography";
+import type { AvatarAsset } from "@/lib/avatarAssets";
+import type { ContributionCalendar } from "@/lib/contributionData";
+import { isTheme } from "@/lib/themes";
+import { useSiteStore } from "@/store/useSiteStore";
+import { Gate } from "../intro/Gate";
+import { ScrollVelocityGlitch } from "../fx/ScrollVelocityGlitch";
+import { Hud } from "./Hud";
+import { Cursor } from "../fx/Cursor";
+import { CursorTag } from "../fx/CursorTag";
+import { HoverScramble } from "../fx/HoverScramble";
+import { TypeRain } from "../fx/TypeRain";
+import { SectionFlow } from "./SectionFlow";
+import { ConsoleSignature } from "../fx/ConsoleSignature";
+import { Screensaver } from "../fx/Screensaver";
+import { TerminalShortcuts } from "./TerminalShortcuts";
+import { SceneMount } from "@/components/canvas/SceneMount";
+
+export function SiteInterface({
+  githubStatus,
+  avatarAssets,
+  calendar,
+}: {
+  githubStatus: string;
+  avatarAssets: AvatarAsset[];
+  calendar: ContributionCalendar | null;
+}) {
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("signal-theme");
+      useSiteStore
+        .getState()
+        .setNoFlash(localStorage.getItem("signal-no-flash") === "1");
+      if (isTheme(stored)) useSiteStore.getState().setTheme(stored);
+    } catch {
+      // The default theme remains available.
+    }
+    registerScrollTrigger();
+    return startChoreography();
+  }, []);
+
+  return (
+    <>
+      <SceneMount avatarAssets={avatarAssets} calendar={calendar} />
+      <div className="crt-overlay" aria-hidden="true" />
+      <Gate githubStatus={githubStatus} />
+      <ScrollVelocityGlitch />
+      <Hud />
+      <Cursor />
+      <CursorTag />
+      <HoverScramble />
+      <TypeRain />
+      <SectionFlow hasTerrain={Boolean(calendar)} />
+      <ConsoleSignature />
+      <Screensaver />
+      <TerminalShortcuts />
+    </>
+  );
+}

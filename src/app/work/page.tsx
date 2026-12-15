@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WorkArchive } from "@/components/dom/WorkArchive";
+import { WorkArchive } from "@/components/sections/work/WorkArchive";
 
 export const metadata: Metadata = {
   title: "Work Archive",

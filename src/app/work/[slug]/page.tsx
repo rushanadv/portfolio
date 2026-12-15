@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ChannelBackLink } from "@/components/dom/ChannelBackLink";
-import { RevealTitle } from "@/components/dom/RevealTitle";
+import { ChannelBackLink } from "@/components/ui/ChannelBackLink";
+import { RevealTitle } from "@/components/ui/RevealTitle";
 import { notFound } from "next/navigation";
-import { CaseChoreography } from "@/components/dom/CaseChoreography";
-import { DecryptText } from "@/components/dom/DecryptText";
-import { OriginStamp } from "@/components/dom/OriginStamp";
+import { CaseChoreography } from "@/components/sections/work/CaseChoreography";
+import { DecryptText } from "@/components/ui/DecryptText";
+import { OriginStamp } from "@/components/sections/work/OriginStamp";
 import { site } from "@/content/site";
 import { projectCover } from "@/lib/projectMedia";
 import { themes } from "@/lib/themes";

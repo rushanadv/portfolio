@@ -1,0 +1,121 @@
+/* About: dossier */
+@keyframes id-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.id-online {
+  color: var(--phosphor);
+}
+.about-panel {
+  position: relative;
+  grid-template-columns: minmax(0, 7fr) minmax(240px, 5fr);
+  align-items: center;
+}
+.dossier {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  max-width: 360px;
+  justify-self: end;
+  width: 100%;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  padding-top: 16px;
+  /* Feathered backing so the glyph field never fights the text. */
+  background: rgb(5 6 7 / 78%);
+  box-shadow: 0 0 48px 32px rgb(5 6 7 / 78%);
+}
+.dossier dl {
+  margin: 8px 0 24px;
+}
+.dossier dl > div {
+  display: grid;
+  grid-template-columns: 11ch 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.dossier dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  align-self: center;
+}
+.dossier dd {
+  color: var(--ink);
+}
+.dossier dd time {
+  font-variant-numeric: tabular-nums;
+}
+.dossier-muted {
+  color: var(--muted);
+}
+.dossier-status i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--phosphor);
+  vertical-align: middle;
+}
+.dossier dl > div {
+  clip-path: inset(0 100% 0 0);
+}
+.dossier[data-live] dl > div {
+  animation: dossier-row 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--row) * 0.06s);
+}
+@keyframes dossier-row {
+  to {
+    clip-path: inset(0);
+  }
+}
+.vault-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  background-image: linear-gradient(var(--phosphor), var(--phosphor));
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s;
+}
+.vault-link span {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vault-link:hover,
+.vault-link:focus-visible {
+  color: var(--phosphor);
+  background-size: 100% 1px;
+}
+.vault-link:hover span,
+.vault-link:focus-visible span {
+  transform: translateX(4px);
+}
+@media (max-width: 800px) {
+  .about-panel {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .dossier {
+    justify-self: start;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dossier dl > div,
+  .dossier[data-live] dl > div {
+    clip-path: none;
+    animation: none;
+  }
+}

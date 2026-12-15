@@ -1,0 +1,305 @@
+/* Phase 16 part 3: coming-soon band */
+.compact-soon {
+  overflow: hidden;
+}
+.soon-rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+  mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 85%);
+}
+.compact-soon > :not(.soon-rain) {
+  position: relative;
+  z-index: 1;
+}
+.compact-soon:hover .soon-letter {
+  animation: soon-jitter 0.18s steps(2, end) infinite;
+  text-shadow:
+    -2px 0 #f0f8,
+    2px 0 #0ff8;
+}
+.compact-soon:hover .soon-letter:nth-child(even) {
+  animation-direction: reverse;
+}
+@keyframes soon-jitter {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1px, -2px);
+  }
+  100% {
+    transform: translate(-1px, 1px);
+  }
+}
+.soon-loader,
+.soon-commit {
+  display: grid;
+  gap: 0.2rem;
+  font-size: clamp(0.66rem, 1vw, 0.8rem);
+  color: var(--phosphor);
+}
+.soon-loader small,
+.soon-commit small {
+  color: var(--muted);
+}
+.coming-soon-band {
+  position: relative;
+}
+.coming-soon-band::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--phosphor),
+    transparent
+  );
+  background-size: 100% 30%;
+  background-repeat: no-repeat;
+  animation: band-scan 6s linear infinite;
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes band-scan {
+  from {
+    background-position: 0 -40%;
+  }
+  to {
+    background-position: 0 140%;
+  }
+}
+@media (max-width: 767px) {
+  .coming-soon-band::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compact-soon:hover .soon-letter,
+  .coming-soon-band::after {
+    animation: none;
+  }
+}
+
+/* Phase 16 part 4: Contact uplink */
+.contact-extras {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.2rem;
+}
+.transmit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  list-style: none;
+  padding: 0;
+}
+.transmit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  background-image: linear-gradient(var(--phosphor), var(--phosphor));
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    background-size 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s;
+}
+.transmit span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.transmit strong {
+  font:
+    700 clamp(1.2rem, 2.2vw, 1.8rem) / 1.1 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.transmit span:last-child {
+  display: inline-block;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.transmit:hover,
+.transmit:focus-visible {
+  color: var(--phosphor);
+  background-size: 100% 1px;
+}
+.transmit:hover span:last-child,
+.transmit:focus-visible span:last-child {
+  transform: translateX(4px);
+}
+.uplink-ping {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.avail-marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding-block: 0.5rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: color-mix(in srgb, var(--phosphor) 45%, transparent);
+}
+.avail-marquee > div {
+  display: flex;
+  width: max-content;
+  animation: avail-slide 56s linear infinite;
+}
+.avail-marquee span {
+  white-space: pre;
+}
+@keyframes avail-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.term-wrap {
+  position: relative;
+}
+.term-boot {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 1.4rem;
+  background: #020304;
+  color: var(--phosphor);
+  font-size: 0.8rem;
+  line-height: 1.8;
+  pointer-events: none;
+  transition:
+    opacity 0.4s,
+    clip-path 0.4s;
+}
+.term-boot[data-state="idle"] {
+  opacity: 1;
+}
+.term-boot[data-state="done"] {
+  opacity: 0;
+  clip-path: inset(48% 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-boot {
+    display: none;
+  }
+  .avail-marquee > div,
+  .transmit:hover,
+  .transmit:focus-visible {
+    animation: none;
+  }
+}
+
+/* Phase 16 part 5: section flow */
+.scene {
+  filter: hue-rotate(var(--section-hue, 0deg));
+  transition: filter 0.9s ease;
+}
+.flow-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+}
+.flow-overlay[data-variant="scan"] {
+  inset: auto 0 auto 0;
+  top: 0;
+  height: 3px;
+  background: var(--phosphor);
+  box-shadow:
+    0 0 24px 6px var(--phosphor),
+    0 0 90px 30px color-mix(in srgb, var(--phosphor) 35%, transparent);
+}
+.flow-overlay[data-variant="glitch"] {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--phosphor) 40%, transparent) 0 6px,
+      transparent 6px 14px
+    ),
+    linear-gradient(90deg, transparent, #ff2e8855, transparent);
+  mix-blend-mode: screen;
+}
+.flow-overlay[data-variant="roll"] {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--phosphor) 30%, transparent) 40%,
+    #fff3 50%,
+    transparent
+  );
+  height: 100%;
+}
+.flow-rail {
+  position: fixed;
+  right: 0.9rem;
+  top: 50%;
+  z-index: 40;
+  display: grid;
+  gap: 0.9rem;
+  transform: translateY(-50%);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.flow-rail a {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.flow-rail a b {
+  font-weight: 400;
+  color: var(--muted);
+}
+.flow-rail a span {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 0.3s,
+    opacity 0.3s;
+}
+.flow-rail a[aria-current] {
+  color: var(--phosphor);
+}
+.flow-rail a[aria-current] b {
+  color: var(--phosphor);
+}
+.flow-rail a[aria-current] span,
+.flow-rail a:hover span,
+.flow-rail a:focus-visible span {
+  max-width: 10ch;
+  opacity: 1;
+}
+@media (max-width: 900px) {
+  .flow-rail {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    transition: none;
+  }
+}
