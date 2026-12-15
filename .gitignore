@@ -10,3 +10,5 @@ next-env.d.ts
 
 /sounds-src/
 .vercel
+
+.claude/launch.json
