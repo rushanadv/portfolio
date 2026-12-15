@@ -471,6 +471,7 @@ export function CertVault({
                   type="button"
                   key={cert.slug}
                   className="vault-card"
+                  data-cursor="inspect"
                   data-dim={focused !== null && focused !== i}
                   ref={(node) => {
                     cards.current[i] = node;

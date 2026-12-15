@@ -251,6 +251,7 @@ export function DoNotPress() {
         ref={trigger}
         type="button"
         className={styles.switch}
+        data-cursor="don't"
         data-armed={armed}
         aria-label={
           armed ? "Press the red button" : "Open the red button safety cover"

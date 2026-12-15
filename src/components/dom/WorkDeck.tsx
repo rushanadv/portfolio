@@ -330,6 +330,7 @@ export function WorkDeck() {
                   }
                 >
                   <Link
+                    data-cursor="open"
                     href={`/work/${entry.slug}`}
                     aria-current={i === index ? "true" : undefined}
                     ref={(node) => {
@@ -377,6 +378,7 @@ export function WorkDeck() {
           <div className={styles.output}>
             <div
               className={styles.monitor}
+              data-cursor="view"
               ref={monitor}
               onPointerMove={aim}
               onPointerLeave={relax}
@@ -442,9 +444,13 @@ export function WorkDeck() {
             </ul>
             <div className={styles.actions}>
               {project.links.live && (
-                <a href={project.links.live}>[ VISIT ↗ ]</a>
+                <a href={project.links.live} data-magnet>
+                  [ VISIT ↗ ]
+                </a>
               )}
-              <Link href={`/work/${project.slug}`}>[ CASE FILE ]</Link>
+              <Link href={`/work/${project.slug}`} data-magnet>
+                [ CASE FILE ]
+              </Link>
             </div>
           </div>
         </div>
@@ -485,7 +491,12 @@ export function WorkDeck() {
             </li>
           ))}
         </ol>
-        <Link className={styles.archive} href="/work">
+        <Link
+          className={styles.archive}
+          href="/work"
+          data-magnet
+          data-cursor="archive"
+        >
           + all projects <span aria-hidden="true">→</span>
         </Link>
       </div>

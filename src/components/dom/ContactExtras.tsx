@@ -129,6 +129,8 @@ export function ContactExtras() {
           <li key={label}>
             <a
               className="transmit"
+              data-magnet
+              data-cursor="send"
               href={href}
               {...(external
                 ? { target: "_blank", rel: "noopener noreferrer" }
@@ -150,6 +152,8 @@ export function ContactExtras() {
             type="button"
             ref={copy}
             className="transmit"
+            data-magnet
+            data-cursor="copy"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(site.email);

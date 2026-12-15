@@ -17,7 +17,12 @@ export function Terminal({ chapter = "06" }: { chapter?: string }) {
           {chapter} / contact
         </p>
         <RevealTitle id="contact-title">Contact</RevealTitle>
-        <a className={styles.email} href={`mailto:${site.email}`}>
+        <a
+          className={styles.email}
+          href={`mailto:${site.email}`}
+          data-magnet
+          data-cursor="say hi"
+        >
           Say hello <span aria-hidden="true">→</span>
         </a>
       </div>
