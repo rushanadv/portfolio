@@ -2,6 +2,7 @@ import { RevealTitle } from "./RevealTitle";
 import { site } from "@/content/site";
 import { TerminalWindow } from "./TerminalWindow";
 import { ContactExtras, TerminalBoot } from "./ContactExtras";
+import { GlyphText } from "./GlyphText";
 import styles from "./terminal.module.css";
 
 export function Terminal({ chapter = "06" }: { chapter?: string }) {
@@ -26,6 +27,7 @@ export function Terminal({ chapter = "06" }: { chapter?: string }) {
           Say hello <span aria-hidden="true">→</span>
         </a>
       </div>
+      <GlyphText text="LET'S TALK" label="Let's talk" />
       <ContactExtras />
       <div className="term-wrap">
         <TerminalWindow />

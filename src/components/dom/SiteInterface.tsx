@@ -13,6 +13,7 @@ import { Hud } from "./Hud";
 import { Cursor } from "./Cursor";
 import { CursorTag } from "./CursorTag";
 import { HoverScramble } from "./HoverScramble";
+import { TypeRain } from "./TypeRain";
 import { SectionFlow } from "./SectionFlow";
 import { ConsoleSignature } from "./ConsoleSignature";
 import { Screensaver } from "./Screensaver";
@@ -52,6 +53,7 @@ export function SiteInterface({
       <Cursor />
       <CursorTag />
       <HoverScramble />
+      <TypeRain />
       <SectionFlow hasTerrain={Boolean(calendar)} />
       <ConsoleSignature />
       <Screensaver />

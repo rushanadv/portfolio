@@ -5,13 +5,17 @@ import { useSiteStore, type Section } from "@/store/useSiteStore";
 
 // One line of character per section, typed into the bottom bar.
 const lines: Record<Section, string[]> = {
-  hero: ["signal acquired", "say hi to the face, it's watching"],
+  hero: [
+    "signal acquired",
+    "say hi to the face, it's watching",
+    "go on, type something",
+  ],
   about: ["reading the dossier", "cursor over the dark, there are secrets"],
   work: ["4 channels broadcasting", "hover the monitor"],
   "signal-log": ["a year of commits, rendered in text"],
   stack: ["still compiling", "learning in public"],
   experience: ["awaiting first commit"],
-  contact: ["uplink open", "type help in the terminal"],
+  contact: ["uplink open", "scatter the letters", "type help in the terminal"],
 } as Record<Section, string[]>;
 
 export function StatusTicker() {
