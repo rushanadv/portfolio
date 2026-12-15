@@ -313,6 +313,13 @@ export function WorkDeck() {
         }
       >
         <p className={styles.label}>03 / work</p>
+        <span
+          className={styles.ghost}
+          key={`ghost-${index}`}
+          aria-hidden="true"
+        >
+          {String(index + 1).padStart(2, "0")}
+        </span>
         <h2 id="work-title" data-decrypt="">
           Work
         </h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusTicker } from "./StatusTicker";
 import { useEffect, useRef } from "react";
 import { site } from "@/content/site";
 import { useSiteStore } from "@/store/useSiteStore";
@@ -85,6 +86,7 @@ export function Hud() {
       </header>
       <footer className="hud hud-bottom">
         <Clock />
+        <StatusTicker />
         <ScrollMeter />
       </footer>
     </>

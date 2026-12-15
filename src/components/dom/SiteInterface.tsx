@@ -12,6 +12,7 @@ import { ScrollVelocityGlitch } from "./ScrollVelocityGlitch";
 import { Hud } from "./Hud";
 import { Cursor } from "./Cursor";
 import { CursorTag } from "./CursorTag";
+import { HoverScramble } from "./HoverScramble";
 import { SectionFlow } from "./SectionFlow";
 import { ConsoleSignature } from "./ConsoleSignature";
 import { Screensaver } from "./Screensaver";
@@ -50,6 +51,7 @@ export function SiteInterface({
       <Hud />
       <Cursor />
       <CursorTag />
+      <HoverScramble />
       <SectionFlow hasTerrain={Boolean(calendar)} />
       <ConsoleSignature />
       <Screensaver />

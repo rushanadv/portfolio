@@ -3415,3 +3415,51 @@ html {
     display: none;
   }
 }
+
+/* Section-aware status line in the bottom bar */
+.status-ticker {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 2rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+.status-ticker b {
+  color: var(--phosphor);
+  font-weight: 400;
+}
+.status-caret {
+  font-style: normal;
+  color: var(--phosphor);
+  animation: id-pulse 1s steps(2, end) infinite;
+}
+@media (max-width: 767px) {
+  .status-ticker {
+    display: none;
+  }
+}
+
+/* Section titles: each letter jumps when touched.
+   Uses translate/rotate (not transform) so it never fights the GSAP reveal. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-reveal-title] .title-letter {
+    transition:
+      translate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+      rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+      color 0.3s;
+  }
+  [data-reveal-title] .title-letter:hover {
+    translate: 0 -0.14em;
+    rotate: -4deg;
+    color: var(--phosphor);
+    transition-duration: 0.18s;
+  }
+  [data-reveal-title] .title-letter:hover + .title-letter {
+    translate: 0 -0.06em;
+  }
+}
