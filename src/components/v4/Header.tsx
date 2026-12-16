@@ -5,12 +5,14 @@ import { site } from "@/content/site";
 import { setSoundEnabled } from "@/lib/v4/sound";
 import { useV4, sectionLabels, type V4Section } from "@/lib/v4/store";
 import { LocalTime } from "./ContactBits";
+import { useMagnetic } from "./useMagnetic";
 
 const nav: V4Section[] = ["about", "work", "capabilities", "contact"];
 
 export function Header() {
   const section = useV4((state) => state.section);
   const sound = useV4((state) => state.sound);
+  const soundRef = useMagnetic<HTMLButtonElement>(8, 60);
   // On the home page links are in-page anchors; elsewhere they lead home.
   const home = usePathname() === "/";
   const current: V4Section | null = home ? section : "work";
@@ -39,6 +41,7 @@ export function Header() {
       <div className="v4-header-end">
         <LocalTime short />
         <button
+          ref={soundRef}
           type="button"
           className="v4-sound"
           aria-pressed={sound}
@@ -55,7 +58,7 @@ export function Header() {
             <i />
             <i />
           </span>
-          {sound ? "On" : "Off"}
+          <span data-magnetic-label>{sound ? "On" : "Off"}</span>
         </button>
       </div>
     </header>

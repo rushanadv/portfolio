@@ -176,26 +176,44 @@ export function clusterForm(count: number): GlassForm {
 export const clusterExtent = { width: 8.8, height: 5.2 };
 
 /**
- * Contact (`hang`): vertical suspended glass chimes hung at staggered heights
- * above the finale headline.
+ * Contact (`hang`): suspended architectural glass chimes arranged across three
+ * staggered depth tiers above the finale headline so individual panes breathe.
  */
 export function hangForm(count: number): GlassForm {
   const form = emptyForm(count);
+  const rows = 3;
+  const cols = Math.ceil(count / rows);
+  const items: { p: Vector3; q: Quaternion; s: Vector3 }[] = [];
   for (let i = 0; i < count; i++) {
-    const u = i / Math.max(1, count - 1) - 0.5;
-    const x = u * 9.2;
-    const wave = Math.sin(u * Math.PI * 3) * 0.45;
-    const z = Math.cos(u * Math.PI * 2) * 1.1;
-    const h = 1.15 + 0.65 * Math.cos(u * Math.PI);
-    const y = 0.65 - h * 0.5 + wave;
-    const q = new Quaternion().setFromEuler(new Euler(0, u * 1.4, 0));
-    form.pos.set([x, y, z], i * 3);
-    form.rot.set([q.x, q.y, q.z, q.w], i * 4);
-    form.scale.set([0.22, h, 0.1], i * 3);
+    const row = i % rows;
+    const col = Math.floor(i / rows);
+    const u = cols > 1 ? col / (cols - 1) - 0.5 : 0;
+    const x = u * 9.6 + (row - 1) * 0.22;
+    const z = (row - 1) * 1.15 + Math.sin(u * Math.PI * 2 + row) * 0.35;
+    const h = 0.72 + 0.42 * Math.cos(u * Math.PI * 0.85 + row * 0.8);
+    const y = 0.65 - h * 0.5 + Math.sin(u * Math.PI * 2.2 + row * 1.1) * 0.28;
+    const q = new Quaternion().setFromEuler(
+      new Euler(
+        0.05 * Math.sin(u * 4),
+        u * 1.8 + row * 0.6,
+        0.04 * Math.cos(u * 3),
+      ),
+    );
+    items.push({
+      p: new Vector3(x, y, z),
+      q,
+      s: new Vector3(0.26, h, 0.09),
+    });
   }
+  items.sort((a, b) => a.p.x - b.p.x);
+  items.forEach(({ p, q, s }, i) => {
+    p.toArray(form.pos, i * 3);
+    q.toArray(form.rot, i * 4);
+    s.toArray(form.scale, i * 3);
+  });
   return form;
 }
-export const hangExtent = { width: 9.8, height: 3.2 };
+export const hangExtent = { width: 10.2, height: 2.8 };
 
 /** Ordered withdrawal behind the camera when leaving active sculpture stations. */
 export function scatterForm(

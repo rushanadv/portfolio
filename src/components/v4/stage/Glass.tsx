@@ -107,10 +107,10 @@ const stations: Record<
   hang: {
     anchor: '[data-stage="contact"]',
     fit: (w, h) =>
-      Math.min((w * 0.86) / hangExtent.width, (h * 0.9) / hangExtent.height),
+      Math.min((w * 0.92) / hangExtent.width, (h * 0.92) / hangExtent.height),
     drop: 0,
-    orient: new Quaternion().setFromEuler(new Euler(0.06, 0, 0)),
-    spin: (t) => Math.sin(t * 0.28) * 0.08,
+    orient: new Quaternion().setFromEuler(new Euler(0.08, 0, 0)),
+    spin: (t) => Math.sin(t * 0.22) * 0.06,
   },
 };
 
@@ -210,6 +210,8 @@ export function Glass({ light }: { light: boolean }) {
         uMorph: { value: 0 },
         uLift: { value: 1.4 },
         uTime: { value: 0 },
+        uHang: { value: 0 },
+        uNudge: { value: [0, 0] },
         uBone: { value: display(0xece9e2) },
         uInk: { value: display(0x0b0b0c) },
         uOpacity: { value: 1 },
@@ -261,6 +263,13 @@ export function Glass({ light }: { light: boolean }) {
       tiltX: 0,
       tiltY: 0,
       tone: 0,
+      hang: 0,
+      nudgeX: 0,
+      nudgeY: 0,
+      nudgeVx: 0,
+      nudgeVy: 0,
+      prevPx: 0,
+      prevPy: 0,
       calm: false,
       inverse: new Quaternion(),
       world: new Quaternion(),
@@ -384,6 +393,27 @@ export function Glass({ light }: { light: boolean }) {
     const wantTone = v4.section === "capabilities" ? 1 : 0;
     m.tone += (wantTone - m.tone) * (1 - Math.exp(-dt * (m.calm ? 60 : 4.5)));
     material.uniforms.uTone.value = m.tone;
+
+    // Slow, damped physical sway and subtle cursor nudge for the `hang` station.
+    const wantHang = v4.section === "contact" ? 1 : 0;
+    m.hang += (wantHang - m.hang) * (1 - Math.exp(-dt * (m.calm ? 60 : 3.0)));
+    material.uniforms.uHang.value = m.calm ? 0 : m.hang;
+
+    if (!m.calm && m.hang > 0.01 && p.active) {
+      const vx = MathUtils.clamp((p.x - m.prevPx) / Math.max(dt, 0.016), -4, 4);
+      const vy = MathUtils.clamp((p.y - m.prevPy) / Math.max(dt, 0.016), -4, 4);
+      m.nudgeVx += vx * 0.25 * dt;
+      m.nudgeVy += vy * 0.25 * dt;
+    }
+    m.prevPx = p.x;
+    m.prevPy = p.y;
+    const stiffness = 12;
+    const damping = 3.2;
+    m.nudgeVx += (-m.nudgeX * stiffness - m.nudgeVx * damping) * dt;
+    m.nudgeVy += (-m.nudgeY * stiffness - m.nudgeVy * damping) * dt;
+    m.nudgeX = MathUtils.clamp(m.nudgeX + m.nudgeVx * dt, -1, 1);
+    m.nudgeY = MathUtils.clamp(m.nudgeY + m.nudgeVy * dt, -1, 1);
+    material.uniforms.uNudge.value = m.calm ? [0, 0] : [m.nudgeX, m.nudgeY];
   });
 
   return <primitive object={groups.anchor} />;

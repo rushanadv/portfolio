@@ -12,7 +12,7 @@ export function stationFor(section: V4Section): Station {
   if (section === "about") return "block";
   if (section === "work") return "spine";
   if (section === "capabilities") return "cluster";
-  // Phase 5 enables "hang" (contact).
+  if (section === "contact") return "hang";
   return "scatter";
 }
 

@@ -14,6 +14,8 @@ export const glassVertex = /* glsl */ `
   uniform float uMorph;
   uniform float uLift;
   uniform float uTime;
+  uniform float uHang;
+  uniform vec2 uNudge;
 
   varying vec2 vUv;
   varying vec2 vFace;
@@ -37,12 +39,37 @@ export const glassVertex = /* glsl */ `
     offset.y += flight * uLift * (aOrder - 0.5) * 0.45;
     offset.y += sin(uTime * 0.55 + aOrder * 6.2831) * 0.022;
 
-    vec3 local = rotateQ(position * scale, q) + offset;
-    vec4 world = modelMatrix * vec4(local, 1.0);
-    vWorld = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
+    vec3 localPos = position * scale;
+    vec3 localNorm = normal;
 
-    vNormalW = normalize(mat3(modelMatrix) * rotateQ(normal, q));
+    // Slow physical pendulum sway in the hang station (long period, cursor-nudged).
+    if (uHang > 0.001) {
+      float phase = aOrder * 5.2;
+      float swingZ = uHang * (sin(uTime * 0.42 + phase) * 0.055 + uNudge.x * (0.09 + 0.04 * sin(phase)));
+      float swingX = uHang * (cos(uTime * 0.34 + phase * 1.3) * 0.03 + uNudge.y * 0.06);
+      float cz = cos(swingZ), sz = sin(swingZ);
+      float cx = cos(swingX), sx = sin(swingX);
+      // Pivot gently around the upper third of each suspended pane.
+      vec3 pivot = vec3(0.0, scale.y * 0.5, 0.0);
+      vec3 rel = rotateQ(localPos, q) - pivot;
+      rel.xy = mat2(cz, -sz, sz, cz) * rel.xy;
+      rel.yz = mat2(cx, -sx, sx, cx) * rel.yz;
+      vec3 local = rel + pivot + offset;
+      vec3 nW = rotateQ(localNorm, q);
+      nW.xy = mat2(cz, -sz, sz, cz) * nW.xy;
+      nW.yz = mat2(cx, -sx, sx, cx) * nW.yz;
+      vec4 world = modelMatrix * vec4(local, 1.0);
+      vWorld = world.xyz;
+      gl_Position = projectionMatrix * viewMatrix * world;
+      vNormalW = normalize(mat3(modelMatrix) * nW);
+    } else {
+      vec3 local = rotateQ(localPos, q) + offset;
+      vec4 world = modelMatrix * vec4(local, 1.0);
+      vWorld = world.xyz;
+      gl_Position = projectionMatrix * viewMatrix * world;
+      vNormalW = normalize(mat3(modelMatrix) * rotateQ(localNorm, q));
+    }
+
     vUv = uv;
     vFace = abs(normal.x) > 0.5 ? scale.zy : abs(normal.y) > 0.5 ? scale.xz : scale.xy;
     vOrder = aOrder;
