@@ -109,6 +109,7 @@ function PortfolioScene({
     [],
   );
   const reduced = useRef(false);
+  const signalOpacity = useRef(0);
   const status = useRef({ rendered: false, loaded: false, fallback: false });
   const ready = useCallback(() => {
     const state = status.current;
@@ -138,8 +139,13 @@ function PortfolioScene({
     <>
       <color attach="background" args={["#000000"]} />
       <GlyphTunnel light={light} />
-      <PortfolioGlyphField />
-      <SignalObject light={light} reduced={reduced} controls={controls} />
+      <PortfolioGlyphField signalOpacity={signalOpacity} />
+      <SignalObject
+        light={light}
+        reduced={reduced}
+        controls={controls}
+        opacity={signalOpacity}
+      />
       <ProjectWorld display={project} />
       {calendar && <TerrainSlot calendar={calendar} />}
       {!site.stackComingSoon && <StackSlot display={project} />}

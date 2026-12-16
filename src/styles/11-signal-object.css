@@ -4,65 +4,117 @@
 }
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  body:has(.scene[data-gpu-tier]) [data-signal-anchor] {
-    display: block;
-    height: clamp(105px, 21svh, 220px);
-    width: min(36vw, 27rem);
-    justify-self: end;
+  body:has(.scene[data-gpu-tier]) {
+    --signal-height: clamp(320px, 62svh, 720px);
+    --signal-gap: clamp(1.5rem, 3vw, 3.5rem);
+    --signal-edge: max(var(--gutter), 6.25rem);
   }
 
-  body:has(.scene[data-gpu-tier]) #about [data-signal-anchor] {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
+  body:has(.scene[data-gpu-tier]) [data-signal-anchor] {
+    display: block;
+    height: var(--signal-height);
+    width: 100%;
+    min-width: 0;
+  }
+
+  body:has(.scene[data-gpu-tier]) #about .about-panel {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.8fr);
+    grid-template-rows: auto auto;
+    gap: 0.8rem clamp(0.8rem, 1.4vw, 1.5rem);
+    padding: clamp(4rem, 10svh, 6rem) var(--gutter);
+    align-content: center;
+    align-items: stretch;
   }
 
   body:has(.scene[data-gpu-tier]) #about :has(> #about-title) {
-    grid-column: 1;
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  body:has(.scene[data-gpu-tier]) #about [data-signal-anchor] {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    width: calc(100% + var(--gutter) - var(--signal-edge));
   }
 
   body:has(.scene[data-gpu-tier]) #work > [data-signal-anchor] {
-    height: clamp(180px, 34svh, 320px);
-    margin-inline: auto var(--gutter);
-    width: min(46vw, 38rem);
-  }
-
-  body:has(.scene[data-gpu-tier])
-    :is(#experience, #contact)
-    > [data-signal-anchor] {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-    width: min(26vw, 21rem);
-  }
-
-  body:has(.scene[data-gpu-tier]) #experience {
-    grid-template-columns: minmax(0, 1fr) auto;
-    background: linear-gradient(90deg, var(--background), transparent 80%);
-  }
-
-  body:has(.scene[data-gpu-tier]) #experience.compact-soon {
-    min-height: clamp(350px, 56svh, 570px);
-  }
-
-  body:has(.scene[data-gpu-tier]) #experience > :is(.git-empty, .git-log),
-  body:has(.scene[data-gpu-tier])
-    #contact
-    > :not([data-signal-anchor], :has(> #contact-title)) {
-    grid-column: 1 / -1;
+    width: min(78vw, calc(var(--signal-height) * 1.65));
+    margin-inline: auto var(--signal-edge);
   }
 
   body:has(.scene[data-gpu-tier]) .coming-soon-band {
+    grid-template-columns: minmax(0, 1fr);
     background: transparent;
   }
 
-  body:has(.scene[data-gpu-tier]) #contact {
-    grid-template-columns: minmax(0, 1fr) auto;
-    background: linear-gradient(
-      155deg,
-      #05060782 10%,
-      #05060726 51%,
-      #050607f0 70%
-    );
+  body:has(.scene[data-gpu-tier]) .coming-soon-band::after {
+    display: none;
+  }
+
+  body:has(.scene[data-gpu-tier]) .coming-soon-band > section + section {
+    border-inline-start: 0;
+  }
+
+  body:has(.scene[data-gpu-tier]) :is(#experience, #contact) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+    column-gap: var(--signal-gap);
+    background: linear-gradient(90deg, var(--background), transparent 59%);
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience.compact-soon {
+    grid-template-rows: auto auto;
+    align-items: start;
+    align-content: center;
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience > [data-signal-anchor] {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    width: calc(100% + var(--gutter) - var(--signal-edge));
+  }
+
+  body:has(.scene[data-gpu-tier])
+    #experience
+    > :is(.experience-heading, .git-empty, .git-log) {
+    grid-column: 1;
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience > .experience-heading {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience > :is(.git-empty, .git-log) {
+    grid-row: 2;
+    align-self: start;
+  }
+
+  body:has(.scene[data-gpu-tier]) #contact > [data-signal-anchor] {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    width: calc(100% + var(--gutter) - var(--signal-edge));
+  }
+
+  body:has(.scene[data-gpu-tier]) #contact > :has(> #contact-title) {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  body:has(.scene[data-gpu-tier]) #contact > .glyph-text {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    height: clamp(125px, 19svh, 175px);
+  }
+
+  body:has(.scene[data-gpu-tier]) #contact > :is(.contact-extras, .term-wrap) {
+    grid-column: 1 / -1;
+    background: var(--background);
   }
 }

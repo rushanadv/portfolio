@@ -10,10 +10,13 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   type Points,
 } from "three";
 import type { AsciiControls } from "@/lib/asciiControls";
 import { createSignalPointer } from "@/lib/signalPointer";
+import { scrollSignal } from "@/lib/lenis";
+import { portraitTransition } from "@/lib/portraitTransition";
 import { signalRandom, signalShapes } from "@/lib/signalShapes";
 import { workSignal } from "@/lib/workSignal";
 import { useSiteStore, type Section } from "@/store/useSiteStore";
@@ -34,14 +37,36 @@ export function SignalObject({
   light,
   reduced,
   controls,
+  opacity,
 }: {
   light: boolean;
   reduced: { current: boolean };
   controls: AsciiControls;
+  opacity: { current: number };
 }) {
   const points = useRef<Points>(null);
   const get = useThree((state) => state.get);
   const pointer = useMemo(createSignalPointer, []);
+  const debug = useRef<HTMLOutputElement | null>(null);
+  const debugAt = useRef(0);
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    if (new URLSearchParams(location.search).get("signal") !== "debug") return;
+    const style = document.createElement("style");
+    style.textContent = `[data-signal-anchor] { outline: 1px dashed var(--phosphor); outline-offset: -1px; }
+      [data-signal-debug] { position: fixed; right: 1rem; bottom: 5rem; z-index: 80;
+        background: #050607; color: var(--phosphor); padding: 0.55rem; font: 12px monospace; pointer-events: none; }`;
+    const output = document.createElement("output");
+    output.dataset.signalDebug = "";
+    document.head.append(style);
+    document.body.append(output);
+    debug.current = output;
+    return () => {
+      style.remove();
+      output.remove();
+      debug.current = null;
+    };
+  }, []);
   const count = light ? 11000 : 22000;
   const resources = useMemo(() => {
     const geometry = new BufferGeometry();
@@ -70,6 +95,7 @@ export function SignalObject({
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uPointSize: { value: 3.2 },
+      uBounds: { value: new Vector4() },
       uTrailCount: { value: 0 },
       uTrailRadius: { value: 0 },
       uTrailSamples: { value: pointer.packed },
@@ -142,9 +168,21 @@ export function SignalObject({
       introState === "live" &&
       !terrainActive &&
       candidate &&
+      (candidate !== "about" ||
+        (portraitTransition.enabled
+          ? portraitTransition.progress >= 1
+          : scrollSignal.section >= 1.04)) &&
       workSignal.index < 0 &&
       (workSignal.tunnel === 0 || workSignal.tunnel > 0.93);
 
+    if (
+      process.env.NODE_ENV !== "production" &&
+      debug.current &&
+      performance.now() >= debugAt.current
+    ) {
+      debug.current.value = `${activeSection} · uMorph ${uniforms.uMorph.value.toFixed(2)}`;
+      debugAt.current = performance.now() + 100;
+    }
     if (!allowed && !object.visible) return;
     if (allowed && (!object.visible || placement.section === candidate)) {
       placement.section = candidate;
@@ -157,8 +195,8 @@ export function SignalObject({
       rect &&
       rect.width > 0 &&
       rect.height > 0 &&
-      rect.top >= size.top + 15 &&
-      rect.bottom <= size.top + size.height - 15;
+      rect.top + rect.height / 2 > size.top + size.height * 0.16 &&
+      rect.top + rect.height / 2 < size.top + size.height * 0.84;
     const showing = Boolean(allowed && current === candidate && inView);
     pointer.setActive(showing);
     uniforms.uTrailCount.value = pointer.update(delta);
@@ -168,9 +206,11 @@ export function SignalObject({
       10,
       dt,
     );
+    opacity.current = uniforms.uOpacity.value;
     if (!showing && uniforms.uOpacity.value < 0.022) {
       object.visible = false;
       uniforms.uOpacity.value = 0;
+      opacity.current = 0;
       return;
     }
     if (!rect || !current) return;
@@ -189,7 +229,16 @@ export function SignalObject({
     );
     if (!placement.ray.ray.intersectPlane(placement.plane, placement.edge))
       return;
-    const scale = placement.edge.distanceTo(placement.center) * 0.385;
+    const scale =
+      placement.edge.distanceTo(placement.center) *
+      (current === "work" ? 0.52 : 0.49);
+    const inset = 15;
+    uniforms.uBounds.value.set(
+      ((rect.left - size.left + inset) / size.width) * 2 - 1,
+      1 - ((rect.bottom - size.top - inset) / size.height) * 2,
+      ((rect.right - size.left - inset) / size.width) * 2 - 1,
+      1 - ((rect.top - size.top + inset) / size.height) * 2,
+    );
     if (!object.visible) {
       object.position.copy(placement.center);
       placement.scale = scale;
@@ -214,7 +263,7 @@ export function SignalObject({
       Math.min(placement.scale, scale * 1.07) *
         (1 + 0.015 * Math.sin((uniforms.uTime.value * Math.PI) / 3)),
     );
-    uniforms.uTrailRadius.value = 0.55 * object.scale.x;
+    uniforms.uTrailRadius.value = 0.75 * object.scale.x;
     uniforms.uPointSize.value = (reduced.current ? 5 : 3.6) * viewport.dpr;
     const drawCount = reduced.current ? count / 2 : count;
     if (placement.drawCount !== drawCount) {

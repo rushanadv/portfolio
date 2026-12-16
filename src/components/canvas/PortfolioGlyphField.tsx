@@ -7,7 +7,11 @@ import { scrollSignal } from "@/lib/lenis";
 import { sectionFragment, sectionVertex } from "@/shaders/portfolioGlyphs";
 import { useSiteStore } from "@/store/useSiteStore";
 
-export function PortfolioGlyphField() {
+export function PortfolioGlyphField({
+  signalOpacity,
+}: {
+  signalOpacity: { current: number };
+}) {
   const mesh = useRef<Mesh>(null);
   const mobile = useThree((state) => state.size.width <= 760);
   const uniforms = useMemo(
@@ -16,6 +20,7 @@ export function PortfolioGlyphField() {
       uTime: { value: 0 },
       uVelocity: { value: 0 },
       uMobile: { value: 0 },
+      uDim: { value: 0 },
     }),
     [],
   );
@@ -44,6 +49,12 @@ export function PortfolioGlyphField() {
     );
     uniforms.uVelocity.value = Math.abs(portraitTransition.velocity);
     uniforms.uMobile.value = Number(mobile);
+    uniforms.uDim.value = MathUtils.damp(
+      uniforms.uDim.value,
+      signalOpacity.current * 0.35,
+      8,
+      dt,
+    );
     uniforms.uTime.value +=
       dt * (1 + Math.abs(portraitTransition.velocity) * 3);
     if (mesh.current)

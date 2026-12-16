@@ -12,6 +12,7 @@ export const sectionFragment = /* glsl */ `
   uniform float uTime;
   uniform float uVelocity;
   uniform float uMobile;
+  uniform float uDim;
   varying vec2 vUv;
 
   float formation(float section, vec2 p) {
@@ -46,6 +47,6 @@ export const sectionFragment = /* glsl */ `
     float blend = smoothstep(0.12, 0.88, fract(section));
     float value = mix(formation(base, p), formation(base + 1.0, p), blend);
     value *= smoothstep(0.62, 1.04, uSection) * (1.0 - smoothstep(0.8, 1.18, length(p)));
-    gl_FragColor = vec4(vec3(value * 0.42), 1.0);
+    gl_FragColor = vec4(vec3(value * 0.42 * (1.0 - uDim)), 1.0);
   }
 `;
