@@ -3,31 +3,39 @@
 import { useEffect, useRef } from "react";
 import { advance, Canvas, useThree } from "@react-three/fiber";
 import { MathUtils, PerspectiveCamera } from "three";
+import { DotsStage } from "@/components/dots/DotsStage";
+import { dotsRuntime } from "@/lib/dots/config";
+import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { onScrollFrame } from "@/lib/lenis";
 import { useV4 } from "@/lib/v4/store";
-import { Glass } from "./Glass";
-import { Portrait } from "./Portrait";
-import { cameraZ, stageState, stationFor } from "./stageState";
+import { cameraZ, stageState } from "./stageState";
 
 const fov = 30;
 
-/** Renders once per frame after Lenis moves the page, and guards mobile FPS. */
+/** Drives R3F once per Lenis/GSAP frame and monitors FPS for adaptive tier downgrade. */
 function Driver({
-  mobile,
+  tier,
+  tierLocked,
   onDowngrade,
 }: {
-  mobile: boolean;
+  tier: DotsTier;
+  tierLocked: boolean;
   onDowngrade: () => void;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const size = useThree((state) => state.size);
   const perf = useRef({
-    mountedAt: performance.now(),
-    firstDrawn: false,
     frames: 0,
-    windowStart: 0,
+    windowStart: performance.now(),
     downgraded: false,
+    wasPaused: false,
   });
+
+  useEffect(() => {
+    perf.current.frames = 0;
+    perf.current.windowStart = performance.now();
+    perf.current.downgraded = false;
+  }, [tier]);
 
   useEffect(() => {
     const height = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * cameraZ;
@@ -38,80 +46,76 @@ function Driver({
   useEffect(
     () =>
       onScrollFrame((seconds) => {
-        if (document.hidden || perf.current.downgraded) return;
         const p = perf.current;
         const now = performance.now();
-        if (mobile && !p.firstDrawn && now - p.mountedAt > 1200) {
-          p.downgraded = true;
-          onDowngrade();
+        if (document.hidden || p.downgraded) {
+          p.wasPaused = true;
           return;
         }
+
+        advance(seconds * 1000);
+
         const v4 = useV4.getState();
-        const wanted =
-          v4.intro === "live" ? stationFor(v4.section, mobile) : "scatter";
-        const idle =
-          !stageState.glassBusy &&
-          !stageState.portraitVisible &&
-          wanted === stageState.station;
-        if (idle) {
+        if (v4.intro !== "live" || !stageState.activeVisible || p.wasPaused) {
+          p.wasPaused = false;
           p.frames = 0;
           p.windowStart = now;
           return;
         }
-        advance(seconds * 1000);
-        if (!p.firstDrawn) {
-          p.firstDrawn = true;
-          p.windowStart = now;
-          if (mobile && now - p.mountedAt > 1200) {
+
+        p.frames++;
+        const elapsed = now - p.windowStart;
+        if (elapsed >= 2000) {
+          const fps = (p.frames * 1000) / elapsed;
+          dotsRuntime.fps = Math.round(fps);
+          if (!tierLocked && fps < 45) {
             p.downgraded = true;
             onDowngrade();
             return;
           }
-        } else if (mobile && v4.intro === "live") {
-          p.frames++;
-          const elapsed = now - p.windowStart;
-          if (p.frames >= 28 && elapsed > 450) {
-            const fps = (p.frames * 1000) / elapsed;
-            if (fps < 50) {
-              p.downgraded = true;
-              onDowngrade();
-              return;
-            }
-            p.frames = 0;
-            p.windowStart = now;
-          }
+          p.frames = 0;
+          p.windowStart = now;
         }
       }),
-    [mobile, onDowngrade],
+    [tierLocked, onDowngrade],
   );
+
   return null;
 }
 
 export default function StageCanvas({
   tier,
+  tierLocked = false,
   onDowngrade,
+  onFallback2d,
 }: {
-  tier: "mobile" | "mid" | "high";
+  tier: DotsTier;
+  tierLocked?: boolean;
   onDowngrade: () => void;
+  onFallback2d: () => void;
 }) {
-  const light = tier === "mid" || tier === "mobile";
-  const mobile = tier === "mobile";
+  const tierSpec = DOTS_TIERS[tier];
+
   return (
     <div className="v4-canvas" aria-hidden="true">
       <Canvas
         frameloop="never"
-        dpr={light ? [1, 1.5] : [1, 2]}
+        dpr={tierSpec.dpr}
         camera={{ fov, position: [0, 0, cameraZ], near: 0.1, far: 120 }}
         gl={{
           alpha: true,
-          antialias: true,
+          antialias: false,
           powerPreference: "high-performance",
         }}
-        onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
+        onCreated={({ gl }) => {
+          gl.setClearColor(0x000000, 0);
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+          });
+        }}
       >
-        <Driver mobile={mobile} onDowngrade={onDowngrade} />
-        <Glass light={light} mobile={mobile} />
-        <Portrait staticHover={mobile} />
+        <Driver tier={tier} tierLocked={tierLocked} onDowngrade={onDowngrade} />
+        <DotsStage tier={tier} onFallback2d={onFallback2d} />
       </Canvas>
     </div>
   );

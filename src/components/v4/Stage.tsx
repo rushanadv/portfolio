@@ -2,6 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
+import { DotsDebug } from "@/components/dots/DotsDebug";
+import { dotsRuntime } from "@/lib/dots/config";
+import { downgradeTier, isDotsTier } from "@/lib/dots/tiers";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
 import { useV4 } from "@/lib/v4/store";
 
@@ -9,31 +12,84 @@ const StageCanvas = dynamic(() => import("./stage/StageCanvas"), {
   ssr: false,
 });
 
-/** Fixed backdrop (guide rings), bone inversion layer, and WebGL / static still stage. */
+/** Fixed backdrop (guide rings), bone inversion layer, and WebGL particle stage. */
 export function Stage() {
   const [tier, setTier] = useState<GpuTier | null>(null);
+  const [tierLocked, setTierLocked] = useState(false);
+
   useEffect(() => {
     const store = useV4.getState();
     store.addTask("scene");
     let live = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const paramTier = params.get("tier");
+    if (
+      params.get("dots") === "debug" &&
+      (paramTier === "2d" || isDotsTier(paramTier))
+    ) {
+      setTierLocked(true);
+      setTier(paramTier);
+      if (paramTier === "2d") {
+        document.documentElement.removeAttribute("data-v4-gl");
+        useV4.getState().finishTask("scene");
+      }
+      return;
+    }
+
     void getGpuTier().then((result) => {
       if (!live) return;
       setTier(result);
-      if (result !== "mobile" && result !== "mid" && result !== "high")
+      if (result === "2d") {
+        document.documentElement.removeAttribute("data-v4-gl");
         useV4.getState().finishTask("scene");
+      }
     });
+
     return () => {
       live = false;
     };
   }, []);
 
-  const handleDowngrade = useCallback(() => {
+  useEffect(() => {
+    dotsRuntime.debugSetTier = (next) => {
+      setTierLocked(true);
+      setTier(next);
+      dotsRuntime.tier = next;
+      if (next === "2d") {
+        dotsRuntime.count = 0;
+        document.documentElement.removeAttribute("data-v4-gl");
+        useV4.getState().finishTask("scene");
+      }
+    };
+    return () => {
+      dotsRuntime.debugSetTier = null;
+    };
+  }, []);
+
+  const handleFallback2d = useCallback(() => {
     document.documentElement.removeAttribute("data-v4-gl");
     useV4.getState().finishTask("scene");
+    dotsRuntime.tier = "2d";
+    dotsRuntime.count = 0;
     setTier("2d");
   }, []);
 
-  const hasWebGL = tier === "mobile" || tier === "mid" || tier === "high";
+  const handleDowngrade = useCallback(() => {
+    setTier((prev) => {
+      if (!prev || prev === "2d") return "2d";
+      const next = downgradeTier(prev);
+      if (next === "2d") {
+        document.documentElement.removeAttribute("data-v4-gl");
+        useV4.getState().finishTask("scene");
+        dotsRuntime.tier = "2d";
+        dotsRuntime.count = 0;
+      }
+      return next;
+    });
+  }, []);
+
+  const hasWebGL = isDotsTier(tier);
 
   return (
     <>
@@ -56,13 +112,15 @@ export function Stage() {
         </svg>
       </div>
       <div className="v4-backdrop-light" aria-hidden="true" />
-      {tier === "2d" && (
-        <div className="v4-stage-still" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/sculpture-still.webp" alt="" decoding="async" />
-        </div>
+      {hasWebGL && (
+        <StageCanvas
+          tier={tier}
+          tierLocked={tierLocked}
+          onDowngrade={handleDowngrade}
+          onFallback2d={handleFallback2d}
+        />
       )}
-      {hasWebGL && <StageCanvas tier={tier} onDowngrade={handleDowngrade} />}
+      <DotsDebug />
     </>
   );
 }

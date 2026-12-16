@@ -1776,35 +1776,6 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
 html[data-v4-section="capabilities"] .v4-backdrop-light {
   opacity: 1;
 }
-.v4-stage-still {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.9s var(--ease) 0.2s;
-}
-html[data-v4-live][data-v4-section="hero"] .v4-stage-still,
-html[data-v4-live]:not([data-v4-section]) .v4-stage-still {
-  opacity: 0.92;
-}
-.v4-stage-still img {
-  width: min(94vw, 560px);
-  height: auto;
-  transform: translateY(2vh);
-}
-@media (max-width: 767px) {
-  .v4-stage-still {
-    align-items: start;
-  }
-  .v4-stage-still img {
-    transform: translateY(15vh);
-    width: min(94vw, 390px);
-    opacity: 0.85;
-  }
-}
 .v4-backdrop svg {
   width: 100%;
   height: 100%;
