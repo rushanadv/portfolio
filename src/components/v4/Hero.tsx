@@ -43,7 +43,7 @@ export function Hero({ contributions }: { contributions: number | null }) {
         </ul>
       </div>
 
-      <div className="v4-hero-portrait" data-stage="hero">
+      <div className="v4-hero-portrait" data-dots="portrait" data-stage="hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={site.avatar.image}

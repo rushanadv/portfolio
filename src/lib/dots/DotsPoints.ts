@@ -4,6 +4,7 @@ import {
   BufferGeometry,
   Color,
   DataTexture,
+  NormalBlending,
   PerspectiveCamera,
   Points,
   ShaderMaterial,
@@ -25,7 +26,6 @@ export class DotsPoints {
     const { size, count } = tier;
     this.geometry = new BufferGeometry();
 
-    // Dummy 3D position attribute; actual positions come from uPosTex in the vertex shader.
     const positions = new Float32Array(count * 3);
     const simUvs = new Float32Array(count * 2);
 
@@ -66,10 +66,14 @@ export class DotsPoints {
         uPointScale: { value: 1 },
         uMaxPointSize: { value: maxPointSize },
         uAlphaScale: { value: tier.alphaScale },
-        uBoneMix: { value: dotsConfig.boneMix },
+        uBoneMixA: { value: dotsConfig.boneMix },
+        uBoneMixB: { value: dotsConfig.boneMix },
+        uTone: { value: 0 },
+        uReducedMotion: { value: 0 },
         uReveal: { value: 0 },
         uOpacity: { value: 1 },
         uBone: { value: display(0xece9e2) },
+        uInk: { value: display(0x0b0b0c) },
         uAccent: { value: display(0xff4f1f) },
       },
     });
@@ -83,22 +87,46 @@ export class DotsPoints {
     this.material.uniforms.uColTexB.value = colB;
   }
 
-  update(
-    renderer: WebGLRenderer,
-    camera: PerspectiveCamera,
-    posTex: Texture,
-    velTex: Texture,
-    tier: TierSpec,
-    morph: number,
-    reveal: number,
-    anchorWidth: number,
-    attractBlend: number,
-    opacity = 1,
-  ) {
+  update(params: {
+    renderer: WebGLRenderer;
+    camera: PerspectiveCamera;
+    posTex: Texture;
+    velTex: Texture;
+    tier: TierSpec;
+    morph: number;
+    reveal: number;
+    anchorWidth: number;
+    attractBlend: number;
+    boneMixA: number;
+    boneMixB: number;
+    tone: number;
+    reducedMotion: boolean;
+    opacity?: number;
+  }) {
+    const {
+      renderer,
+      camera,
+      posTex,
+      velTex,
+      tier,
+      morph,
+      reveal,
+      anchorWidth,
+      attractBlend,
+      boneMixA,
+      boneMixB,
+      tone,
+      reducedMotion,
+      opacity = 1,
+    } = params;
+
     renderer.getDrawingBufferSize(this.bufferSize);
     const projY = camera.projectionMatrix.elements[5];
     const sizeAdapt = Math.max(0.58, Math.min(1.12, anchorWidth / 6.2));
     const attractAlpha = 1 - attractBlend * 0.55;
+
+    this.material.blending = tone >= 0.45 ? NormalBlending : AdditiveBlending;
+
     const u = this.material.uniforms;
     u.uPosTex.value = posTex;
     u.uVelTex.value = velTex;
@@ -106,7 +134,10 @@ export class DotsPoints {
     u.uPointSize.value = dotsConfig.pointSize * tier.pointScale * sizeAdapt;
     u.uPointScale.value = this.bufferSize.y * projY * 0.5;
     u.uAlphaScale.value = tier.alphaScale * attractAlpha;
-    u.uBoneMix.value = dotsConfig.boneMix;
+    u.uBoneMixA.value = boneMixA;
+    u.uBoneMixB.value = boneMixB;
+    u.uTone.value = tone;
+    u.uReducedMotion.value = reducedMotion ? 1 : 0;
     u.uReveal.value = reveal;
     u.uOpacity.value = opacity;
   }

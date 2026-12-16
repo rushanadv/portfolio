@@ -31,7 +31,10 @@ export function About() {
           </span>
         </Line>
       </h2>
-      <div className="v4-about-stage" data-stage="about" aria-hidden="true" />
+      <div className="v4-about-stage" data-stage="about" aria-hidden="true">
+        <div className="v4-about-anchor" data-dots="name" />
+        <div className="v4-about-anchor" data-dots="stats" />
+      </div>
       <div className="v4-about-body" data-reveal>
         {sentences.map((sentence, i) => (
           <p key={i}>

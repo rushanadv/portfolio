@@ -54,6 +54,7 @@ export function Capabilities({
     >
       <div
         className="v4-capabilities-stage"
+        data-dots="hackathons"
         data-stage="capabilities"
         aria-hidden="true"
       />

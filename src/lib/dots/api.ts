@@ -1,0 +1,86 @@
+import { listFormations } from "./formations";
+
+export type DotsEventName = "formed" | "morph" | "burst";
+
+export interface DotsEventPayloads {
+  formed: { id: string };
+  morph: { from: string; to: string; t: number };
+  burst: { x: number; y: number; strength: number };
+}
+
+type DotsListener<K extends DotsEventName> = (
+  payload: DotsEventPayloads[K],
+) => void;
+
+export interface DotsController {
+  morphTo: (id: string, opts?: { duration?: number }) => Promise<void>;
+  burst: (x?: number, y?: number, strength?: number) => void;
+  attract: (x?: number, y?: number) => void;
+  release: () => void;
+  pulse: () => void;
+  getState: () => { from: string; to: string; t: number };
+}
+
+let controller: DotsController | null = null;
+const listeners: { [K in DotsEventName]: Set<DotsListener<K>> } = {
+  formed: new Set(),
+  morph: new Set(),
+  burst: new Set(),
+};
+
+export function attachDotsController(next: DotsController | null) {
+  controller = next;
+}
+
+export function emitDotsEvent<K extends DotsEventName>(
+  event: K,
+  payload: DotsEventPayloads[K],
+) {
+  for (const cb of listeners[event]) {
+    try {
+      cb(payload);
+    } catch {}
+  }
+}
+
+export const dots = {
+  morphTo(id: string, opts?: { duration?: number }): Promise<void> {
+    if (!controller) return Promise.resolve();
+    return controller.morphTo(id, opts);
+  },
+
+  burst(x?: number, y?: number, strength?: number) {
+    controller?.burst(x, y, strength);
+  },
+
+  attract(x?: number, y?: number) {
+    controller?.attract(x, y);
+  },
+
+  release() {
+    controller?.release();
+  },
+
+  pulse() {
+    controller?.pulse();
+  },
+
+  on<K extends DotsEventName>(event: K, cb: DotsListener<K>): () => void {
+    listeners[event].add(cb);
+    return () => {
+      listeners[event].delete(cb);
+    };
+  },
+
+  listFormations,
+
+  getState() {
+    return controller?.getState() ?? { from: "portrait", to: "portrait", t: 0 };
+  },
+};
+
+export function exposeDotsGlobal() {
+  if (typeof window !== "undefined") {
+    (window as unknown as { dots?: typeof dots }).dots = dots;
+  }
+}

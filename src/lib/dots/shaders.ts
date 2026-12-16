@@ -94,11 +94,7 @@ vec3 curlNoise(vec3 p) {
 `;
 
 const TARGET_HELPER = /* glsl */ `
-vec3 computeHomeTarget(vec4 tA, vec4 tB, float morph, float seed, vec3 anchorPos, vec2 anchorScale, vec2 tilt) {
-  float m = clamp((morph - seed * 0.36) / 0.64, 0.0, 1.0);
-  float mt = m * m * (3.0 - 2.0 * m);
-  vec3 local = mix(tA.xyz, tB.xyz, mt);
-
+vec3 applyTilt(vec3 local, vec2 tilt) {
   float cy = cos(tilt.y);
   float sy = sin(tilt.y);
   local.xz = mat2(cy, -sy, sy, cy) * local.xz;
@@ -106,12 +102,46 @@ vec3 computeHomeTarget(vec4 tA, vec4 tB, float morph, float seed, vec3 anchorPos
   float cx = cos(tilt.x);
   float sx = sin(tilt.x);
   local.yz = mat2(cx, -sx, sx, cx) * local.yz;
+  return local;
+}
 
-  return vec3(
-    anchorPos.x + local.x * anchorScale.x,
-    anchorPos.y + local.y * anchorScale.y,
-    anchorPos.z + local.z * anchorScale.x
+float staggeredMorph(float morph, float seed) {
+  float m = clamp((morph - seed * 0.36) / 0.64, 0.0, 1.0);
+  return m * m * (3.0 - 2.0 * m);
+}
+
+vec3 computeHomeTarget(
+  vec4 tA,
+  vec4 tB,
+  float morph,
+  float seed,
+  vec3 anchorPosA,
+  vec2 anchorScaleA,
+  vec3 anchorPosB,
+  vec2 anchorScaleB,
+  vec2 tilt,
+  float reducedMotion
+) {
+  vec3 localA = applyTilt(tA.xyz, tilt);
+  vec3 localB = applyTilt(tB.xyz, tilt);
+
+  vec3 worldA = vec3(
+    anchorPosA.x + localA.x * anchorScaleA.x,
+    anchorPosA.y + localA.y * anchorScaleA.y,
+    anchorPosA.z + localA.z * anchorScaleA.x
   );
+  vec3 worldB = vec3(
+    anchorPosB.x + localB.x * anchorScaleB.x,
+    anchorPosB.y + localB.y * anchorScaleB.y,
+    anchorPosB.z + localB.z * anchorScaleB.x
+  );
+
+  if (reducedMotion > 0.5) {
+    return morph < 0.5 ? worldA : worldB;
+  }
+
+  float mt = staggeredMorph(morph, seed);
+  return mix(worldA, worldB, mt);
 }
 `;
 
@@ -119,8 +149,10 @@ export const velocityFragmentShader = /* glsl */ `
 uniform sampler2D uTargetPosA;
 uniform sampler2D uTargetPosB;
 uniform float uMorph;
-uniform vec3 uAnchorPos;
-uniform vec2 uAnchorScale;
+uniform vec3 uAnchorPosA;
+uniform vec2 uAnchorScaleA;
+uniform vec3 uAnchorPosB;
+uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
 
 uniform float uDt;
@@ -185,7 +217,18 @@ void main() {
   float seed = pos.w;
   vec4 tA = texture2D(uTargetPosA, uv);
   vec4 tB = texture2D(uTargetPosB, uv);
-  vec3 home = computeHomeTarget(tA, tB, uMorph, seed, uAnchorPos, uAnchorScale, uTilt);
+  vec3 home = computeHomeTarget(
+    tA,
+    tB,
+    uMorph,
+    seed,
+    uAnchorPosA,
+    uAnchorScaleA,
+    uAnchorPosB,
+    uAnchorScaleB,
+    uTilt,
+    uReducedMotion
+  );
 
   vec3 toHome = home - pos.xyz;
   float distHome = length(toHome);
@@ -219,12 +262,14 @@ void main() {
   acc += attractForceVec;
 
   // Curl noise breathing + scroll turbulence + mid-morph swarm detour.
-  float morphArc = sin(clamp(uMorph, 0.0, 1.0) * 3.14159265);
+  float mt = staggeredMorph(uMorph, seed);
+  float pMid = sin(mt * 3.14159265);
   float scrollTurb = min(abs(uScrollVel), 80.0) * 0.08 * uScrollForce;
-  float totalCurl = uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + morphArc * 3.5;
+  float totalCurl = uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5;
   if (totalCurl > 0.001) {
     vec3 curl = curlNoise(pos.xyz * uCurlFreq + vec3(0.0, uTime * 0.16, seed * 0.7));
     acc += curl * totalCurl;
+    acc.z += sin(seed * 6.2831) * pMid * 3.2;
   }
 
   // Pointer hover repel with tangential sand swirl.
@@ -263,8 +308,10 @@ export const positionFragmentShader = /* glsl */ `
 uniform sampler2D uTargetPosA;
 uniform sampler2D uTargetPosB;
 uniform float uMorph;
-uniform vec3 uAnchorPos;
-uniform vec2 uAnchorScale;
+uniform vec3 uAnchorPosA;
+uniform vec2 uAnchorScaleA;
+uniform vec3 uAnchorPosB;
+uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
 uniform float uDt;
 uniform float uReducedMotion;
@@ -279,7 +326,18 @@ void main() {
   if (uReducedMotion > 0.5) {
     vec4 tA = texture2D(uTargetPosA, uv);
     vec4 tB = texture2D(uTargetPosB, uv);
-    vec3 home = computeHomeTarget(tA, tB, uMorph, pos.w, uAnchorPos, uAnchorScale, uTilt);
+    vec3 home = computeHomeTarget(
+      tA,
+      tB,
+      uMorph,
+      pos.w,
+      uAnchorPosA,
+      uAnchorScaleA,
+      uAnchorPosB,
+      uAnchorScaleB,
+      uTilt,
+      uReducedMotion
+    );
     gl_FragColor = vec4(home, pos.w);
     return;
   }
@@ -302,10 +360,14 @@ uniform float uPointSize;
 uniform float uPointScale;
 uniform float uMaxPointSize;
 uniform float uAlphaScale;
-uniform float uBoneMix;
+uniform float uBoneMixA;
+uniform float uBoneMixB;
+uniform float uTone;
+uniform float uReducedMotion;
 uniform float uReveal;
 uniform float uOpacity;
 uniform vec3 uBone;
+uniform vec3 uInk;
 uniform vec3 uAccent;
 
 varying vec3 vColor;
@@ -321,8 +383,9 @@ void main() {
   float speed = velData.w;
 
   float m = clamp((uMorph - seed * 0.36) / 0.64, 0.0, 1.0);
-  float mt = m * m * (3.0 - 2.0 * m);
+  float mt = uReducedMotion > 0.5 ? (uMorph < 0.5 ? 0.0 : 1.0) : m * m * (3.0 - 2.0 * m);
   vec4 colData = mix(colA, colB, mt);
+  float boneMix = mix(uBoneMixA, uBoneMixB, mt);
 
   vec4 mvPosition = modelViewMatrix * vec4(posData.xyz, 1.0);
   gl_Position = projectionMatrix * mvPosition;
@@ -332,13 +395,18 @@ void main() {
   float worldSize = uPointSize * 0.032 * sizeJitter * speedScale;
   gl_PointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.5, uMaxPointSize);
 
-  vec3 baseCol = mix(colData.rgb, uBone, uBoneMix);
+  vec3 baseCol = mix(colData.rgb, uBone, boneMix);
   float isSpark = step(0.97, seed);
   vec3 col = mix(baseCol, uAccent, isSpark * (0.86 + 0.14 * speed));
   col = mix(col, mix(uBone, uAccent, isSpark), speed * 0.38);
+  col = mix(col, uInk, uTone * (1.0 - isSpark * 0.92));
+
+  float fade = uReducedMotion > 0.5 ? abs(uMorph * 2.0 - 1.0) : 1.0;
+  float formMask = smoothstep(0.12, 0.35, colData.a);
+  float toneAlphaBoost = mix(1.0, mix(0.35, 2.2, formMask), uTone);
 
   vColor = col;
-  vAlpha = colData.a * uAlphaScale * uOpacity * uReveal * (0.86 + 0.34 * speed) * (1.0 + isSpark * 0.35);
+  vAlpha = colData.a * uAlphaScale * toneAlphaBoost * uOpacity * uReveal * fade * (0.86 + 0.34 * speed) * (1.0 + isSpark * 0.35);
 }
 `;
 

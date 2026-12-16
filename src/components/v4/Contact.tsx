@@ -17,6 +17,7 @@ export function Contact() {
       </p>
       <div
         className="v4-contact-stage"
+        data-dots="hello"
         data-stage="contact"
         aria-hidden="true"
       />

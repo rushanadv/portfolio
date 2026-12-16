@@ -83,7 +83,18 @@ export function FeaturedWork({ projects }: { projects: FeaturedCard[] }) {
   return (
     <ol className="v4-cards" ref={list}>
       {projects.map((project, i) => (
-        <li key={project.slug} className="v4-card" data-reveal>
+        <li
+          key={project.slug}
+          className="v4-card"
+          data-slug={project.slug}
+          data-reveal
+        >
+          <div
+            className="v4-card-dots"
+            data-dots={`project:${project.slug}`}
+            data-dots-trigger={`.v4-card[data-slug="${project.slug}"]`}
+            aria-hidden="true"
+          />
           <Link
             href={`/work/${project.slug}`}
             className="v4-card-link"

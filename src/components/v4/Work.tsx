@@ -25,11 +25,6 @@ export function Work() {
         </Line>
       </h2>
       <div className="v4-featured">
-        <div
-          className="v4-featured-stage"
-          data-stage="work"
-          aria-hidden="true"
-        />
         <FeaturedWork
           projects={featured.map((project) => ({
             slug: project.slug,

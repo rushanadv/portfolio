@@ -25,7 +25,8 @@ export interface SimAnchor {
 export interface SimStepParams {
   dt: number;
   time: number;
-  anchor: SimAnchor;
+  anchorA: SimAnchor;
+  anchorB: SimAnchor;
   tiltX: number;
   tiltY: number;
   pointerX: number;
@@ -51,8 +52,10 @@ export class DotsSim {
   private shockSlot = 0;
 
   // Pre-allocated uniforms to ensure zero per-frame allocations.
-  private uAnchorPos = new Vector3();
-  private uAnchorScale = new Vector2(1, 1);
+  private uAnchorPosA = new Vector3();
+  private uAnchorScaleA = new Vector2(1, 1);
+  private uAnchorPosB = new Vector3();
+  private uAnchorScaleB = new Vector2(1, 1);
   private uTilt = new Vector2(0, 0);
   private uPointer = new Vector2(0, 0);
   private uPointerVel = new Vector2(0, 0);
@@ -94,7 +97,6 @@ export class DotsSim {
         posArr[p4 + 1] = ty;
         posArr[p4 + 2] = tz;
       } else {
-        // Subtle organic spread on initial mount so the portrait breathes into focus.
         const angle = seed * Math.PI * 2;
         const spread =
           (0.04 + (0.14 * ((i * 7) % 13)) / 13) * initialAnchor.width;
@@ -110,8 +112,10 @@ export class DotsSim {
       velArr[p4 + 3] = 0;
     }
 
-    this.uAnchorPos.set(initialAnchor.x, initialAnchor.y, 0);
-    this.uAnchorScale.set(initialAnchor.width, initialAnchor.height);
+    this.uAnchorPosA.set(initialAnchor.x, initialAnchor.y, 0);
+    this.uAnchorScaleA.set(initialAnchor.width, initialAnchor.height);
+    this.uAnchorPosB.set(initialAnchor.x, initialAnchor.y, 0);
+    this.uAnchorScaleB.set(initialAnchor.width, initialAnchor.height);
 
     this.velVar = this.gpu.addVariable(
       "textureVelocity",
@@ -131,8 +135,10 @@ export class DotsSim {
       uTargetPosA: { value: targetPosTex },
       uTargetPosB: { value: targetPosTex },
       uMorph: { value: 0 },
-      uAnchorPos: { value: this.uAnchorPos },
-      uAnchorScale: { value: this.uAnchorScale },
+      uAnchorPosA: { value: this.uAnchorPosA },
+      uAnchorScaleA: { value: this.uAnchorScaleA },
+      uAnchorPosB: { value: this.uAnchorPosB },
+      uAnchorScaleB: { value: this.uAnchorScaleB },
       uTilt: { value: this.uTilt },
       uDt: { value: 0.016 },
       uTime: { value: 0 },
@@ -164,8 +170,10 @@ export class DotsSim {
       uTargetPosA: { value: targetPosTex },
       uTargetPosB: { value: targetPosTex },
       uMorph: { value: 0 },
-      uAnchorPos: { value: this.uAnchorPos },
-      uAnchorScale: { value: this.uAnchorScale },
+      uAnchorPosA: { value: this.uAnchorPosA },
+      uAnchorScaleA: { value: this.uAnchorScaleA },
+      uAnchorPosB: { value: this.uAnchorPosB },
+      uAnchorScaleB: { value: this.uAnchorScaleB },
       uTilt: { value: this.uTilt },
       uDt: { value: 0.016 },
       uReducedMotion: { value: reducedMotion ? 1 : 0 },
@@ -207,8 +215,10 @@ export class DotsSim {
     const dt = Math.min(params.dt, 0.033);
     if (dt <= 0) return;
 
-    this.uAnchorPos.set(params.anchor.x, params.anchor.y, 0);
-    this.uAnchorScale.set(params.anchor.width, params.anchor.height);
+    this.uAnchorPosA.set(params.anchorA.x, params.anchorA.y, 0);
+    this.uAnchorScaleA.set(params.anchorA.width, params.anchorA.height);
+    this.uAnchorPosB.set(params.anchorB.x, params.anchorB.y, 0);
+    this.uAnchorScaleB.set(params.anchorB.width, params.anchorB.height);
     this.uTilt.set(params.tiltX, params.tiltY);
     this.uPointer.set(params.pointerX, params.pointerY);
     this.uPointerVel.set(params.pointerVx, params.pointerVy);

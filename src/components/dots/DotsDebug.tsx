@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { dots } from "@/lib/dots/api";
 import {
   DEFAULT_DOTS_CONFIG,
   dotsConfig,
   dotsRuntime,
   type DotsConfig,
   type PortraitSampleMode,
+  type WorkDotsMode,
 } from "@/lib/dots/config";
 import type { GpuTier } from "@/lib/dots/tiers";
 
-type NumericKey = Exclude<keyof DotsConfig, "sampleMode">;
+type NumericKey = Exclude<keyof DotsConfig, "sampleMode" | "workMode">;
 
 const SLIDERS: {
   key: NumericKey;
@@ -39,6 +41,15 @@ const SLIDERS: {
   { key: "boneMix", label: "Bone mix", min: 0, max: 1, step: 0.02 },
 ];
 
+const QUICK_FORMATIONS = [
+  "portrait",
+  "name",
+  "stats",
+  "project:docsdrive",
+  "hackathons",
+  "hello",
+];
+
 export function DotsDebug() {
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(true);
@@ -47,11 +58,17 @@ export function DotsDebug() {
     tier: GpuTier;
     count: number;
     attract: boolean;
+    fromId: string;
+    toId: string;
+    morphT: number;
   }>({
     fps: 60,
     tier: "high",
     count: 0,
     attract: false,
+    fromId: "portrait",
+    toId: "portrait",
+    morphT: 0,
   });
   const [values, setValues] = useState<DotsConfig>(() => ({ ...dotsConfig }));
 
@@ -67,8 +84,11 @@ export function DotsDebug() {
         tier: dotsRuntime.tier,
         count: dotsRuntime.count,
         attract: dotsRuntime.attractHold,
+        fromId: dotsRuntime.fromId,
+        toId: dotsRuntime.toId,
+        morphT: dotsRuntime.morphT,
       });
-    }, 200);
+    }, 180);
     return () => window.clearInterval(id);
   }, []);
 
@@ -85,10 +105,17 @@ export function DotsDebug() {
     dotsRuntime.debugSetSampleMode?.(mode);
   };
 
+  const setWorkMode = (mode: WorkDotsMode) => {
+    dotsConfig.workMode = mode;
+    setValues((prev) => ({ ...prev, workMode: mode }));
+    dotsRuntime.debugSetWorkMode?.(mode);
+  };
+
   const reset = () => {
     Object.assign(dotsConfig, DEFAULT_DOTS_CONFIG);
     setValues({ ...DEFAULT_DOTS_CONFIG });
     dotsRuntime.debugSetSampleMode?.(DEFAULT_DOTS_CONFIG.sampleMode);
+    dotsRuntime.debugSetWorkMode?.(DEFAULT_DOTS_CONFIG.workMode);
   };
 
   return (
@@ -99,7 +126,7 @@ export function DotsDebug() {
         right: 16,
         bottom: 16,
         zIndex: 95,
-        width: open ? 290 : "auto",
+        width: open ? 304 : "auto",
         padding: "10px 12px",
         background: "rgba(11, 11, 12, 0.92)",
         border: "1px solid rgba(236, 233, 226, 0.18)",
@@ -140,7 +167,11 @@ export function DotsDebug() {
       </div>
 
       {open && (
-        <div style={{ marginTop: 10, display: "grid", gap: 6 }}>
+        <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
+          <div style={{ color: "rgba(236,233,226,0.66)", fontSize: 10 }}>
+            morph: {stats.fromId} → {stats.toId} ({stats.morphT.toFixed(2)})
+          </div>
+
           <div style={{ display: "flex", gap: 4 }}>
             {(["high", "mid", "low", "2d"] as const).map((t) => (
               <button
@@ -190,6 +221,65 @@ export function DotsDebug() {
                 }}
               >
                 sample: {m}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", gap: 4 }}>
+            {(["text", "image"] as const).map((wm) => (
+              <button
+                key={wm}
+                type="button"
+                onClick={() => setWorkMode(wm)}
+                style={{
+                  flex: 1,
+                  padding: "4px 0",
+                  border: "1px solid",
+                  borderColor:
+                    values.workMode === wm
+                      ? "#ff4f1f"
+                      : "rgba(236,233,226,0.16)",
+                  background:
+                    values.workMode === wm
+                      ? "rgba(255,79,31,0.16)"
+                      : "transparent",
+                  color: "#ece9e2",
+                  borderRadius: 3,
+                  font: "inherit",
+                }}
+              >
+                work: {wm}
+              </button>
+            ))}
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: 4,
+            }}
+          >
+            {QUICK_FORMATIONS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => void dots.morphTo(id, { duration: 1000 })}
+                style={{
+                  padding: "3px 4px",
+                  border: "1px solid rgba(236,233,226,0.16)",
+                  background:
+                    stats.toId === id ? "rgba(255,79,31,0.16)" : "transparent",
+                  color: "#ece9e2",
+                  borderRadius: 3,
+                  font: "inherit",
+                  fontSize: 10,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {id.replace("project:", "")}
               </button>
             ))}
           </div>
