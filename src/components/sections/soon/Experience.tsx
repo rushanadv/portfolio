@@ -1,6 +1,6 @@
 import { ComingSoon } from "../interludes/Interludes";
 import { CommitLine } from "./SoonExtras";
-import { RevealTitle } from "../../ui/RevealTitle";
+import { GlyphHeading } from "../../ui/GlyphHeading";
 import { site } from "@/content/site";
 import { ExperienceMotion } from "./ExperienceMotion";
 
@@ -35,7 +35,7 @@ export function Experience({ chapter = "05" }: { chapter?: string }) {
         <p className="section-label" data-decrypt="">
           {chapter} / experience
         </p>
-        <RevealTitle id="experience-title">Experience</RevealTitle>
+        <GlyphHeading id="experience-title" text="Experience" />
         {!empty && (
           <p className="git-command">
             <span aria-hidden="true">$ </span>git log --graph

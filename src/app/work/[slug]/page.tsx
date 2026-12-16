@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ChannelBackLink } from "@/components/ui/ChannelBackLink";
+import { GlyphHeading } from "@/components/ui/GlyphHeading";
 import { RevealTitle } from "@/components/ui/RevealTitle";
 import { notFound } from "next/navigation";
 import { CaseChoreography } from "@/components/sections/work/CaseChoreography";
@@ -95,7 +96,7 @@ export default async function ProjectPage({ params }: Props) {
                 {project.origin.detail && ` · ${project.origin.detail}`}
               </p>
             )}
-            <h1>{project.title}</h1>
+            <GlyphHeading as="h1" text={project.title} />
             <ul className="project-stack" aria-label="Project stack">
               {project.stack.map((item) => (
                 <li key={item}>[ {item} ]</li>

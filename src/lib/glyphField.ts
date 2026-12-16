@@ -14,6 +14,8 @@ type GlyphFieldOptions = {
   color: string | (() => string);
   cell: number | ((width: number) => number);
   onSettle?: () => void;
+  assembly?: { duration: number; stagger: number } | false;
+  restOpacity?: number;
 };
 
 type Particle = Home & {
@@ -24,9 +26,12 @@ type Particle = Home & {
   opacity: number;
   targetOpacity: number;
   glyph: number;
+  originX?: number;
+  originY?: number;
 };
 
 const frameMs = 1000 / 60;
+const maxSimulatingFields = 3;
 const fields = new Map<Element, (visible: boolean) => void>();
 const activeFields = new Set<(steps: number) => void>();
 let observer: IntersectionObserver | undefined;
@@ -42,7 +47,11 @@ function tick(now: number) {
   const steps = Math.floor((elapsed + 0.05) / frameMs);
   if (steps > 0) {
     elapsed -= steps * frameMs;
-    for (const step of activeFields) step(steps);
+    let count = 0;
+    for (const step of activeFields) {
+      step(steps);
+      if (++count === maxSimulatingFields) break;
+    }
   }
   schedule();
 }
@@ -76,7 +85,7 @@ function observe(
   };
 }
 
-function samplePixels(
+export function samplePixels(
   context: CanvasRenderingContext2D,
   width: number,
   height: number,
@@ -142,7 +151,14 @@ export function sampleImage(
 }
 
 export function createGlyphField(options: GlyphFieldOptions) {
-  const { canvas, color, cell, onSettle } = options;
+  const {
+    canvas,
+    color,
+    cell,
+    onSettle,
+    assembly,
+    restOpacity = 0.55,
+  } = options;
   const context = canvas.getContext("2d");
   const mask = document.createElement("canvas");
   const maskContext = mask.getContext("2d", { willReadFrequently: true });
@@ -157,6 +173,10 @@ export function createGlyphField(options: GlyphFieldOptions) {
   let spacing = 8;
   let radius = 110;
   let ink = "";
+  let assemblyTime = 0;
+  let assemblyLeft = 0;
+  let assemblySpan = 1;
+  let assembling = false;
   let visible = false;
   let unsettled = false;
   let destroyed = false;
@@ -170,6 +190,7 @@ export function createGlyphField(options: GlyphFieldOptions) {
     if (!context || !width || !height) return;
     context.clearRect(0, 0, width, height);
     for (const p of particles) {
+      if (p.opacity <= 0) continue;
       const drift = Math.min(1, Math.hypot(p.x - p.hx, p.y - p.hy) / 60);
       const split = drift > 0.3;
       const glyph = split ? alphabet[p.glyph] : "#";
@@ -180,7 +201,8 @@ export function createGlyphField(options: GlyphFieldOptions) {
         context.fillStyle = "#6cf6ff";
         context.fillText(glyph, p.x + 1, p.y);
       }
-      context.globalAlpha = p.opacity * (0.55 + drift * 0.45);
+      context.globalAlpha =
+        p.opacity * (restOpacity + drift * (1 - restOpacity));
       context.fillStyle = ink;
       context.fillText(glyph, p.x, p.y);
     }
@@ -250,6 +272,26 @@ export function createGlyphField(options: GlyphFieldOptions) {
   }
 
   function step(steps: number) {
+    if (assembling && assembly) {
+      assemblyTime += steps * frameMs;
+      const { duration, stagger } = assembly;
+      for (const p of particles) {
+        const delay = ((p.hx - assemblyLeft) / assemblySpan) * stagger;
+        const progress = Math.max(
+          0,
+          Math.min(1, (assemblyTime - delay) / (duration - stagger)),
+        );
+        const remaining = (1 - progress) ** 3;
+        p.x = p.hx + (p.originX ?? 0) * remaining;
+        p.y = p.hy + (p.originY ?? 0) * remaining;
+        p.opacity = Math.min(1, progress * 5);
+      }
+      assembling = assemblyTime < duration;
+      draw();
+      if (!assembling && !pointer.hover && !pointer.pulse) settle();
+      return;
+    }
+
     let moving = true;
     for (let i = 0; i < steps && moving; i++) moving = advance();
     draw();
@@ -262,15 +304,38 @@ export function createGlyphField(options: GlyphFieldOptions) {
     mask.height = height;
     const homes = sampler(maskContext, width, height, spacing);
     const calm = motion.matches;
-    if (calm || !particles.length) {
+    const hadParticles = particles.length > 0;
+    if (calm || !hadParticles || assembling) {
+      const staticShape = calm || assembly === false;
+      assembling = !staticShape && Boolean(assembly) && homes.length > 0;
+      if (assembling) {
+        let min = width;
+        let max = 0;
+        for (const home of homes) {
+          min = Math.min(min, home.x);
+          max = Math.max(max, home.x);
+        }
+        assemblyLeft = min;
+        assemblySpan = Math.max(1, max - min);
+      }
       particles = homes.map(({ x, y }) => ({
+        originX: assembling
+          ? (Math.random() - 0.5) * Math.min(270, width * 0.6)
+          : undefined,
+        originY: assembling ? (Math.random() - 0.5) * height * 1.6 : undefined,
         hx: x,
         hy: y,
-        x: calm ? x : x + (Math.random() - 0.5) * width * 0.6,
-        y: calm ? y : y + (Math.random() - 0.5) * height * 2,
+        x:
+          staticShape || assembling
+            ? x
+            : x + (Math.random() - 0.5) * width * 0.6,
+        y:
+          staticShape || assembling
+            ? y
+            : y + (Math.random() - 0.5) * height * 2,
         vx: 0,
         vy: 0,
-        opacity: 1,
+        opacity: assembling ? 0 : 1,
         targetOpacity: 1,
         glyph: Math.floor(Math.random() * alphabet.length),
       }));
@@ -328,7 +393,8 @@ export function createGlyphField(options: GlyphFieldOptions) {
             });
     }
     draw();
-    if (!calm && particles.length) wake();
+    if (!calm && particles.length && (assembly !== false || hadParticles))
+      wake();
     else if (unsettled) settle();
   }
 

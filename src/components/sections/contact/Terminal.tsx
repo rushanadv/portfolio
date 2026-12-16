@@ -1,4 +1,4 @@
-import { RevealTitle } from "../../ui/RevealTitle";
+import { GlyphHeading } from "../../ui/GlyphHeading";
 import { site } from "@/content/site";
 import { TerminalWindow } from "./TerminalWindow";
 import { ContactExtras, TerminalBoot } from "./ContactExtras";
@@ -17,7 +17,7 @@ export function Terminal({ chapter = "06" }: { chapter?: string }) {
         <p className="section-label" data-decrypt="">
           {chapter} / contact
         </p>
-        <RevealTitle id="contact-title">Contact</RevealTitle>
+        <GlyphHeading id="contact-title" text="Contact" />
         <a
           className={styles.email}
           href={`mailto:${site.email}`}

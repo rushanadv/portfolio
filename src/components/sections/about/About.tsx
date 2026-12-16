@@ -1,4 +1,4 @@
-import { RevealTitle } from "../../ui/RevealTitle";
+import { GlyphHeading } from "../../ui/GlyphHeading";
 import { AboutIdCard } from "./AboutIdCard";
 import { AboutTerminal } from "./AboutTerminal";
 import styles from "./about.module.css";
@@ -19,7 +19,7 @@ export function About() {
           <p className="section-label" data-decrypt="">
             02 / about
           </p>
-          <RevealTitle id="about-title">About</RevealTitle>
+          <GlyphHeading id="about-title" text="About" />
         </div>
         <AboutTerminal />
         <AboutIdCard />
