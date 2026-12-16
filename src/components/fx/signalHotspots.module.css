@@ -1,0 +1,142 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  font-family: var(--font-jetbrains), monospace;
+}
+
+.hotspot,
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.hotspot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--phosphor);
+  border-radius: 50%;
+}
+
+.hotspot[data-facing] {
+  pointer-events: auto;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--background);
+  box-shadow: 0 0 8px var(--phosphor-glow);
+}
+
+.mark::before,
+.mark::after {
+  content: "";
+  border-radius: 50%;
+}
+
+.mark::before {
+  width: 2px;
+  height: 2px;
+  background: currentColor;
+}
+
+.mark::after {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid currentColor;
+}
+
+.hotspot[data-facing] .mark::after {
+  animation: signal-pulse 2.3s ease-out infinite;
+}
+
+@keyframes signal-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scale(1.24);
+    opacity: 0.66;
+  }
+}
+
+.label {
+  position: absolute;
+  left: calc(50% + 13px);
+  white-space: nowrap;
+  padding: 0.2em 0.35em;
+  background: var(--background);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.hotspot[data-left] .label {
+  left: auto;
+  right: calc(50% + 13px);
+}
+
+.card {
+  width: min(16rem, 36vw);
+  padding: 0.95rem 2.35rem 1rem 1rem;
+  border: 1px solid var(--phosphor);
+  background: #050607;
+  box-shadow: 0 8px 38px #000b;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  visibility: hidden;
+  z-index: 2;
+}
+
+.card[data-placed]:not([hidden]) {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.card h3 {
+  margin-bottom: 0.45rem;
+  color: var(--phosphor);
+  font-size: 0.86rem;
+}
+
+.close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--phosphor);
+}
+
+.type {
+  display: grid;
+}
+
+.type > span {
+  grid-area: 1 / 1;
+}
+
+.reserve {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    display: none;
+  }
+}

@@ -19,6 +19,7 @@ import { SectionFlow } from "./SectionFlow";
 import { ConsoleSignature } from "../fx/ConsoleSignature";
 import { Screensaver } from "../fx/Screensaver";
 import { TerminalShortcuts } from "./TerminalShortcuts";
+import { SignalHotspots } from "@/components/fx/SignalHotspots";
 import { SceneMount } from "@/components/canvas/SceneMount";
 
 export function SiteInterface({
@@ -47,6 +48,7 @@ export function SiteInterface({
   return (
     <>
       <SceneMount avatarAssets={avatarAssets} calendar={calendar} />
+      <SignalHotspots />
       <div className="crt-overlay" aria-hidden="true" />
       <Gate githubStatus={githubStatus} />
       <ScrollVelocityGlitch />

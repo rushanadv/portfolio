@@ -39,9 +39,35 @@ export function createSignalPointer() {
     for (const sample of samples) sample.strength = 0;
   }
 
+  function locate(
+    { camera, size }: PointerFrame,
+    x: number,
+    y: number,
+    curvature: number,
+  ) {
+    if (!size.width || !size.height) return null;
+    const u = (x - size.left) / size.width - 0.5;
+    const v = 0.5 - (y - size.top) / size.height;
+    const warp = 1 + (u * u + v * v) * MathUtils.clamp(curvature, 0, 0.2);
+    ray.setFromCamera(screen.set(u * warp * 2, v * warp * 2), camera);
+    return ray.ray.intersectPlane(plane, hit);
+  }
+
+  function push(strength: number, speed?: Vector3) {
+    const sample = samples[head];
+    sample.position.copy(hit);
+    if (speed) sample.velocity.copy(speed).clampLength(0, 5);
+    else sample.velocity.set(0, 0, 0);
+    sample.strength = strength;
+    head = (head + 1) % trailLength;
+  }
+
   return {
     packed,
     velocities,
+    pulse(frame: PointerFrame, x: number, y: number, curvature: number) {
+      if (active && locate(frame, x, y, curvature)) push(1);
+    },
     setActive(value: boolean) {
       if (active && !value) clear();
       active = value;
@@ -76,26 +102,13 @@ export function createSignalPointer() {
           document.hidden
         )
           return;
-        const { camera, size } = frame();
-        if (!size.width || !size.height) return;
-        const x = (event.clientX - size.left) / size.width - 0.5;
-        const y = 0.5 - (event.clientY - size.top) / size.height;
-        // The CRT pass samples the warped location, so the ray follows the visible pointer.
-        const warp = 1 + (x * x + y * y) * MathUtils.clamp(curvature(), 0, 0.2);
-        ray.setFromCamera(screen.set(x * warp * 2, y * warp * 2), camera);
-        if (!ray.ray.intersectPlane(plane, hit)) return;
+        if (!locate(frame(), event.clientX, event.clientY, curvature())) return;
         const dt = (event.timeStamp - lastTime) / 1000;
         lastTime = event.timeStamp;
         if (dt >= 0 && dt < 0.17) {
           velocity.subVectors(hit, previous).divideScalar(Math.max(0.008, dt));
           const speed = velocity.length();
-          if (speed > 0.035) {
-            const sample = samples[head];
-            sample.position.copy(hit);
-            sample.velocity.copy(velocity).clampLength(0, 5);
-            sample.strength = Math.min(1, speed / 4.5);
-            head = (head + 1) % trailLength;
-          }
+          if (speed > 0.035) push(Math.min(1, speed / 4.5), velocity);
         }
         previous.copy(hit);
       };

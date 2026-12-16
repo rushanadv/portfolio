@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const glyphs = "#%/01<>+=*";
+import { scrambleGlyphs } from "@/lib/scrambleGlyphs";
 const selector = ".hud nav a, .hud nav button, .section-label, [data-scramble]";
 
 /** Nav links and labels scramble briefly when hovered. Text-only elements only. */
@@ -30,11 +30,11 @@ export function HoverScramble() {
       let step = 0;
       const timer = window.setInterval(() => {
         step += 1;
-        text.data = Array.from(final, (char, i) =>
-          char === " " || i < step / 1.5
-            ? char
-            : glyphs[(i * 3 + step) % glyphs.length],
-        ).join("");
+        text.data = scrambleGlyphs(
+          final,
+          step,
+          step / (1.5 * Math.max(1, final.length)),
+        );
         if (step / 1.5 >= final.length) {
           window.clearInterval(timer);
           text.data = final;

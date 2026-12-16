@@ -14,6 +14,11 @@ import {
   type Points,
 } from "three";
 import type { AsciiControls } from "@/lib/asciiControls";
+import {
+  setSignalObjectSection,
+  signalObjectState,
+  type SignalSection,
+} from "@/lib/signalObjectState";
 import { createSignalPointer } from "@/lib/signalPointer";
 import { scrollSignal } from "@/lib/lenis";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -26,10 +31,9 @@ import {
 } from "@/shaders/signalObject";
 
 const shapeFor = { about: 0, work: 1, experience: 2, contact: 3 } as const;
-type AnchorSection = keyof typeof shapeFor;
-const sections = Object.keys(shapeFor) as AnchorSection[];
+const sections = Object.keys(shapeFor) as SignalSection[];
 
-function hasShape(section: Section): section is AnchorSection {
+function hasShape(section: Section): section is SignalSection {
   return Object.hasOwn(shapeFor, section);
 }
 
@@ -114,15 +118,16 @@ export function SignalObject({
   }, [count, pointer]);
   const placement = useMemo(
     () => ({
-      anchors: new Map<AnchorSection, HTMLElement>(),
+      anchors: new Map<SignalSection, HTMLElement>(),
       screen: new Vector2(),
       center: new Vector3(),
       edge: new Vector3(),
       ray: new Raycaster(),
       plane: new Plane(new Vector3(0, 0, 1), 0),
-      section: null as AnchorSection | null,
+      section: null as SignalSection | null,
       scale: 0,
       drawCount: 0,
+      rotationSpeed: 0.06,
     }),
     [],
   );
@@ -140,7 +145,10 @@ export function SignalObject({
     // The scene can finish loading before the server-rendered sections hydrate.
     refresh();
     window.addEventListener("resize", refresh);
-    return () => window.removeEventListener("resize", refresh);
+    return () => {
+      window.removeEventListener("resize", refresh);
+      placement.anchors.get("about")?.removeAttribute("data-signal-lit");
+    };
   }, [placement]);
 
   useEffect(
@@ -151,10 +159,21 @@ export function SignalObject({
     [resources],
   );
 
-  useEffect(
-    () => pointer.listen(get, () => controls.curvature),
-    [controls, get, pointer],
-  );
+  useEffect(() => {
+    const stop = pointer.listen(get, () => controls.curvature);
+    signalObjectState.pulse = (x, y) =>
+      pointer.pulse(get(), x, y, controls.curvature);
+    return () => {
+      stop();
+      signalObjectState.pulse = null;
+      signalObjectState.camera = null;
+      signalObjectState.anchor = null;
+      signalObjectState.visible = false;
+      signalObjectState.opacity = 0;
+      signalObjectState.cardOpen = false;
+      setSignalObjectSection(null);
+    };
+  }, [controls, get, pointer]);
 
   useFrame(({ camera, size, viewport }, delta) => {
     if (!points.current) return;
@@ -198,6 +217,11 @@ export function SignalObject({
       rect.top + rect.height / 2 > size.top + size.height * 0.16 &&
       rect.top + rect.height / 2 < size.top + size.height * 0.84;
     const showing = Boolean(allowed && current === candidate && inView);
+    if (current === "about") {
+      placement.anchors
+        .get("about")
+        ?.toggleAttribute("data-signal-lit", showing);
+    }
     pointer.setActive(showing);
     uniforms.uTrailCount.value = pointer.update(delta);
     uniforms.uOpacity.value = MathUtils.damp(
@@ -207,10 +231,14 @@ export function SignalObject({
       dt,
     );
     opacity.current = uniforms.uOpacity.value;
+    signalObjectState.opacity = opacity.current;
     if (!showing && uniforms.uOpacity.value < 0.022) {
       object.visible = false;
       uniforms.uOpacity.value = 0;
       opacity.current = 0;
+      signalObjectState.opacity = 0;
+      signalObjectState.visible = false;
+      setSignalObjectSection(null);
       return;
     }
     if (!rect || !current) return;
@@ -258,7 +286,13 @@ export function SignalObject({
       3,
       dt,
     );
-    object.rotation.y += dt * 0.06;
+    placement.rotationSpeed = MathUtils.damp(
+      placement.rotationSpeed,
+      signalObjectState.cardOpen ? 0 : 0.06,
+      9,
+      dt,
+    );
+    object.rotation.y += dt * placement.rotationSpeed;
     object.scale.setScalar(
       Math.min(placement.scale, scale * 1.07) *
         (1 + 0.015 * Math.sin((uniforms.uTime.value * Math.PI) / 3)),
@@ -271,6 +305,21 @@ export function SignalObject({
       placement.drawCount = drawCount;
     }
     object.visible = true;
+    object.updateMatrix();
+    signalObjectState.camera = camera;
+    signalObjectState.viewport = size;
+    signalObjectState.anchor = rect;
+    signalObjectState.curvature = controls.curvature;
+    signalObjectState.matrix.copy(object.matrix);
+    signalObjectState.position.copy(object.position);
+    signalObjectState.scale = object.scale.x;
+    signalObjectState.rotationY = object.rotation.y;
+    const ready =
+      showing &&
+      opacity.current > 0.15 &&
+      Math.abs(uniforms.uMorph.value - shapeFor[current]) < 0.045;
+    signalObjectState.visible = object.visible;
+    setSignalObjectSection(current, ready);
   });
 
   return (

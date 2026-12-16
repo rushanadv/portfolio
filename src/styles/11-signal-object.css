@@ -38,6 +38,10 @@
     width: calc(100% + var(--gutter) - var(--signal-edge));
   }
 
+  body:has(#about [data-signal-anchor][data-signal-lit]) #hero .portrait-frame {
+    visibility: hidden;
+  }
+
   body:has(.scene[data-gpu-tier]) #work > [data-signal-anchor] {
     width: min(78vw, calc(var(--signal-height) * 1.65));
     margin-inline: auto var(--signal-edge);
