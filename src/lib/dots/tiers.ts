@@ -21,8 +21,8 @@ export const DOTS_TIERS: Record<DotsTier, TierSpec> = {
     size: 512,
     count: 512 * 512,
     dpr: [1, 2],
-    pointScale: 0.95,
-    alphaScale: 0.21,
+    pointScale: 1.06,
+    alphaScale: 0.215,
   },
   mid: {
     id: "mid",
@@ -38,7 +38,7 @@ export const DOTS_TIERS: Record<DotsTier, TierSpec> = {
     count: 128 * 128,
     dpr: [1, 1.5],
     pointScale: 1.62,
-    alphaScale: 0.45,
+    alphaScale: 0.56,
   },
 };
 

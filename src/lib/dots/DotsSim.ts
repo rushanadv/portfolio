@@ -60,8 +60,8 @@ export class DotsSim {
   private uPointer = new Vector2(0, 0);
   private uPointerVel = new Vector2(0, 0);
   private uAttractPos = new Vector2(0, 0);
-  private uShock0 = new Vector4(0, 0, -1, 0);
-  private uShock1 = new Vector4(0, 0, -1, 0);
+  readonly impactA = new Vector4(0, 0, -1, 0);
+  readonly impactB = new Vector4(0, 0, -1, 0);
 
   constructor(
     size: number,
@@ -152,8 +152,8 @@ export class DotsSim {
       uRepelRadius: { value: 1.2 },
       uRepelForce: { value: dotsConfig.repelForce },
       uSwirlForce: { value: dotsConfig.swirlForce },
-      uShock0: { value: this.uShock0 },
-      uShock1: { value: this.uShock1 },
+      uShock0: { value: this.impactA },
+      uShock1: { value: this.impactB },
       uShockSpeed: { value: dotsConfig.shockSpeed },
       uShockWidth: { value: dotsConfig.shockWidth },
       uAttractPos: { value: this.uAttractPos },
@@ -206,7 +206,7 @@ export class DotsSim {
     worldY: number,
     strength = dotsConfig.shockStrength,
   ) {
-    const slot = this.shockSlot === 0 ? this.uShock0 : this.uShock1;
+    const slot = this.shockSlot === 0 ? this.impactA : this.impactB;
     slot.set(worldX, worldY, 0, strength);
     this.shockSlot = 1 - this.shockSlot;
   }
@@ -224,13 +224,13 @@ export class DotsSim {
     this.uPointerVel.set(params.pointerVx, params.pointerVy);
     this.uAttractPos.set(params.attractX, params.attractY);
 
-    if (this.uShock0.z >= 0) {
-      this.uShock0.z += dt;
-      if (this.uShock0.z > 1.4) this.uShock0.z = -1;
+    if (this.impactA.z >= 0) {
+      this.impactA.z += dt;
+      if (this.impactA.z > 1.4) this.impactA.z = -1;
     }
-    if (this.uShock1.z >= 0) {
-      this.uShock1.z += dt;
-      if (this.uShock1.z > 1.4) this.uShock1.z = -1;
+    if (this.impactB.z >= 0) {
+      this.impactB.z += dt;
+      if (this.impactB.z > 1.4) this.impactB.z = -1;
     }
 
     const vu = this.velVar.material.uniforms;

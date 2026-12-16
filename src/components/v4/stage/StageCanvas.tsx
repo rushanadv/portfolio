@@ -155,17 +155,23 @@ export default function StageCanvas({
           gl.setClearColor(0x000000, 0);
           cleanupRef.current?.();
           const canvas = gl.domElement;
+          let recoverTimer = 0;
           const onLost = (e: Event) => {
             e.preventDefault();
             setContextLost(true);
+            document.documentElement.removeAttribute("data-v4-gl");
+            window.clearTimeout(recoverTimer);
+            recoverTimer = window.setTimeout(onFallback2d, 3500);
           };
           const onRestored = () => {
+            window.clearTimeout(recoverTimer);
             setContextLost(false);
             setContextKey((k) => k + 1);
           };
           canvas.addEventListener("webglcontextlost", onLost);
           canvas.addEventListener("webglcontextrestored", onRestored);
           cleanupRef.current = () => {
+            window.clearTimeout(recoverTimer);
             canvas.removeEventListener("webglcontextlost", onLost);
             canvas.removeEventListener("webglcontextrestored", onRestored);
           };
@@ -177,7 +183,9 @@ export default function StageCanvas({
           contextLost={contextLost}
           onDowngrade={onDowngrade}
         />
-        <DotsStage key={contextKey} tier={tier} onFallback2d={onFallback2d} />
+        {!contextLost && (
+          <DotsStage key={contextKey} tier={tier} onFallback2d={onFallback2d} />
+        )}
       </Canvas>
     </div>
   );

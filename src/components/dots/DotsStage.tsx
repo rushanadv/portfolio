@@ -286,8 +286,14 @@ export function DotsStage({
           portrait.posTex,
           s.reducedMotion,
         );
-        const points = new DotsPoints(tierSpec, gl, portrait.colTex);
-        scene.add(points.mesh);
+        const points = new DotsPoints(
+          tierSpec,
+          gl,
+          portrait.colTex,
+          sim.impactA,
+          sim.impactB,
+        );
+        scene.add(points.mesh, points.impact);
 
         engineRef.current = { sim, points, tierSpec, portrait };
 
@@ -416,7 +422,7 @@ export function DotsStage({
       }
       const eng = engineRef.current;
       if (eng) {
-        scene.remove(eng.points.mesh);
+        scene.remove(eng.points.mesh, eng.points.impact);
         eng.points.dispose();
         eng.sim.dispose();
         engineRef.current = null;
@@ -487,11 +493,18 @@ export function DotsStage({
   useEffect(() => {
     const s = stateRef.current;
 
+    let touchId: number | null = null;
+    let pressId: number | null = null;
+    const hasSelection = () => {
+      const selection = window.getSelection();
+      return Boolean(selection && !selection.isCollapsed);
+    };
+
     const isInteractive = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return false;
       return Boolean(
         target.closest(
-          "[data-dots-debug], a, button, input, textarea, select, summary, [role='button']",
+          "[data-dots-debug], a, button, input, textarea, select, summary, [role='button'], [contenteditable]:not([contenteditable='false']), dialog[open], [role='dialog']:not([hidden])",
         ),
       );
     };
@@ -501,11 +514,12 @@ export function DotsStage({
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (!e.isPrimary) return;
       if (
-        e.target instanceof Element &&
-        e.target.closest("[data-dots-debug]")
-      ) {
+        isInteractive(e.target) ||
+        hasSelection() ||
+        useV4.getState().intro !== "live"
+      )
         return;
-      }
+      pressId = e.pointerId;
 
       s.isDown = true;
       s.downAt = performance.now();
@@ -519,7 +533,7 @@ export function DotsStage({
     };
 
     const onMove = (e: PointerEvent) => {
-      if (!e.isPrimary) return;
+      if (!e.isPrimary || e.pointerId !== pressId) return;
       if (e.pointerType === "touch") {
         v4Signal.pointer.x = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
         v4Signal.pointer.y = -(e.clientY / Math.max(1, innerHeight)) * 2 + 1;
@@ -536,10 +550,9 @@ export function DotsStage({
     };
 
     const onUp = (e: PointerEvent) => {
-      if (!e.isPrimary || !s.isDown) {
-        if (e.pointerType === "touch") v4Signal.pointer.active = false;
-        return;
-      }
+      if (!e.isPrimary || e.pointerId !== pressId) return;
+      pressId = null;
+      if (!s.isDown) return;
       const elapsed = performance.now() - s.downAt;
       const moved = Math.hypot(
         e.clientX - s.downClientX,
@@ -559,7 +572,8 @@ export function DotsStage({
         !wasAttract &&
         elapsed < HOLD_ATTRACT_MS &&
         moved < 14 &&
-        !isInteractive(e.target)
+        !isInteractive(e.target) &&
+        !hasSelection()
       ) {
         const eng = engineRef.current;
         if (eng) {
@@ -578,12 +592,52 @@ export function DotsStage({
       }
     };
 
-    const onCancel = (e: PointerEvent) => {
+    const release = () => {
+      pressId = null;
       s.isDown = false;
       s.attractActive = false;
       dotsRuntime.attractHold = s.debugAttract || s.imperativeAttract;
-      if (e.pointerType === "touch") {
+    };
+
+    const onCancel = (e: PointerEvent) => {
+      if (e.pointerId !== pressId) return;
+      release();
+      if (e.pointerType === "touch" && touchId === null)
         v4Signal.pointer.active = false;
+    };
+    const onSelect = () => {
+      if (hasSelection() && pressId !== null) release();
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (
+        touchId !== null ||
+        s.reducedMotion ||
+        isInteractive(e.target) ||
+        hasSelection() ||
+        useV4.getState().intro !== "live"
+      )
+        return;
+      touchId = e.changedTouches[0]?.identifier ?? null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchId === null || s.reducedMotion) return;
+      for (let i = 0; i < e.touches.length; i++) {
+        const touch = e.touches[i];
+        if (touch.identifier !== touchId) continue;
+        v4Signal.pointer.x = (touch.clientX / Math.max(1, innerWidth)) * 2 - 1;
+        v4Signal.pointer.y = 1 - (touch.clientY / Math.max(1, innerHeight)) * 2;
+        v4Signal.pointer.active = true;
+        break;
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier !== touchId) continue;
+        touchId = null;
+        release();
+        v4Signal.pointer.active = false;
+        break;
       }
     };
 
@@ -591,11 +645,24 @@ export function DotsStage({
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onCancel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    window.addEventListener("blur", release);
+    document.addEventListener("selectionchange", onSelect);
     return () => {
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
+      window.removeEventListener("blur", release);
+      document.removeEventListener("selectionchange", onSelect);
+      release();
     };
   }, []);
 
@@ -880,6 +947,7 @@ export function DotsStage({
     pp.reducedMotion = s.reducedMotion;
     pp.opacity = s.opacity;
     eng.points.update(pp);
+    eng.points.updateImpact(stageState.view, s.opacity, s.reducedMotion);
   });
 
   return null;

@@ -91,7 +91,8 @@ export function sampleRgbaBuffer(
       const idx = yc + x;
       const nx = (x + 0.5) / width - 0.5;
       const vignette = useVignette
-        ? 1 - smoothstep(0.29, 0.49, Math.hypot(nx, ny))
+        ? (1 - smoothstep(0.29, 0.49, Math.hypot(nx, ny))) *
+          (1 - smoothstep(0.22, 0.48, ny))
         : 1;
 
       const luma = lumaGrid[idx];
@@ -179,6 +180,7 @@ export function sampleRgbaBuffer(
         const srcP = pixelIdx * 4;
         const dist = Math.hypot(jx, jy + 0.02);
         const vig = useVignette ? 1 - smoothstep(0.28, 0.49, dist) : 1;
+        const lowerFade = useVignette ? 1 - smoothstep(0.22, 0.49, -jy) : 1;
         const alphaF =
           mode === "bright"
             ? Math.min(1, (0.38 + luma * 0.62) * (0.25 + 0.75 * vig))
@@ -186,7 +188,7 @@ export function sampleRgbaBuffer(
         colData[p4] = pixels[srcP];
         colData[p4 + 1] = pixels[srcP + 1];
         colData[p4 + 2] = pixels[srcP + 2];
-        colData[p4 + 3] = Math.round(alphaF * 255);
+        colData[p4 + 3] = Math.round(alphaF * lowerFade * 255);
       }
     } else {
       // Excess particles become faint drifting ambient dust around the form.

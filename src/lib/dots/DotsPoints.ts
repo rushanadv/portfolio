@@ -6,6 +6,9 @@ import {
   DataTexture,
   NormalBlending,
   PerspectiveCamera,
+  Mesh,
+  PlaneGeometry,
+  Vector4,
   Points,
   ShaderMaterial,
   Texture,
@@ -13,16 +16,28 @@ import {
   WebGLRenderer,
 } from "three";
 import { dotsConfig } from "./config";
-import { pointsFragmentShader, pointsVertexShader } from "./shaders";
+import {
+  impactFragmentShader,
+  impactVertexShader,
+  pointsFragmentShader,
+  pointsVertexShader,
+} from "./shaders";
 import type { TierSpec } from "./tiers";
 
 export class DotsPoints {
   readonly mesh: Points<BufferGeometry, ShaderMaterial>;
+  readonly impact: Mesh<PlaneGeometry, ShaderMaterial>;
   private geometry: BufferGeometry;
   private material: ShaderMaterial;
   private bufferSize = new Vector2();
 
-  constructor(tier: TierSpec, renderer: WebGLRenderer, colTex: DataTexture) {
+  constructor(
+    tier: TierSpec,
+    renderer: WebGLRenderer,
+    colTex: DataTexture,
+    impactA: Vector4,
+    impactB: Vector4,
+  ) {
     const { size, count } = tier;
     this.geometry = new BufferGeometry();
 
@@ -66,6 +81,8 @@ export class DotsPoints {
         uPointScale: { value: 1 },
         uMaxPointSize: { value: maxPointSize },
         uAlphaScale: { value: tier.alphaScale },
+        uAttractBlend: { value: 0 },
+        uPointContrast: { value: tier.id === "high" ? 1 : 0 },
         uBoneMixA: { value: dotsConfig.boneMix },
         uBoneMixB: { value: dotsConfig.boneMix },
         uTone: { value: 0 },
@@ -80,6 +97,27 @@ export class DotsPoints {
 
     this.mesh = new Points(this.geometry, this.material);
     this.mesh.frustumCulled = false;
+    this.impact = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        vertexShader: impactVertexShader,
+        fragmentShader: impactFragmentShader,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          uImpactA: { value: impactA },
+          uImpactB: { value: impactB },
+          uView: { value: new Vector2() },
+          uSpeed: { value: dotsConfig.shockSpeed },
+          uTint: { value: display(0xff764a) },
+          uOpacity: { value: 1 },
+        },
+      }),
+    );
+    this.impact.frustumCulled = false;
+    this.impact.visible = false;
+    this.impact.renderOrder = 1;
   }
 
   setColorTextures(colA: DataTexture, colB: DataTexture = colA) {
@@ -123,8 +161,6 @@ export class DotsPoints {
     renderer.getDrawingBufferSize(this.bufferSize);
     const projY = camera.projectionMatrix.elements[5];
     const sizeAdapt = Math.max(0.58, Math.min(1.12, anchorWidth / 6.2));
-    const attractAlpha = 1 - attractBlend * 0.55;
-
     this.material.blending = tone >= 0.45 ? NormalBlending : AdditiveBlending;
 
     const u = this.material.uniforms;
@@ -133,7 +169,8 @@ export class DotsPoints {
     u.uMorph.value = morph;
     u.uPointSize.value = dotsConfig.pointSize * tier.pointScale * sizeAdapt;
     u.uPointScale.value = this.bufferSize.y * projY * 0.5;
-    u.uAlphaScale.value = tier.alphaScale * attractAlpha;
+    u.uAlphaScale.value = tier.alphaScale;
+    u.uAttractBlend.value = attractBlend;
     u.uBoneMixA.value = boneMixA;
     u.uBoneMixB.value = boneMixB;
     u.uTone.value = tone;
@@ -142,7 +179,22 @@ export class DotsPoints {
     u.uOpacity.value = opacity;
   }
 
+  updateImpact(view: Vector2, opacity: number, reducedMotion: boolean) {
+    const uniforms = this.impact.material.uniforms;
+    const a = uniforms.uImpactA.value.z;
+    const b = uniforms.uImpactB.value.z;
+    this.impact.visible =
+      !reducedMotion && ((a >= 0 && a < 0.62) || (b >= 0 && b < 0.62));
+    if (this.impact.visible) {
+      uniforms.uView.value.copy(view);
+      uniforms.uSpeed.value = dotsConfig.shockSpeed;
+      uniforms.uOpacity.value = opacity;
+    }
+  }
+
   dispose() {
+    this.impact.geometry.dispose();
+    this.impact.material.dispose();
     this.geometry.dispose();
     this.material.dispose();
   }

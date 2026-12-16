@@ -2,11 +2,16 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { DotsDebug } from "@/components/dots/DotsDebug";
 import { dotsRuntime } from "@/lib/dots/config";
 import { downgradeTier, isDotsTier } from "@/lib/dots/tiers";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
 import { useV4 } from "@/lib/v4/store";
+
+const DotsDebug = dynamic(
+  () =>
+    import("@/components/dots/DotsDebug").then((module) => module.DotsDebug),
+  { ssr: false },
+);
 
 const StageCanvas = dynamic(() => import("./stage/StageCanvas"), {
   ssr: false,
@@ -15,6 +20,8 @@ const StageCanvas = dynamic(() => import("./stage/StageCanvas"), {
 /** Fixed backdrop (guide rings), bone inversion layer, and WebGL particle stage. */
 export function Stage() {
   const [tier, setTier] = useState<GpuTier | null>(null);
+  const live = useV4((state) => state.intro === "live");
+  const [debug, setDebug] = useState(false);
   const [tierLocked, setTierLocked] = useState(false);
 
   useEffect(() => {
@@ -24,12 +31,15 @@ export function Stage() {
 
     const params = new URLSearchParams(window.location.search);
     const paramTier = params.get("tier");
+    setDebug(params.get("dots") === "debug");
     if (
       params.get("dots") === "debug" &&
       (paramTier === "2d" || isDotsTier(paramTier))
     ) {
       setTierLocked(true);
       setTier(paramTier);
+      dotsRuntime.tier = paramTier;
+      if (paramTier === "2d") dotsRuntime.count = 0;
       if (paramTier === "2d") {
         document.documentElement.removeAttribute("data-v4-gl");
         useV4.getState().finishTask("scene");
@@ -40,6 +50,8 @@ export function Stage() {
     void getGpuTier().then((result) => {
       if (!live) return;
       setTier(result);
+      dotsRuntime.tier = result;
+      if (result === "2d") dotsRuntime.count = 0;
       if (result === "2d") {
         document.documentElement.removeAttribute("data-v4-gl");
         useV4.getState().finishTask("scene");
@@ -79,6 +91,7 @@ export function Stage() {
     setTier((prev) => {
       if (!prev || prev === "2d") return "2d";
       const next = downgradeTier(prev);
+      dotsRuntime.tier = next;
       if (next === "2d") {
         document.documentElement.removeAttribute("data-v4-gl");
         useV4.getState().finishTask("scene");
@@ -120,7 +133,7 @@ export function Stage() {
           onFallback2d={handleFallback2d}
         />
       )}
-      <DotsDebug />
+      {debug && live && <DotsDebug />}
     </>
   );
 }

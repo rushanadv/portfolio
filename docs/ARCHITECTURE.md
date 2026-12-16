@@ -42,15 +42,15 @@ Portfolio web application for Rushan Advani, built with Next.js App Router, Reac
 - [src/lib/dots/tiers.ts](src/lib/dots/tiers.ts) — `DOTS_TIERS` specs (`high`: `512²` = 262,144; `mid`: `256²` = 65,536; `low`: `128²` = 16,384), `downgradeTier()`, `isDotsTier()`.
 - [src/lib/dots/config.ts](src/lib/dots/config.ts) — Mutable `dotsConfig` physics/render constants (`DEFAULT_DOTS_CONFIG`) and `dotsRuntime` telemetry (`fps`, `tier`, `count`, `fromId`, `toId`, `morphT`, `attractHold`).
 - [src/lib/dots/shaders.ts](src/lib/dots/shaders.ts) — GLSL for `velocityFragmentShader`, `positionFragmentShader`, `pointsVertexShader`, and `pointsFragmentShader`.
-- [src/lib/dots/DotsSim.ts](src/lib/dots/DotsSim.ts) — Wraps `GPUComputationRenderer` ping-pong `FloatType` (with `HalfFloatType` fallback) position & velocity textures, 2-slot shockwave rings, per-seed spring/damping, curl noise, repel, attract, and scroll turbulence.
-- [src/lib/dots/DotsPoints.ts](src/lib/dots/DotsPoints.ts) — `THREE.Points` renderer reading `uPosTex`/`uVelTex`/`uColTexA`/`uColTexB`, handling size attenuation, speed brightness, 3% `#ff4f1f` accent sparks by seed, and `AdditiveBlending` ↔ `NormalBlending` switching via `uTone`.
+- [src/lib/dots/DotsSim.ts](src/lib/dots/DotsSim.ts) — Wraps `GPUComputationRenderer` ping-pong `FloatType` (with `HalfFloatType` fallback) position & velocity textures, 2-slot shockwave rings, per-seed spring/damping, analytic curl field, repel, attract, and scroll turbulence.
+- [src/lib/dots/DotsPoints.ts](src/lib/dots/DotsPoints.ts) — `THREE.Points` renderer reading `uPosTex`/`uVelTex`/`uColTexA`/`uColTexB`, handling size attenuation, brightness, high-tier dot contrast, accent sparks, and `AdditiveBlending` ↔ `NormalBlending` switching via `uTone`. Owns the transient impact-ring mesh driven by the same two shockwave slots.
 - [src/lib/dots/sampleBuffer.ts](src/lib/dots/sampleBuffer.ts) — Worker-safe RGBA importance sampler using a bijective `Z_{2^k}` stride permutation; turns excess particles (when shapes cover smaller areas) into faint drifting ambient dust.
 - [src/lib/dots/sampler.worker.ts](src/lib/dots/sampler.worker.ts) — Module Web Worker running `OffscreenCanvas` image decode/sampling and transferred `ImageData` buffer sampling off the main thread.
 - [src/lib/dots/formations.ts](src/lib/dots/formations.ts) — Formation registry (`registerFormation`, `resolveFormation`, `getCachedFormation`, `clearFormationCache`, `listFormations`).
 - [src/lib/dots/siteFormations.ts](src/lib/dots/siteFormations.ts) — Registers all default formations derived from `src/content/site.ts` (`portrait`, `name`, `stats`, `project:<slug>`, `project-image:<slug>`, `hackathons`, `hello`, `field`).
 - [src/lib/dots/api.ts](src/lib/dots/api.ts) — Imperative `dots` API and event bus (`morphTo`, `burst`, `attract`, `release`, `pulse`, `on`, `listFormations`, `getState`), also attached as `window.dots`.
 - [src/components/dots/DotsStage.tsx](src/components/dots/DotsStage.tsx) — R3F lifecycle, ScrollTrigger `[data-dots]` choreography, pointer/touch gesture recognizer, overlap dimmer, and imperative controller binding.
-- [src/components/dots/DotsDebug.tsx](src/components/dots/DotsDebug.tsx) — Plain HTML debug overlay shown only when `?dots=debug` is in the URL.
+- [src/components/dots/DotsDebug.tsx](src/components/dots/DotsDebug.tsx) — Plain HTML debug overlay in a separate, deferred client chunk. It mounts after the intro when `?dots=debug` is set.
 - [src/components/v4/Stage.tsx](src/components/v4/Stage.tsx), [src/components/v4/stage/StageCanvas.tsx](src/components/v4/stage/StageCanvas.tsx), [src/components/v4/stage/stageState.ts](src/components/v4/stage/stageState.ts) — Tier lifecycle, `onScrollFrame` driver, visibility/off-screen pausing, and `webglcontextlost`/`webglcontextrestored` recovery.
 
 ### Imperative API (`src/lib/dots/api.ts`)
@@ -93,7 +93,7 @@ registerFormation("logo", {
   kind: "image",
   src: "/img/logo.webp",
   fit: "contain",
-  vignette: false, // true applies a soft circular edge mask (used on portrait)
+  vignette: false, // true applies a soft circular mask with an extra lower-edge fade (used on portrait)
 });
 
 // 2. Text source (waits for document.fonts.ready; "\n" splits lines; excess dots become dust)
@@ -137,14 +137,14 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
   - `low` (and mobile): `128²` (16,384 dots, `dpr: [1, 1.5]`)
   - `2d`: No WebGL2, missing `EXT_color_buffer_float` / `EXT_color_buffer_half_float`, or `MAX_VERTEX_TEXTURE_IMAGE_UNITS === 0` — skips `<Canvas>` and keeps the static hero portrait image visible.
   - **Adaptive downgrade:** While `intro === "live"`, tab is visible, and canvas is on screen, if rolling 2s FPS stays `< 45`, `Stage` steps down `high → mid → low → 2d`.
-- **Touch gestures:** Passive listeners on `window` ensure page scroll is never blocked; tap (`< 180ms`, `< 14px` movement) = shockwave blast, touch drag = repel, steady long-press (`>= 180ms`) = orbital attract, `pointerup`/`pointercancel` = release with overshoot.
+- **Touch gestures:** Passive listeners on `window` preserve native scroll. Touch positions keep updating through `touchmove` after the browser cancels pointer gestures; tap (`< 180ms`, `< 14px` movement) = shockwave blast, touch drag = repel, steady long-press (`>= 180ms`) = orbital attract, `pointerup`/`pointercancel` = release with overshoot.
 - **Reduced motion (`prefers-reduced-motion: reduce`):** Pointer forces, turbulence, tilt, and particle flight are disabled; formations cross-fade cleanly in place (`opacity` dips to `0` at `t = 0.5` where positions swap cleanly).
 
 ### Gotchas for Codex
 
 1. **Tone inversion (`Capabilities`):** `DotsStage` reads `useV4.getState().section === "capabilities"` to drive `uTone` (`0 → 1`) and switch from `AdditiveBlending` (bone/photo over `#0b0b0c` ink) to `NormalBlending` (`#0b0b0c` ink dots over `#ece9e2` bone). If you add another light section, extend `wantTone` in `DotsStage.tsx` (and `.v4-backdrop-light` in `v4.css`).
 2. **Data-driven content:** Keep `siteFormations.ts` reading counts and titles from `src/content/site.ts` (`origin.kind === "hackathon"`, `monthsBuilding`, `projectCountFloor`, `projects.filter((p) => p.featured)`).
-3. **Interactive controls vs shockwaves:** Clicks on `a`, `button`, `input`, `textarea`, `select`, `summary`, `[role="button"]`, and `[data-dots-debug]` are intentionally ignored by the tap/click blast handler. Wrap custom clickable Easter eggs (e.g. `DO NOT PRESS`, `⌘K` palette) in `<button>` / `[role="button"]` or `data-dots-debug` if they shouldn't also fire a canvas click blast, or call `dots.burst(...)` explicitly.
+3. **Interactive controls vs shockwaves:** Clicks on `a`, `button`, `input`, `textarea`, `select`, `summary`, `[role="button"]`, `[contenteditable]`, open dialogs, and `[data-dots-debug]` are ignored by hold and blast. Active text selections also suppress holds and blasts. Wrap custom clickable Easter eggs (e.g. `DO NOT PRESS`, `⌘K` palette) in `<button>` / `[role="button"]` or `data-dots-debug` if they shouldn't also fire a canvas click blast, or call `dots.burst(...)` explicitly.
 4. **No `window.scrollTo` while Lenis is active:** Use `scrollToElement()` from `@/lib/lenis` for programmatic jumps so Lenis stays in sync with `ScrollTrigger`.
 5. **URL debug switches:** `?dots=debug` opens the tuning panel; `?dots=debug&tier=high|mid|low|2d` locks a tier for testing; `?dots=debug&sample=dark|bright` switches portrait sampling; `?dots=debug&workDots=image|text` switches Work card formations.
 
@@ -153,4 +153,4 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
 - `Preloader` runs with `role="dialog" aria-modal="true"`, traps `Tab` focus between its two sound buttons until entered, and respects `prefers-reduced-motion: reduce`.
 - WebGL `<canvas>` and decorative crosshair SVG overlays sit in `aria-hidden="true"` layers; all portfolio copy remains real semantic DOM text; `2d` fallback preserves the static portrait image with zero canvas overhead.
 - Contact and certificate dialogs lock Lenis smooth scrolling cleanly while open.
-- Simulation pauses automatically when `document.hidden` is true, when the canvas leaves the viewport (`IntersectionObserver`), or during `webglcontextlost`, and rebuilds cleanly on `webglcontextrestored` or route return from `/work/[slug]`.
+- Simulation pauses automatically when `document.hidden` is true, when the canvas leaves the viewport (`IntersectionObserver`), or during `webglcontextlost`, and rebuilds on `webglcontextrestored` or route return from `/work/[slug]`. If restoration does not arrive within 3.5 seconds, the stage stays 2D.
