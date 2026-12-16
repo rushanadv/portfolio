@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { site } from "@/content/site";
 import { featuredProjects, projectCover } from "@/lib/projectMedia";
 import { gsap, registerScrollTrigger } from "@/lib/gsap";
 import { playSound } from "@/lib/audio";
@@ -505,7 +506,7 @@ export function WorkDeck() {
           data-magnet
           data-cursor="archive"
         >
-          + all projects <span aria-hidden="true">→</span>
+          all {site.projects.length} projects <span aria-hidden="true">→</span>
         </Link>
       </div>
     </section>

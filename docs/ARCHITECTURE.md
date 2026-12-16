@@ -17,7 +17,7 @@
 | `ui/`                 | Small reusable pieces: `RevealTitle`, `DecryptText`, `SectionLink`, `ClockTime`, `GlyphText` (canvas adapter for `lib/glyphField.ts`)                                                                        |
 | `sections/hero`       | The glyph portrait hero                                                                                                                                                                                      |
 | `sections/about`      | About, the dossier, the certificate vault                                                                                                                                                                    |
-| `sections/work`       | Work deck, archive, origin stamps, case-page choreography                                                                                                                                                    |
+| `sections/work`       | Featured-only Work deck, filterable project archive, origin stamps, and case-page choreography                                                                                                               |
 | `sections/interludes` | Between-section moments: marquee + coming-soon (`Interludes.tsx`), `Manifesto`                                                                                                                               |
 | `sections/terrain`    | GitHub contributions "signal terrain"                                                                                                                                                                        |
 | `sections/soon`       | Stack + Experience "coming soon" band                                                                                                                                                                        |
@@ -26,16 +26,18 @@
 
 ## Shared libraries (`src/lib`)
 
-| File                   | Purpose                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `signalShapes.ts`      | Deterministic, spatially ordered point clouds for the 3D signal object.                                 |
-| `signalPointer.ts`     | Eight decaying pointer samples raycast onto the signal object’s plane and packed for the vertex shader. |
-| `signalObjectState.ts` | Mutable scene transform and CRT-corrected hotspot projection for the DOM layer.                         |
-| `glyphField.ts`        | Canvas 2D glyph physics with text and image samplers, shape morphs, and a shared animation loop.        |
+| File                    | Purpose                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `signalShapes.ts`       | Deterministic, spatially ordered point clouds for the 3D signal object.                                     |
+| `signalPointer.ts`      | Eight decaying pointer samples raycast onto the signal object’s plane and packed for the vertex shader.     |
+| `signalObjectState.ts`  | Mutable scene transform and CRT-corrected hotspot projection for the DOM layer.                             |
+| `glyphField.ts`         | Canvas 2D glyph physics with text and image samplers, shape morphs, and a shared animation loop.            |
+| `glyphCover.ts`         | Generates a theme-colored SVG for projects without a screenshot through `/project-covers/[file]`.           |
+| `findProjectPreview.ts` | Resolves explicit previews and detects optional `<slug>-preview.webp` files for the archive and case pages. |
 
 ## Data (`src/content`)
 
-- `site.ts`: your name, bio, projects, stack, experience. Edit copy here.
+- `site.ts`: your name, bio, projects, stack, experience. Edit copy here. Set `coverImage` to replace a generated cover. Projects marked `featured` appear in the home deck and preload on boot. All listed projects have their own case page.
 - `certificates.ts`: the vault.
 - `hotspots.ts`: editable signal hotspot copy and normalized surface positions.
 
