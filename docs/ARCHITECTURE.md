@@ -22,13 +22,14 @@
 | `sections/terrain`    | GitHub contributions "signal terrain"                                                                                                                                                      |
 | `sections/soon`       | Stack + Experience "coming soon" band                                                                                                                                                      |
 | `sections/contact`    | Contact, terminal, LET'S TALK glyphs, DO NOT PRESS, footer                                                                                                                                 |
-| `canvas/`             | Three.js / R3F scenes and the ASCII post-process                                                                                                                                           |
+| `canvas/`             | Three.js / R3F scenes, the persistent `SignalObject`, and the ASCII post-process                                                                                                           |
 
 ## Shared libraries (`src/lib`)
 
-| File            | Purpose                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `glyphField.ts` | Canvas 2D glyph physics with text and image samplers, shape morphs, and a shared animation loop. |
+| File              | Purpose                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `signalShapes.ts` | Deterministic, spatially ordered point clouds for the 3D signal object.                          |
+| `glyphField.ts`   | Canvas 2D glyph physics with text and image samplers, shape morphs, and a shared animation loop. |
 
 ## Data (`src/content`)
 

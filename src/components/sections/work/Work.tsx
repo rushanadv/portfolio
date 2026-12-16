@@ -189,6 +189,7 @@ export function Work() {
       <h2 id="work-title" className="sr-only">
         Work
       </h2>
+      <div data-signal-anchor aria-hidden="true" />
       {site.projects.map((project, index) => (
         <ProjectChannel project={project} index={index} key={project.slug} />
       ))}

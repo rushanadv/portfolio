@@ -1,0 +1,68 @@
+[data-signal-anchor] {
+  display: none;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  body:has(.scene[data-gpu-tier]) [data-signal-anchor] {
+    display: block;
+    height: clamp(105px, 21svh, 220px);
+    width: min(36vw, 27rem);
+    justify-self: end;
+  }
+
+  body:has(.scene[data-gpu-tier]) #about [data-signal-anchor] {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  body:has(.scene[data-gpu-tier]) #about :has(> #about-title) {
+    grid-column: 1;
+  }
+
+  body:has(.scene[data-gpu-tier]) #work > [data-signal-anchor] {
+    height: clamp(180px, 34svh, 320px);
+    margin-inline: auto var(--gutter);
+    width: min(46vw, 38rem);
+  }
+
+  body:has(.scene[data-gpu-tier])
+    :is(#experience, #contact)
+    > [data-signal-anchor] {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    width: min(26vw, 21rem);
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience {
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: linear-gradient(90deg, var(--background), transparent 80%);
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience.compact-soon {
+    min-height: clamp(350px, 56svh, 570px);
+  }
+
+  body:has(.scene[data-gpu-tier]) #experience > :is(.git-empty, .git-log),
+  body:has(.scene[data-gpu-tier])
+    #contact
+    > :not([data-signal-anchor], :has(> #contact-title)) {
+    grid-column: 1 / -1;
+  }
+
+  body:has(.scene[data-gpu-tier]) .coming-soon-band {
+    background: transparent;
+  }
+
+  body:has(.scene[data-gpu-tier]) #contact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: linear-gradient(
+      155deg,
+      #05060782 10%,
+      #05060726 51%,
+      #050607f0 70%
+    );
+  }
+}

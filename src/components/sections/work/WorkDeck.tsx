@@ -274,7 +274,7 @@ export function WorkDeck() {
           }
         },
         scrollTrigger: {
-          trigger: node,
+          trigger: pinned,
           pin: pinned,
           start: "top top",
           end: () => "+=" + window.innerHeight * 0.35 * featuredProjects.length,
@@ -303,6 +303,7 @@ export function WorkDeck() {
       className={styles.section}
       aria-labelledby="work-title"
     >
+      <div data-signal-anchor aria-hidden="true" />
       <div
         ref={panel}
         className={styles.deck}

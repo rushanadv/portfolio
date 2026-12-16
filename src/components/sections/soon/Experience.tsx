@@ -42,6 +42,7 @@ export function Experience({ chapter = "05" }: { chapter?: string }) {
           </p>
         )}
       </div>
+      <div data-signal-anchor aria-hidden="true" />
       {empty ? (
         <ComingSoon once>
           <p>&gt; awaiting first commit…</p>

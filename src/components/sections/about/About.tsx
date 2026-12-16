@@ -21,6 +21,7 @@ export function About() {
           </p>
           <GlyphHeading id="about-title" text="About" />
         </div>
+        <div data-signal-anchor aria-hidden="true" />
         <AboutTerminal />
         <AboutIdCard />
       </div>

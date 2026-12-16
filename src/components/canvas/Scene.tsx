@@ -25,6 +25,7 @@ import { GlyphTunnel } from "./GlyphTunnel";
 import { ProjectWorld } from "./ProjectWorld";
 import { AvatarBust } from "./AvatarBust";
 import { site } from "@/content/site";
+import { SignalObject } from "./SignalObject";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { useSiteStore } from "@/store/useSiteStore";
 import { SignalFallback } from "./SignalFallback";
@@ -107,6 +108,7 @@ function PortfolioScene({
     }),
     [],
   );
+  const reduced = useRef(false);
   const status = useRef({ rendered: false, loaded: false, fallback: false });
   const ready = useCallback(() => {
     const state = status.current;
@@ -137,6 +139,7 @@ function PortfolioScene({
       <color attach="background" args={["#000000"]} />
       <GlyphTunnel light={light} />
       <PortfolioGlyphField />
+      <SignalObject light={light} reduced={reduced} />
       <ProjectWorld display={project} />
       {calendar && <TerrainSlot calendar={calendar} />}
       {!site.stackComingSoon && <StackSlot display={project} />}
@@ -155,6 +158,7 @@ function PortfolioScene({
         frameCapture={projectFrameCapture}
         onFirstFrame={onFirstFrame}
         onQualityChange={(quality) => {
+          reduced.current = quality === "reduced";
           if (calendar)
             useSiteStore.getState().setTerrainAvailable(quality === "full");
         }}

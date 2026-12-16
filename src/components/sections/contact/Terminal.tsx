@@ -27,6 +27,7 @@ export function Terminal({ chapter = "06" }: { chapter?: string }) {
           Say hello <span aria-hidden="true">→</span>
         </a>
       </div>
+      <div data-signal-anchor aria-hidden="true" />
       <GlyphText text="LET'S TALK" label="Let's talk" />
       <ContactExtras />
       <div className="term-wrap">
