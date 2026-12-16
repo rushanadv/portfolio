@@ -1,7 +1,7 @@
 // v4 stage shaders. Colours are written in display (sRGB) space directly: the
 // canvas is transparent over the ink page, and nothing here is tone-mapped.
 
-/** Shared morph: each slab flies from form A to form B with a stagger and an arc. */
+/** Ordered morph: each glass pane glides from form A to form B by spatial index. */
 export const glassVertex = /* glsl */ `
   attribute vec3 aPosA;
   attribute vec4 aRotA;
@@ -9,91 +9,67 @@ export const glassVertex = /* glsl */ `
   attribute vec3 aPosB;
   attribute vec4 aRotB;
   attribute vec3 aScaleB;
-  attribute float aSeed;
+  attribute float aOrder;
 
   uniform float uMorph;
   uniform float uLift;
   uniform float uTime;
-  uniform vec3 uPointer;
-  uniform float uPush;
-  uniform float uPushRadius;
 
   varying vec2 vUv;
   varying vec2 vFace;
   varying vec3 vNormalW;
   varying vec3 vWorld;
-  varying float vSeed;
-  varying float vFlight;
-  varying float vPushed;
+  varying float vOrder;
 
   vec3 rotateQ(vec3 v, vec4 q) {
     return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
   }
 
   void main() {
-    float t = smoothstep(aSeed * 0.45, aSeed * 0.45 + 0.55, uMorph);
+    float t = smoothstep(aOrder * 0.42, aOrder * 0.42 + 0.58, uMorph);
     vec4 rotB = dot(aRotA, aRotB) < 0.0 ? -aRotB : aRotB;
     vec4 q = normalize(mix(aRotA, rotB, t));
     vec3 scale = max(mix(aScaleA, aScaleB, t), vec3(0.0));
     vec3 offset = mix(aPosA, aPosB, t);
+
+    // Calm, ordered wave during transition and slow architectural drift at rest.
     float flight = sin(t * 3.14159265);
-    offset.y += flight * uLift * (aSeed - 0.5);
-    offset.z += flight * uLift * 0.35 * (fract(aSeed * 7.31) - 0.5);
-    // A slow breath so the form is never perfectly still.
-    offset.y += sin(uTime * 0.9 + aSeed * 6.2831) * 0.035;
+    offset.y += flight * uLift * (aOrder - 0.5) * 0.45;
+    offset.y += sin(uTime * 0.55 + aOrder * 6.2831) * 0.022;
 
     vec3 local = rotateQ(position * scale, q) + offset;
     vec4 world = modelMatrix * vec4(local, 1.0);
-
-    // The cursor pushes slabs out of the way, and toward the camera a little.
-    vec4 centre = modelMatrix * vec4(offset, 1.0);
-    vec2 away = centre.xy - uPointer.xy;
-    float d = length(away);
-    float push = uPush * (1.0 - smoothstep(0.0, uPushRadius, d));
-    push *= push;
-    world.xy += normalize(away + 1e-4) * push * uPushRadius * 0.55;
-    world.z += push * uPushRadius * 0.6 * (0.5 + aSeed);
-
     vWorld = world.xyz;
     gl_Position = projectionMatrix * viewMatrix * world;
+
     vNormalW = normalize(mat3(modelMatrix) * rotateQ(normal, q));
     vUv = uv;
     vFace = abs(normal.x) > 0.5 ? scale.zy : abs(normal.y) > 0.5 ? scale.xz : scale.xy;
-    vSeed = aSeed;
-    vFlight = flight;
-    vPushed = push;
+    vOrder = aOrder;
   }
 `;
 
-/** Smoked glass: a dark body, studio reflections, bright bevels, a hint of dispersion. */
+/** Architectural smoked glass: studio reflections, soft specular roll-off, anti-aliased bevels. */
 export const glassFragment = /* glsl */ `
   uniform vec3 uBone;
-  uniform vec3 uAccent;
   uniform vec3 uInk;
   uniform float uOpacity;
   uniform vec2 uFog;
-  uniform float uTime;
 
   varying vec2 vUv;
   varying vec2 vFace;
   varying vec3 vNormalW;
   varying vec3 vWorld;
-  varying float vSeed;
-  varying float vFlight;
-  varying float vPushed;
+  varying float vOrder;
 
-  // A procedural photo studio: soft gradient sky, a big key softbox above-left,
-  // a tall strip on the right, a thin back rim, and a warm bounce from the floor.
   vec3 studio(vec3 r) {
-    float key = smoothstep(0.78, 0.97, dot(r, normalize(vec3(-0.45, 0.82, 0.38))));
-    float strip = smoothstep(0.93, 0.995, dot(r, normalize(vec3(0.92, 0.08, 0.38))));
-    float rim = smoothstep(0.9, 0.99, dot(r, normalize(vec3(-0.15, 0.1, -1.0))));
-    float sky = smoothstep(-0.25, 1.0, r.y);
-    // A bright horizon band streaks across every upright face.
-    float horizon = exp(-abs(r.y - 0.08) * 7.0);
-    vec3 c = mix(vec3(0.02), vec3(0.2, 0.2, 0.21), sky);
-    c += uBone * (key * 2.0 + strip * 1.6 + rim * 0.6 + horizon * 0.34);
-    c += uAccent * smoothstep(0.2, 0.95, -r.y) * 0.07;
+    float key = smoothstep(0.75, 0.97, dot(r, normalize(vec3(-0.45, 0.82, 0.4))));
+    float strip = smoothstep(0.90, 0.995, dot(r, normalize(vec3(0.92, 0.08, 0.38))));
+    float rim = smoothstep(0.88, 0.99, dot(r, normalize(vec3(-0.15, 0.12, -1.0))));
+    float sky = smoothstep(-0.3, 1.0, r.y);
+    float horizon = exp(-abs(r.y - 0.07) * 6.0);
+    vec3 c = mix(vec3(0.025), vec3(0.17, 0.17, 0.185), sky);
+    c += uBone * (key * 1.35 + strip * 1.15 + rim * 0.5 + horizon * 0.28);
     return c;
   }
 
@@ -102,28 +78,23 @@ export const glassFragment = /* glsl */ `
     if (!gl_FrontFacing) n = -n;
     vec3 v = normalize(cameraPosition - vWorld);
     float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = 0.06 + 0.94 * pow(1.0 - ndv, 5.0);
+    float fresnel = 0.06 + 0.94 * pow(1.0 - ndv, 4.2);
     vec3 r = reflect(-v, n);
 
-    // Dispersion: each channel sees the studio through a slightly bent normal.
-    vec3 env = vec3(
-      studio(normalize(r + vec3(0.03, 0.0, 0.0))).r,
-      studio(r).g,
-      studio(normalize(r - vec3(0.03, 0.0, 0.0))).b
-    );
+    vec3 env = studio(r);
     float lambert = clamp(dot(n, normalize(vec3(-0.4, 0.8, 0.5))), 0.0, 1.0);
-    vec3 body = vec3(0.05, 0.051, 0.057) * (0.8 + 0.4 * vSeed) * (0.6 + 1.2 * lambert);
-    vec3 colour = body * (1.0 - fresnel) + env * (0.45 + 0.8 * fresnel);
+    vec3 body = vec3(0.055, 0.056, 0.062) * (0.86 + 0.18 * vOrder) * (0.65 + 1.05 * lambert);
+    vec3 colour = body * (1.0 - fresnel) + env * (0.42 + 0.72 * fresnel);
 
-    // Polished bevels: a hairline on every face edge, brighter at grazing angles.
+    // Wide, anti-aliased chamfer highlight (no 1px crawling lines).
     vec2 edge = min(vUv, 1.0 - vUv) * vFace;
-    vec2 px = fwidth(vUv * vFace);
-    float bevel = 1.0 - smoothstep(px.x * 0.4, px.x * 1.4, edge.x);
-    bevel = max(bevel, 1.0 - smoothstep(px.y * 0.4, px.y * 1.4, edge.y));
-    colour += uBone * bevel * (0.1 + 0.35 * fresnel + 0.12 * lambert);
+    vec2 fw = max(fwidth(vUv * vFace), vec2(0.014));
+    float bevel = 1.0 - smoothstep(0.0, 0.038 + fw.x * 1.5, edge.x);
+    bevel = max(bevel, 1.0 - smoothstep(0.0, 0.038 + fw.y * 1.5, edge.y));
+    colour += uBone * bevel * (0.08 + 0.24 * fresnel + 0.09 * lambert);
 
-    // Slabs the cursor touches, or in flight, catch a little warm light.
-    colour += uAccent * (vPushed * 0.09 + vFlight * 0.04);
+    // Gentle highlight roll-off so bright planes look silky rather than clipped.
+    colour = colour / (1.0 + colour * 0.22);
 
     float fog = smoothstep(uFog.x, uFog.y, distance(cameraPosition, vWorld));
     colour = mix(colour, uInk, fog);
@@ -132,82 +103,61 @@ export const glassFragment = /* glsl */ `
 `;
 
 export const portraitVertex = /* glsl */ `
-  uniform vec2 uMouse;
-  uniform float uHover;
-  uniform float uTime;
   varying vec2 vUv;
-  varying float vLift;
 
   void main() {
     vUv = uv;
-    vec3 p = position;
-    float d = distance(uv, uMouse);
-    float bulge = uHover * (1.0 - smoothstep(0.0, 0.42, d));
-    p.z += bulge * 0.12;
-    vLift = bulge;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-/** The photo as liquid: it swims away from the cursor and splits colour with speed. */
+/**
+ * Refined portrait shader: clean 1.0 -> 1.04 hover zoom, soft pointer-tracked
+ * studio light sweep, bottom clip reveal, and static micro-grain.
+ */
 export const portraitFragment = /* glsl */ `
   uniform sampler2D uMap;
   uniform vec2 uMouse;
   uniform float uHover;
-  uniform float uVelocity;
   uniform float uReveal;
-  uniform float uTime;
-  uniform float uScroll;
   uniform vec3 uInk;
   varying vec2 vUv;
-  varying float vLift;
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
   }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
-               mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-  }
 
   vec3 grade(vec3 c) {
     float l = dot(c, vec3(0.299, 0.587, 0.114));
-    c = mix(vec3(l), c, 0.62);
-    c = (c - 0.5) * 1.08 + 0.5;
+    c = mix(vec3(l), c, 0.65);
+    c = (c - 0.5) * 1.06 + 0.5;
     return clamp(c, 0.0, 1.0);
   }
 
   void main() {
-    vec2 uv = vUv;
-    vec2 toMouse = uv - uMouse;
-    float d = length(toMouse);
-    float field = uHover * (1.0 - smoothstep(0.0, 0.38, d));
-    float swirl = noise(uv * 6.0 + uTime * 0.35) - 0.5;
-    uv += normalize(toMouse + 1e-4) * field * 0.026;
-    uv += vec2(swirl, -swirl) * field * 0.014;
-    uv.y += uScroll * 0.05 * noise(vec2(uv.x * 8.0, uTime));
+    vec2 uv = vec2(0.5) + (vUv - vec2(0.5)) / (1.0 + 0.04 * uHover);
 
-    float split = 0.002 + uVelocity * 0.012 + field * 0.006;
-    vec3 c = vec3(
-      texture2D(uMap, uv + vec2(split, 0.0)).r,
-      texture2D(uMap, uv).g,
-      texture2D(uMap, uv - vec2(split, 0.0)).b
-    );
+    float d = distance(vUv, uMouse);
+    float glow = exp(-pow(d / 0.34, 2.0));
+    float band = exp(-pow(dot(vUv - uMouse, normalize(vec2(0.68, 0.73))) / 0.19, 2.0));
+    float sweepLight = (glow * 0.075 + band * glow * 0.035) * uHover;
+
+    vec3 c = texture2D(uMap, clamp(uv, 0.001, 0.999)).rgb;
     c = grade(c);
-    c += vLift * 0.05;
+    c += vec3(0.96, 0.94, 0.90) * sweepLight;
 
     // Soft circular vignette into the page.
-    float r = distance(vUv, vec2(0.5));
-    float mask = 1.0 - smoothstep(0.3, 0.5, r);
+    float dist = distance(vUv, vec2(0.5));
+    float mask = 1.0 - smoothstep(0.3, 0.5, dist);
 
-    // Reveal: rises from the bottom through a noisy edge.
-    float edge = vUv.y + (noise(vUv * 7.0) - 0.5) * 0.25;
-    float shown = smoothstep(edge - 0.08, edge, uReveal * 1.3 - 0.1);
+    // Clean clip reveal rising smoothly from the bottom.
+    float shown = smoothstep(vUv.y - 0.05, vUv.y + 0.01, uReveal * 1.08 - 0.02);
 
-    float grain = (hash(vUv * 900.0 + fract(uTime) * 50.0) - 0.5) * 0.035;
+    // Subtle static film grain (never flickers per frame).
+    float grain = (hash(vUv * 900.0) - 0.5) * 0.014;
     c += grain;
-    gl_FragColor = vec4(mix(uInk, c, shown), mask * shown);
+    float alpha = mask * shown;
+    if (alpha < 0.04) discard;
+    gl_FragColor = vec4(mix(uInk, clamp(c, 0.0, 1.0), shown), alpha);
   }
 `;

@@ -66,7 +66,10 @@ export default async function ProjectPage({ params }: Props) {
     ["Result", caseStudy?.result],
   ] as const)
     if (text) story.push([title, text]);
-  if (!story.length) story.push(["Overview", project.summary]);
+
+  const fallbackNote = !story.length
+    ? `${project.origin?.detail ? `${origin} (${project.origin.detail})` : origin} build shipped in ${project.year} using ${project.stack.join(", ")}. Full case-study notes are forthcoming.`
+    : null;
 
   const preview = findProjectPreview(project);
   const gallery = [
@@ -159,15 +162,25 @@ export default async function ProjectPage({ params }: Props) {
         </CaseCover>
 
         <section className="v4-case-story" aria-label="Case study">
-          {story.map(([title, text], i) => (
-            <article key={title} className="v4-case-block" data-reveal>
-              <p className="v4-label">{pad(i + 1)}</p>
+          {story.length > 0 ? (
+            story.map(([title, text], i) => (
+              <article key={title} className="v4-case-block" data-reveal>
+                <p className="v4-label">{pad(i + 1)}</p>
+                <h2>
+                  <Line>{title}</Line>
+                </h2>
+                <p className="v4-case-text">{text}</p>
+              </article>
+            ))
+          ) : (
+            <article className="v4-case-block" data-reveal>
+              <p className="v4-label">Notes</p>
               <h2>
-                <Line>{title}</Line>
+                <Line>Build brief</Line>
               </h2>
-              <p className="v4-case-text">{text}</p>
+              <p className="v4-case-text">{fallbackNote}</p>
             </article>
-          ))}
+          )}
         </section>
 
         {gallery.length > 0 && (

@@ -105,6 +105,8 @@ html[data-v4-cursor]:has(.v4) :is(a, button) {
 .v4-line {
   display: block;
   overflow: hidden;
+  padding-top: 0.12em;
+  margin-top: -0.12em;
   padding-bottom: 0.06em;
   margin-bottom: -0.06em;
 }
@@ -114,7 +116,7 @@ html[data-v4-cursor]:has(.v4) :is(a, button) {
 }
 html[data-v4-js] .v4 [data-reveal] .v4-line > span,
 html[data-v4-js] .v4-hero .v4-line > span {
-  transform: translateY(108%);
+  transform: translateY(115%);
 }
 html[data-v4-js] .v4 [data-reveal][data-shown] .v4-line > span,
 html[data-v4-live] .v4-hero .v4-line > span {

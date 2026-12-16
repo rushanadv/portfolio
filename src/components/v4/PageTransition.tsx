@@ -9,9 +9,10 @@ const coverMs = 720;
 const revealMs = 760;
 
 function titleFor(path: string) {
-  if (path === "/") return site.name;
-  if (path === "/work") return "Archive";
-  const slug = path.split("/")[2];
+  const clean = path.replace(/\/+$/, "") || "/";
+  if (clean === "/") return site.name;
+  if (clean === "/work") return "Archive";
+  const slug = clean.split("/")[2];
   return site.projects.find((project) => project.slug === slug)?.title ?? "";
 }
 
@@ -31,8 +32,19 @@ export function PageTransition() {
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
+    const clearTimers = () => {
+      timers.current.forEach((id) => window.clearTimeout(id));
+      timers.current.length = 0;
+    };
     const later = (callback: () => void, ms: number) =>
       timers.current.push(window.setTimeout(callback, ms));
+
+    const onPopState = () => {
+      clearTimers();
+      pending.current = null;
+      setPhase("idle");
+    };
+
     const onClick = (event: MouseEvent) => {
       if (
         event.defaultPrevented ||
@@ -55,6 +67,7 @@ export function PageTransition() {
       // Ours now: stop Next's Link (it checks defaultPrevented) and the browser.
       event.preventDefault();
       if (pending.current) return;
+      clearTimers();
       pending.current = url.pathname;
       router.prefetch(url.pathname);
       setTitle(titleFor(url.pathname));
@@ -73,10 +86,11 @@ export function PageTransition() {
       }, coverMs + 6000);
     };
     document.addEventListener("click", onClick, true);
-    const list = timers.current;
+    window.addEventListener("popstate", onPopState);
     return () => {
       document.removeEventListener("click", onClick, true);
-      list.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener("popstate", onPopState);
+      clearTimers();
     };
   }, [router]);
 
@@ -84,6 +98,8 @@ export function PageTransition() {
   useEffect(() => {
     if (!pending.current) return;
     pending.current = null;
+    timers.current.forEach((id) => window.clearTimeout(id));
+    timers.current.length = 0;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         setPhase("reveal");

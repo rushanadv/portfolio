@@ -14,20 +14,23 @@ import {
   Mesh,
   Quaternion,
   ShaderMaterial,
-  Vector3,
 } from "three";
 import { useV4, v4Signal } from "@/lib/v4/store";
 import { glassFragment, glassVertex } from "./shaders";
 import {
   blockExtent,
   blockForm,
+  clusterExtent,
+  clusterForm,
+  hangExtent,
+  hangForm,
   orbitExtent,
   orbitForm,
   restForm,
   scatterForm,
   spineExtent,
   spineForm,
-  type RelayForm,
+  type GlassForm,
 } from "./forms";
 import {
   cameraZ,
@@ -37,29 +40,41 @@ import {
   type Station,
 } from "./stageState";
 
+/** Evaluate cubic-bezier(0.16, 1, 0.3, 1) (`--ease`) for smooth, deliberate morphs. */
+function easeOut(x: number) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  let t = x;
+  for (let i = 0; i < 4; i++) {
+    const mt = 1 - t;
+    const cx = 3 * mt * mt * t * 0.16 + 3 * mt * t * t * 0.3 + t * t * t;
+    const dx =
+      3 * mt * mt * 0.16 + 6 * mt * t * (0.3 - 0.16) + 3 * t * t * (1 - 0.3);
+    if (Math.abs(dx) < 1e-5) break;
+    t = MathUtils.clamp(t - (cx - x) / dx, 0, 1);
+  }
+  const mt = 1 - t;
+  return 3 * mt * mt * t * 1.0 + 3 * mt * t * t * 1.0 + t * t * t;
+}
+
 /** Where the sculpture goes for each section, and how it is framed there. */
 const stations: Record<
   Exclude<Station, "scatter">,
   {
     anchor: string;
     fit: (w: number, h: number) => number;
-    /** Shift from the anchor's centre, as a fraction of its width. */
     drop: number;
-    /** World-unit half height of the form at scale 1, to keep it on screen (sticky). */
     sticky?: number;
     orient: Quaternion;
-    /** `card` is the smoothed index of the current work card. */
     spin: (t: number, card: number) => number;
   }
 > = {
   orbit: {
     anchor: '[data-stage="hero"]',
-    // Ring radius ≈ 0.8 × portrait width, so it circles the head and shoulders.
     fit: (w) => (w * 0.84) / orbitExtent,
-    // Sits at collar height so the near side passes under the chin.
-    drop: -0.15,
-    orient: new Quaternion().setFromEuler(new Euler(0.36, 0, -0.08)),
-    spin: (t) => t * 0.08,
+    drop: -0.17,
+    orient: new Quaternion().setFromEuler(new Euler(0.35, 0, -0.06)),
+    spin: (t) => t * 0.055,
   },
   block: {
     anchor: '[data-stage="about"]',
@@ -67,24 +82,42 @@ const stations: Record<
       Math.min((w * 0.86) / blockExtent.width, (h * 0.8) / blockExtent.height),
     drop: 0,
     sticky: blockExtent.height / 2,
-    orient: new Quaternion().setFromEuler(new Euler(0.14, -0.42, 0.02)),
-    spin: (t) => Math.sin(t * 0.22) * 0.28,
+    orient: new Quaternion().setFromEuler(new Euler(0.22, -0.52, 0.04)),
+    spin: (t) => Math.sin(t * 0.2) * 0.22,
   },
   spine: {
     anchor: '[data-stage="work"]',
     fit: (w, h) =>
-      Math.min((w * 0.95) / spineExtent.width, (h * 0.84) / spineExtent.height),
+      Math.min((w * 0.92) / spineExtent.width, (h * 0.84) / spineExtent.height),
     drop: 0,
-    orient: new Quaternion().setFromEuler(new Euler(0.12, 0, 0.03)),
-    // Each card turns the tree a little over a quarter, so a new face catches the light.
-    spin: (t, card) => card * 1.7 + t * 0.035,
+    orient: new Quaternion().setFromEuler(new Euler(0.08, 0, 0.02)),
+    spin: (t, card) => card * 1.35 + t * 0.03,
+  },
+  cluster: {
+    anchor: '[data-stage="capabilities"]',
+    fit: (w, h) =>
+      Math.min(
+        (w * 0.85) / clusterExtent.width,
+        (h * 0.78) / clusterExtent.height,
+      ),
+    drop: 0,
+    orient: new Quaternion().setFromEuler(new Euler(0.16, 0.24, -0.04)),
+    spin: (t) => t * 0.045,
+  },
+  hang: {
+    anchor: '[data-stage="contact"]',
+    fit: (w, h) =>
+      Math.min((w * 0.86) / hangExtent.width, (h * 0.9) / hangExtent.height),
+    drop: 0,
+    orient: new Quaternion().setFromEuler(new Euler(0.06, 0, 0)),
+    spin: (t) => Math.sin(t * 0.28) * 0.08,
   },
 };
 
 function writeForm(
   geometry: InstancedBufferGeometry,
   slot: "A" | "B",
-  form: RelayForm,
+  form: GlassForm,
 ) {
   for (const [name, data] of [
     [`aPos${slot}`, form.pos],
@@ -97,12 +130,12 @@ function writeForm(
   }
 }
 
-/** Bake the shader's current A→B blend into `out` so a morph can be interrupted. */
+/** Bake the shader's current A→B blend into `out` so a morph can be interrupted cleanly. */
 function bakeBlend(
   geometry: InstancedBufferGeometry,
   morph: number,
-  seeds: Float32Array,
-  out: RelayForm,
+  orders: Float32Array,
+  out: GlassForm,
 ) {
   const get = (name: string) =>
     (geometry.getAttribute(name) as InstancedBufferAttribute)
@@ -115,8 +148,8 @@ function bakeBlend(
     "aRotB",
     "aScaleB",
   ].map(get);
-  for (let i = 0; i < seeds.length; i++) {
-    const x = MathUtils.clamp((morph - seeds[i] * 0.45) / 0.55, 0, 1);
+  for (let i = 0; i < orders.length; i++) {
+    const x = MathUtils.clamp((morph - orders[i] * 0.42) / 0.58, 0, 1);
     const t = x * x * (3 - 2 * x);
     for (let k = 0; k < 3; k++) {
       const j = i * 3 + k;
@@ -137,9 +170,9 @@ function bakeBlend(
   }
 }
 
-/** The sculpture: one instanced draw of smoked-glass slabs that re-forms per section. */
+/** The sculpture: one instanced draw of 64–96 thick smoked-glass panes with ordered morphs. */
 export function Glass({ light }: { light: boolean }) {
-  const count = light ? 560 : 1100;
+  const count = light ? 64 : 96;
 
   const built = useMemo(() => {
     const box = new BoxGeometry(1, 1, 1);
@@ -162,12 +195,9 @@ export function Glass({ light }: { light: boolean }) {
         new InstancedBufferAttribute(new Float32Array(count * 3), 3),
       );
     }
-    const seeds = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      const s = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      seeds[i] = s < 0 ? s + 1 : s;
-    }
-    geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 1));
+    const orders = new Float32Array(count);
+    for (let i = 0; i < count; i++) orders[i] = i / Math.max(1, count - 1);
+    geometry.setAttribute("aOrder", new InstancedBufferAttribute(orders, 1));
     geometry.boundingSphere = null;
 
     const display = (hex: number) => new Color(hex).convertLinearToSRGB();
@@ -178,16 +208,12 @@ export function Glass({ light }: { light: boolean }) {
       transparent: false,
       uniforms: {
         uMorph: { value: 0 },
-        uLift: { value: 2.4 },
+        uLift: { value: 1.4 },
         uTime: { value: 0 },
-        uPointer: { value: new Vector3(999, 999, 0) },
-        uPush: { value: 0 },
-        uPushRadius: { value: 1.7 },
         uBone: { value: display(0xece9e2) },
-        uAccent: { value: display(0xff4f1f) },
         uInk: { value: display(0x0b0b0c) },
         uOpacity: { value: 1 },
-        uFog: { value: [22, 36] },
+        uFog: { value: [22, 38] },
       },
     });
     const mesh = new Mesh(geometry, material);
@@ -196,6 +222,8 @@ export function Glass({ light }: { light: boolean }) {
       orbit: orbitForm(count),
       block: blockForm(count),
       spine: spineForm(count),
+      cluster: clusterForm(count),
+      hang: hangForm(count),
       rest: restForm(count),
     };
     return {
@@ -203,7 +231,7 @@ export function Glass({ light }: { light: boolean }) {
       material,
       mesh,
       forms,
-      seeds,
+      orders,
       scratch: restForm(count),
     };
   }, [count]);
@@ -229,11 +257,13 @@ export function Glass({ light }: { light: boolean }) {
       scale: 0.5,
       time: 0,
       card: 0,
-      push: 0,
+      tiltX: 0,
+      tiltY: 0,
       calm: false,
       inverse: new Quaternion(),
       world: new Quaternion(),
-      pointer: new Vector3(),
+      tiltQ: new Quaternion(),
+      targetOrient: new Quaternion(),
     }),
     [],
   );
@@ -253,16 +283,15 @@ export function Glass({ light }: { light: boolean }) {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { geometry, material, forms, seeds, scratch } = built;
+    const { geometry, material, forms, orders, scratch } = built;
     const m = motion;
     const v4 = useV4.getState();
     m.time += dt;
 
-    // Pick the station. Before entry the slabs wait scattered behind the camera.
+    // Pick the station. Before entry the panes wait behind the camera.
     const wanted: Station =
       v4.intro === "live" ? stationFor(v4.section) : "scatter";
     if (m.station === null) {
-      // First frame: every slab starts scattered behind the camera.
       groups.spin.getWorldQuaternion(m.world);
       m.inverse.copy(m.world).invert();
       const scatter = scatterForm(
@@ -280,7 +309,7 @@ export function Glass({ light }: { light: boolean }) {
     if (wanted !== m.station) {
       groups.spin.getWorldQuaternion(m.world);
       m.inverse.copy(m.world).invert();
-      bakeBlend(geometry, material.uniforms.uMorph.value, seeds, scratch);
+      bakeBlend(geometry, material.uniforms.uMorph.value, orders, scratch);
       writeForm(geometry, "A", scratch);
       const target =
         wanted === "scatter"
@@ -290,7 +319,7 @@ export function Glass({ light }: { light: boolean }) {
       material.uniforms.uMorph.value = 0;
       m.flight = {
         start: performance.now(),
-        duration: m.calm ? 1 : wanted === "scatter" ? 1100 : 1800,
+        duration: m.calm ? 1 : wanted === "scatter" ? 1050 : 1850,
         arriving: wanted !== "scatter",
       };
       if (wanted !== "scatter") m.last = wanted;
@@ -303,9 +332,7 @@ export function Glass({ light }: { light: boolean }) {
         1,
         (performance.now() - m.flight.start) / m.flight.duration,
       );
-      material.uniforms.uMorph.value = m.flight.arriving
-        ? 1 - Math.pow(1 - x, 3)
-        : x * x;
+      material.uniforms.uMorph.value = m.flight.arriving ? easeOut(x) : x * x;
       if (x >= 1) m.flight = null;
     }
     stageState.glassBusy = m.station !== "scatter" || m.flight !== null;
@@ -317,11 +344,10 @@ export function Glass({ light }: { light: boolean }) {
     const element = document.querySelector(config.anchor);
     if (element) {
       const box = elementToWorld(element);
-      const k = 1 - Math.exp(-dt * (m.calm ? 60 : 9));
+      const k = 1 - Math.exp(-dt * (m.calm ? 60 : 8));
       groups.anchor.position.x += (box.x - groups.anchor.position.x) * k;
       let y = box.y + config.drop * box.width;
       if (config.sticky) {
-        // Follow the slot, but never leave the screen while the section is current.
         const half = stageState.view.y / 2;
         const room = half - config.sticky * m.scale - 0.5;
         if (room > 0) y = MathUtils.clamp(y, -room, room - 0.4);
@@ -331,27 +357,27 @@ export function Glass({ light }: { light: boolean }) {
       m.scale += (scale - m.scale) * k;
       groups.anchor.scale.setScalar(m.scale);
     }
+
+    // Whole object tilts gently toward the cursor — nothing scatters.
+    const p = v4Signal.pointer;
+    const wantTiltX = p.active && !m.calm ? -p.y * 0.11 : 0;
+    const wantTiltY = p.active && !m.calm ? p.x * 0.13 : 0;
+    const tk = 1 - Math.exp(-dt * 4);
+    m.tiltX += (wantTiltX - m.tiltX) * tk;
+    m.tiltY += (wantTiltY - m.tiltY) * tk;
+    m.tiltQ.setFromEuler(new Euler(m.tiltX, m.tiltY, 0));
+    m.targetOrient.copy(config.orient).multiply(m.tiltQ);
     groups.orient.quaternion.slerp(
-      config.orient,
-      1 - Math.exp(-dt * (m.calm ? 60 : 2.5)),
+      m.targetOrient,
+      1 - Math.exp(-dt * (m.calm ? 60 : 3.2)),
     );
+
     m.card +=
       (v4Signal.workCard - m.card) * (1 - Math.exp(-dt * (m.calm ? 60 : 2.2)));
     groups.spin.rotation.y = m.calm
       ? config.spin(0, v4Signal.workCard)
       : config.spin(m.time, m.card);
 
-    // Cursor push (world space, on the z = 0 plane).
-    const p = v4Signal.pointer;
-    m.pointer.set(
-      (p.x * stageState.view.x) / 2,
-      (p.y * stageState.view.y) / 2,
-      0,
-    );
-    m.push +=
-      ((p.active && !m.calm ? 1 : 0) - m.push) * (1 - Math.exp(-dt * 3));
-    material.uniforms.uPointer.value.copy(m.pointer);
-    material.uniforms.uPush.value = m.push;
     material.uniforms.uTime.value = m.calm ? 0 : state.clock.elapsedTime;
   });
 

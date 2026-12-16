@@ -3,13 +3,15 @@ import type { V4Section } from "@/lib/v4/store";
 
 export const cameraZ = 20;
 
-export type Station = "orbit" | "block" | "spine" | "scatter";
+export type Station =
+  "orbit" | "block" | "spine" | "cluster" | "hang" | "scatter";
 
 /** Which form the sculpture takes for each section. */
 export function stationFor(section: V4Section): Station {
   if (section === "hero") return "orbit";
   if (section === "about") return "block";
   if (section === "work") return "spine";
+  // Phases 4 and 5 enable "cluster" (capabilities) and "hang" (contact).
   return "scatter";
 }
 

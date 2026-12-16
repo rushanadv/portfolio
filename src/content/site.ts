@@ -149,6 +149,7 @@ export const site: SiteContent = {
       previewImage: "/img/projects/docsdrive-preview.webp",
       previewAlt: "DocsDrive 3D workstation",
       accentTheme: "ice",
+      // TODO(rushan): add caseStudy: { problem, process, result } for DocsDrive
     },
     {
       slug: "vaani",
@@ -170,6 +171,7 @@ export const site: SiteContent = {
       previewImage: "/img/projects/vaani-preview.webp",
       previewAlt: "Vaani learn page",
       accentTheme: "amber",
+      // TODO(rushan): add caseStudy: { problem, process, result } for Vaani
     },
     {
       slug: "nyaylink",
@@ -189,6 +191,7 @@ export const site: SiteContent = {
       coverImage: "/img/projects/nyaylink.webp",
       coverAlt: "NyayLink home page",
       accentTheme: "acid",
+      // TODO(rushan): add caseStudy: { problem, process, result } for NyayLink
     },
     {
       slug: "sword-history",
@@ -210,6 +213,7 @@ export const site: SiteContent = {
       previewImage: "/img/projects/sword-history-preview.webp",
       previewAlt: "Sword History blade rack",
       accentTheme: "blood",
+      // TODO(rushan): add caseStudy: { problem, process, result } for Sword History
     },
     {
       slug: "gurukul-ai",

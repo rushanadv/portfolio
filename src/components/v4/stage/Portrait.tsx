@@ -19,16 +19,17 @@ import { elementToWorld, stageState } from "./stageState";
 
 const target = new Vector2();
 
-/** The hero photo on a plane that exactly covers its DOM placeholder. */
+/** The hero photo on a flat plane with spring-damped tilt and gallery light sweep. */
 export function Portrait() {
   const mesh = useRef<Mesh>(null);
   const anchor = useRef<Element | null>(null);
   const motion = useRef({
     mouse: new Vector2(0.5, 0.5),
-    last: new Vector2(),
-    velocity: 0,
+    vel: new Vector2(0, 0),
     hover: 0,
     reveal: 0,
+    tiltX: 0,
+    tiltY: 0,
     ready: false,
     calm: false,
   });
@@ -38,21 +39,18 @@ export function Portrait() {
         vertexShader: portraitVertex,
         fragmentShader: portraitFragment,
         transparent: true,
-        depthWrite: false,
+        depthWrite: true,
         uniforms: {
           uMap: { value: null },
           uMouse: { value: new Vector2(0.5, 0.5) },
           uHover: { value: 0 },
-          uVelocity: { value: 0 },
           uReveal: { value: 0 },
-          uTime: { value: 0 },
-          uScroll: { value: 0 },
           uInk: { value: new Color(0x0b0b0c).convertLinearToSRGB() },
         },
       }),
     [],
   );
-  const geometry = useMemo(() => new PlaneGeometry(1, 1, 48, 48), []);
+  const geometry = useMemo(() => new PlaneGeometry(1, 1, 1, 1), []);
 
   useEffect(() => {
     anchor.current = document.querySelector('[data-stage="hero"]');
@@ -80,7 +78,7 @@ export function Portrait() {
     };
   }, [material, geometry]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const plane = mesh.current;
     const m = motion.current;
     if (!plane || !anchor.current || !m.ready) {
@@ -102,29 +100,47 @@ export function Portrait() {
 
     const dt = Math.min(delta, 0.05);
     const live = useV4.getState().intro === "live";
-    if (live) m.reveal = Math.min(1, m.reveal + dt / (m.calm ? 0.4 : 1.6));
+    if (live) m.reveal = Math.min(1, m.reveal + dt / (m.calm ? 0.35 : 1.35));
 
     const p = v4Signal.pointer;
     const u = ((p.x * stageState.view.x) / 2 - box.x) / box.width + 0.5;
     const v = ((p.y * stageState.view.y) / 2 - box.y) / box.height + 0.5;
-    const inside = p.active && u > -0.1 && u < 1.1 && v > -0.1 && v < 1.1;
-    m.hover +=
-      ((inside && !m.calm ? 1 : 0) - m.hover) * (1 - Math.exp(-dt * 4));
-    m.last.copy(m.mouse);
-    m.mouse.lerp(target.set(u, v), 1 - Math.exp(-dt * 10));
-    const speed = m.last.distanceTo(m.mouse) / Math.max(dt, 1e-3);
-    m.velocity += (Math.min(speed * 0.35, 1) - m.velocity) * 0.12;
+    const inside = p.active && u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05;
+
+    if (m.calm) {
+      m.hover = 0;
+      m.tiltX = 0;
+      m.tiltY = 0;
+      plane.rotation.set(0, 0, 0);
+    } else {
+      m.hover += ((inside ? 1 : 0) - m.hover) * (1 - Math.exp(-dt * 5.5));
+      target.set(Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v)));
+      if (!inside) target.set(0.5, 0.5);
+
+      const stiffness = 130;
+      const damping = 22.8;
+      const ax = (target.x - m.mouse.x) * stiffness - m.vel.x * damping;
+      const ay = (target.y - m.mouse.y) * stiffness - m.vel.y * damping;
+      m.vel.x += ax * dt;
+      m.vel.y += ay * dt;
+      m.mouse.x += m.vel.x * dt;
+      m.mouse.y += m.vel.y * dt;
+
+      const wantX = -(m.mouse.y - 0.5) * 0.11 * m.hover;
+      const wantY = (m.mouse.x - 0.5) * 0.11 * m.hover;
+      const k = 1 - Math.exp(-dt * 7);
+      m.tiltX += (wantX - m.tiltX) * k;
+      m.tiltY += (wantY - m.tiltY) * k;
+      plane.rotation.set(m.tiltX, m.tiltY, 0);
+    }
 
     const u_ = material.uniforms;
     u_.uMouse.value.copy(m.mouse);
     u_.uHover.value = m.hover;
-    u_.uVelocity.value = m.calm ? 0 : m.velocity;
     u_.uReveal.value = 1 - Math.pow(1 - m.reveal, 3);
-    u_.uTime.value = state.clock.elapsedTime;
-    u_.uScroll.value = m.calm
-      ? 0
-      : Math.min(Math.abs(v4Signal.velocity) / 40, 1);
   });
 
-  return <mesh ref={mesh} geometry={geometry} material={material} />;
+  return (
+    <mesh ref={mesh} geometry={geometry} material={material} renderOrder={1} />
+  );
 }
