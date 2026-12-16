@@ -12,8 +12,13 @@ type DotsListener<K extends DotsEventName> = (
   payload: DotsEventPayloads[K],
 ) => void;
 
+export type DotsMorphOptions = { duration?: number; holdMs?: number };
+
 export interface DotsController {
-  morphTo: (id: string, opts?: { duration?: number }) => Promise<void>;
+  morphTo: (id: string, opts?: DotsMorphOptions) => Promise<void>;
+  showText: (text: string, opts?: DotsMorphOptions) => Promise<void>;
+  resume: (id?: string) => void;
+  emit: (character: string, x: number, y: number) => void;
   burst: (x?: number, y?: number, strength?: number) => void;
   attract: (x?: number, y?: number) => void;
   release: () => void;
@@ -44,9 +49,21 @@ export function emitDotsEvent<K extends DotsEventName>(
 }
 
 export const dots = {
-  morphTo(id: string, opts?: { duration?: number }): Promise<void> {
+  morphTo(id: string, opts?: DotsMorphOptions): Promise<void> {
     if (!controller) return Promise.resolve();
     return controller.morphTo(id, opts);
+  },
+
+  showText(text: string, opts?: DotsMorphOptions): Promise<void> {
+    return controller?.showText(text, opts) ?? Promise.resolve();
+  },
+
+  resume(id?: string) {
+    controller?.resume(id);
+  },
+
+  emit(character: string, x: number, y: number) {
+    controller?.emit(character, x, y);
   },
 
   burst(x?: number, y?: number, strength?: number) {

@@ -61,6 +61,14 @@ import { dots } from "@/lib/dots/api";
 // Morph to any registered formation (holds until user scrolls > 24px or another morphTo runs)
 await dots.morphTo("hello", { duration: 1100 });
 
+// Hold an existing formation, or sample up to 20 characters at the active anchor.
+await dots.morphTo("hello", { duration: 950, holdMs: 3000 });
+await dots.showText("SIGNAL", { duration: 740, holdMs: 3000 });
+dots.resume(); // Return control to scroll; pass an id to release only that override.
+
+// Emit one falling character into the bounded particle pool at CSS client coords.
+dots.emit("S", clientX, clientY);
+
 // Trigger an expanding shockwave ring at CSS client coords (defaults to the current blend of the two anchor centers)
 dots.burst(clientX, clientY, 16);
 
@@ -133,6 +141,12 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
 The v4 homepage puts each anchor next to its semantic content in a responsive spread. About uses separate name and metrics anchors, Work uses one per featured card, and the capabilities spread shares its hackathon count with the formation registry. The `.v4-formation-fallback` visuals disappear only when `html[data-v4-gl]` confirms the stage is drawing. Case studies use the editorial layout without a particle canvas.
 
 Featured cards call `dots.pulse()` when entered by pointer or focus while their formation is active. The contact form only calls `dots.burst()` after a successful HTTP response, once its `hello` anchor is visible. Reduced motion suppresses imperative bursts and pulses.
+
+### Character controls
+
+`src/components/v4/character/` owns the native command dialog, visual-only label scrambling, pointer eye favicon, type-anywhere, the contact button, and the 45-second idle field. Particle commands are available when the homepage canvas is running. The archive and case pages offer navigation, sound and email through the same palette. Focus returns to the opener when the dialog closes. Typing effects ignore editable controls and modal dialogs.
+
+`showText` resolves a transient texture pair without registering or persisting the visitor's text. The stage keeps only the two formations currently referenced and disposes the transient textures on release, tier change or unmount. `DotsEmission` draws falling letter dots from a fixed GPU buffer in the existing R3F canvas, using the stage clock. The idle field releases back to the current scroll formation on input, tab visibility changes or reduced-motion preference. The fourth contact-button press dispatches `signal:chaos-climax` for C3 sound wiring.
 
 ### Events, tiers & reduced motion
 

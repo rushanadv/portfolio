@@ -8,6 +8,7 @@ import {
   attachDotsController,
   emitDotsEvent,
   exposeDotsGlobal,
+  type DotsMorphOptions,
 } from "@/lib/dots/api";
 import {
   dotsConfig,
@@ -15,6 +16,7 @@ import {
   type PortraitSampleMode,
   type WorkDotsMode,
 } from "@/lib/dots/config";
+import { DotsEmission } from "@/lib/dots/DotsEmission";
 import { DotsPoints } from "@/lib/dots/DotsPoints";
 import {
   DotsSim,
@@ -26,6 +28,7 @@ import {
   getCachedFormation,
   hasFormation,
   resolveFormation,
+  resolveTextFormation,
   type ResolvedFormation,
 } from "@/lib/dots/formations";
 import {
@@ -134,6 +137,7 @@ export function DotsStage({
     points: DotsPoints;
     tierSpec: (typeof DOTS_TIERS)[DotsTier];
     portrait: ResolvedFormation;
+    emission?: DotsEmission;
   } | null>(null);
 
   const pairsRef = useRef<PairTrigger[]>([]);
@@ -219,12 +223,16 @@ export function DotsStage({
     lastFromId: "portrait",
     lastToId: "portrait",
     lastFormedId: "portrait",
+    transient: new Map<string, ResolvedFormation>(),
     override: null as null | {
       fromId: string;
       toId: string;
+      fromEl: HTMLElement | null;
+      toEl: HTMLElement | null;
       startTime: number;
       duration: number;
       scrollYAtStart: number;
+      holdUntil: number;
       done: boolean;
       resolve: () => void;
     },
@@ -235,7 +243,20 @@ export function DotsStage({
     let disposed = false;
     const tierSpec = DOTS_TIERS[tier];
     const s = stateRef.current;
-    s.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => {
+      s.reducedMotion = motion.matches;
+      dotsRuntime.reducedMotion = motion.matches;
+      if (motion.matches) {
+        s.imperativeAttract = false;
+        s.debugAttract = false;
+        s.attractActive = false;
+        s.isDown = false;
+        dotsRuntime.attractHold = false;
+      }
+    };
+    updateMotion();
+    motion.addEventListener("change", updateMotion);
     s.glMarked = false;
     s.reveal = 0;
 
@@ -326,28 +347,110 @@ export function DotsStage({
           });
         };
 
+        let revision = 0;
+        let pendingId: string | null = null;
+        const findAnchor = (id: string) =>
+          anchorsRef.current.find(
+            (anchor) =>
+              resolveEffectiveId(anchor.baseId, dotsConfig.workMode) === id,
+          )?.el ?? null;
+        const beginOverride = (id: string, opts?: DotsMorphOptions) => {
+          const fromA = dotsRuntime.morphT < 0.5;
+          const currentId = fromA ? s.lastFromId : s.lastToId;
+          const currentAnchor = s.override
+            ? fromA
+              ? s.override.fromEl
+              : s.override.toEl
+            : findAnchor(currentId);
+          const targetAnchor = s.transient.has(id)
+            ? currentAnchor
+            : findAnchor(id);
+          if (s.override && !s.override.done) s.override.resolve();
+          const startTime = performance.now();
+          const duration = s.reducedMotion ? 260 : (opts?.duration ?? 1100);
+          return new Promise<void>((resolve) => {
+            s.override = {
+              fromId: currentId,
+              toId: id,
+              fromEl: currentAnchor,
+              toEl: targetAnchor,
+              startTime,
+              duration,
+              scrollYAtStart: window.scrollY,
+              holdUntil:
+                opts?.holdMs === undefined
+                  ? Infinity
+                  : startTime + duration + opts.holdMs,
+              done: false,
+              resolve,
+            };
+          });
+        };
+
         attachDotsController({
-          morphTo: (id, opts) => {
-            if (!hasFormation(id)) {
-              return Promise.reject(new Error(`Unknown formation "${id}"`));
+          morphTo: async (id, opts) => {
+            const request = ++revision;
+            const originalY = window.scrollY;
+            pendingId = id;
+            try {
+              await resolveFormation(id, tierSpec.size);
+            } finally {
+              if (request === revision) pendingId = null;
             }
-            const currentId = s.override?.toId ?? s.lastToId ?? "portrait";
-            if (s.override && !s.override.done) {
-              s.override.resolve();
+            if (
+              disposed ||
+              request !== revision ||
+              Math.abs(window.scrollY - originalY) > 24
+            )
+              return;
+            return beginOverride(id, opts);
+          },
+          showText: async (rawText, opts) => {
+            const text = Array.from(rawText.trim()).slice(0, 20).join("");
+            if (!text || !s.glMarked) return;
+            const request = ++revision;
+            pendingId = null;
+            const originalY = window.scrollY;
+            const form = await resolveTextFormation(
+              `text:${request}`,
+              text,
+              tierSpec.size,
+            );
+            if (
+              disposed ||
+              request !== revision ||
+              Math.abs(window.scrollY - originalY) > 24
+            ) {
+              form.dispose();
+              return;
             }
-            void resolveFormation(id, tierSpec.size);
-            return new Promise<void>((resolve) => {
-              s.override = {
-                fromId: currentId,
-                toId: id,
-                startTime: performance.now(),
-                duration: s.reducedMotion ? 260 : (opts?.duration ?? 1100),
-                scrollYAtStart: window.scrollY,
-                done: false,
-                resolve,
-              };
-              emitDotsEvent("morph", { from: currentId, to: id, t: 0 });
-            });
+            s.transient.set(form.id, form);
+            return beginOverride(form.id, { holdMs: 3000, ...opts });
+          },
+          resume: (id) => {
+            if (id === undefined || pendingId === id) {
+              revision++;
+              pendingId = null;
+            }
+            if (id !== undefined && s.override?.toId !== id) return;
+            if (s.override && !s.override.done) s.override.resolve();
+            s.override = null;
+          },
+          emit: (character, x, y) => {
+            const eng = engineRef.current;
+            if (
+              !eng ||
+              !s.glMarked ||
+              s.reducedMotion ||
+              !character ||
+              !Number.isFinite(x + y)
+            )
+              return;
+            if (!eng.emission) {
+              eng.emission = new DotsEmission();
+              scene.add(eng.emission.mesh);
+            }
+            eng.emission.emit(Array.from(character)[0], x, y, s.time);
           },
           burst: fireBurst,
           attract: (x, y) => {
@@ -411,19 +514,24 @@ export function DotsStage({
 
     return () => {
       disposed = true;
+      motion.removeEventListener("change", updateMotion);
       attachDotsController(null);
       dotsRuntime.debugBlast = null;
       dotsRuntime.debugToggleAttract = null;
       dotsRuntime.debugSetSampleMode = null;
       dotsRuntime.debugSetWorkMode = null;
       dotsRuntime.attractHold = false;
-      if (s.override && !s.override.done) {
-        s.override.resolve();
-        s.override = null;
-      }
+      if (s.override && !s.override.done) s.override.resolve();
+      s.override = null;
+      for (const form of s.transient.values()) form.dispose();
+      s.transient.clear();
       const eng = engineRef.current;
       if (eng) {
         scene.remove(eng.points.mesh, eng.points.impact);
+        if (eng.emission) {
+          scene.remove(eng.emission.mesh);
+          eng.emission.dispose();
+        }
         eng.points.dispose();
         eng.sim.dispose();
         engineRef.current = null;
@@ -688,7 +796,8 @@ export function DotsStage({
 
     if (
       s.override &&
-      Math.abs(window.scrollY - s.override.scrollYAtStart) > 24
+      (Math.abs(window.scrollY - s.override.scrollYAtStart) > 24 ||
+        performance.now() >= s.override.holdUntil)
     ) {
       if (!s.override.done) s.override.resolve();
       s.override = null;
@@ -709,11 +818,9 @@ export function DotsStage({
       if (raw >= 1 && !s.override.done) {
         s.override.done = true;
         s.override.resolve();
-        emitDotsEvent("formed", { id: toId });
       }
-      elA =
-        document.querySelector<HTMLElement>(`[data-dots="${fromId}"]`) ?? elA;
-      elB = document.querySelector<HTMLElement>(`[data-dots="${toId}"]`) ?? elA;
+      elA = s.override.fromEl;
+      elB = s.override.toEl;
     } else if (pairsRef.current.length > 0 && v4.intro === "live") {
       const pairs = pairsRef.current;
       const y = window.scrollY;
@@ -751,12 +858,14 @@ export function DotsStage({
       }
     }
 
-    let formA = getCachedFormation(fromId, eng.tierSpec.size);
+    let formA =
+      s.transient.get(fromId) ?? getCachedFormation(fromId, eng.tierSpec.size);
     if (!formA) {
       void resolveFormation(fromId, eng.tierSpec.size);
       formA = eng.portrait;
     }
-    let formB = getCachedFormation(toId, eng.tierSpec.size);
+    let formB =
+      s.transient.get(toId) ?? getCachedFormation(toId, eng.tierSpec.size);
     if (!formB) {
       void resolveFormation(toId, eng.tierSpec.size);
       formB = eng.portrait;
@@ -764,6 +873,13 @@ export function DotsStage({
 
     eng.sim.setTargets(formA.posTex, formB.posTex);
     eng.points.setColorTextures(formA.colTex, formB.colTex);
+    if (s.transient.size) {
+      for (const [id, form] of s.transient) {
+        if (id === fromId || id === toId) continue;
+        form.dispose();
+        s.transient.delete(id);
+      }
+    }
 
     if (fromId !== s.lastFromId || toId !== s.lastToId) {
       if (fromId !== toId) {
@@ -804,6 +920,21 @@ export function DotsStage({
         fitAnchorBoxInto(elB, formB.aspect, s.lastAnchorB, s.tempBox, s.boxB);
       } else {
         fitCenterFallbackInto(formB.aspect, s.boxB);
+      }
+    }
+
+    const idleBlend =
+      (fromId === "field" ? 1 - morphT : 0) + (toId === "field" ? morphT : 0);
+    if (idleBlend && !s.reducedMotion) {
+      const driftX = Math.sin(s.time * 0.32) * stageState.view.x * 0.075;
+      const driftY = Math.sin(s.time * 0.41) * stageState.view.y * 0.055;
+      if (fromId === "field") {
+        s.boxA.x += driftX;
+        s.boxA.y += driftY;
+      }
+      if (toId === "field") {
+        s.boxB.x += driftX;
+        s.boxB.y += driftY;
       }
     }
 
@@ -890,8 +1021,13 @@ export function DotsStage({
     s.hasPrevPointer = p.active;
 
     const canTilt = p.active && !s.reducedMotion && tier !== "low";
-    const wantTiltX = canTilt ? -p.y * 0.085 : 0;
-    const wantTiltY = canTilt ? p.x * 0.11 : 0;
+    const idleMotion = s.reducedMotion ? 0 : idleBlend;
+    const wantTiltX =
+      (canTilt ? -p.y * 0.085 : 0) * (1 - idleMotion) +
+      Math.sin(s.time * 0.23) * 0.28 * idleMotion;
+    const wantTiltY =
+      (canTilt ? p.x * 0.11 : 0) * (1 - idleMotion) +
+      Math.sin(s.time * 0.19) * 0.5 * idleMotion;
     const tk = 1 - Math.exp(-dt * 5.5);
     s.tiltX += (wantTiltX - s.tiltX) * tk;
     s.tiltY += (wantTiltY - s.tiltY) * tk;
@@ -922,7 +1058,7 @@ export function DotsStage({
     sp.pointerY = pointerWorldY;
     sp.pointerVx = s.pointerVx;
     sp.pointerVy = s.pointerVy;
-    sp.pointerActive = p.active && !s.reducedMotion;
+    sp.pointerActive = p.active && !s.reducedMotion && idleMotion < 0.5;
     sp.attractX = s.attractPos.x;
     sp.attractY = s.attractPos.y;
     sp.attract = s.attractBlend;
@@ -949,6 +1085,7 @@ export function DotsStage({
     pp.opacity = s.opacity;
     eng.points.update(pp);
     eng.points.updateImpact(stageState.view, s.opacity, s.reducedMotion);
+    eng.emission?.update(s.time, gl.getPixelRatio());
   });
 
   return null;

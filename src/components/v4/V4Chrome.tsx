@@ -4,6 +4,10 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { isV4Path } from "@/lib/v4/page";
 import { playClick } from "@/lib/v4/sound";
+import { useV4 } from "@/lib/v4/store";
+import { ConsoleSignature } from "./character/ConsoleSignature";
+import { EyeFavicon } from "./character/EyeFavicon";
+import { HoverScramble } from "./character/HoverScramble";
 import { Cursor } from "./Cursor";
 import { Header } from "./Header";
 import { PageTransition } from "./PageTransition";
@@ -12,6 +16,7 @@ import { PageTransition } from "./PageTransition";
 export function V4Chrome() {
   const path = usePathname();
   const active = isV4Path(path);
+  const live = useV4((state) => state.intro === "live");
 
   useEffect(() => {
     if (!active) return;
@@ -31,6 +36,13 @@ export function V4Chrome() {
       <Header />
       <Cursor />
       <PageTransition />
+      {(path !== "/" || live) && (
+        <>
+          <HoverScramble />
+          <EyeFavicon />
+          <ConsoleSignature />
+        </>
+      )}
     </div>
   );
 }

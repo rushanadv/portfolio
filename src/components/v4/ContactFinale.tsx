@@ -14,6 +14,7 @@ import { scrollToElement } from "@/lib/lenis";
 import { playSuccess, playTick } from "@/lib/v4/sound";
 import { CopyEmail, LocalTime, MagneticSocialPill } from "./ContactBits";
 import { Line } from "./Reveal";
+import { DoNotPress } from "./character/DoNotPress";
 import { useMagnetic } from "./useMagnetic";
 
 type FormStatus = "idle" | "sending" | "sent" | "error";
@@ -210,6 +211,7 @@ export function ContactFinale({
               />
             ))}
           </div>
+          <DoNotPress />
         </div>
       </div>
       <div className="v4-contact-grid" data-reveal>

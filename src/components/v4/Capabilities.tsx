@@ -5,6 +5,7 @@ import { CapabilityBoard } from "./CapabilityBoard";
 import { CertificatesStrip } from "./CertificatesStrip";
 import { GitHubActivity } from "./GitHubActivity";
 import { Line } from "./Reveal";
+import { ScrambleLabel } from "./character/ScrambleLabel";
 
 const categoryNames: Record<StackCategory, string> = {
   frontend: "Frontend",
@@ -53,7 +54,9 @@ export function Capabilities({
       tabIndex={-1}
     >
       <p className="v4-label v4-section-label" data-reveal>
-        <Line>03 — Capabilities</Line>
+        <Line>
+          <ScrambleLabel>03 — Capabilities</ScrambleLabel>
+        </Line>
       </p>
       <div className="v4-formation-spread v4-formation-spread--capabilities">
         <div

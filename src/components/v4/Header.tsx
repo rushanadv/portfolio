@@ -8,10 +8,13 @@ import { setSoundEnabled } from "@/lib/v4/sound";
 import { useV4, sectionLabels, type V4Section } from "@/lib/v4/store";
 import { LocalTime } from "./ContactBits";
 import { useMagnetic } from "./useMagnetic";
+import { CommandPalette } from "./character/CommandPalette";
+import { ScrambleLabel } from "./character/ScrambleLabel";
 
 const nav: V4Section[] = ["about", "work", "capabilities", "contact"];
 
 export function Header() {
+  const live = useV4((state) => state.intro === "live");
   const section = useV4((state) => state.section);
   const sound = useV4((state) => state.sound);
   const [hidden, setHidden] = useState(false);
@@ -121,12 +124,13 @@ export function Header() {
                 current === id ? (home ? "location" : "page") : undefined
               }
             >
-              {sectionLabels[id]}
+              <ScrambleLabel>{sectionLabels[id]}</ScrambleLabel>
             </a>
           ))}
         </nav>
         <div className="v4-header-end">
           <LocalTime short />
+          <CommandPalette available={!home || live} />
           <button
             ref={soundRef}
             type="button"
@@ -203,7 +207,7 @@ export function Header() {
                   <span
                     style={{ "--d": `${i * 0.08}s` } as React.CSSProperties}
                   >
-                    {sectionLabels[id]}
+                    <ScrambleLabel>{sectionLabels[id]}</ScrambleLabel>
                   </span>
                 </span>
               </a>

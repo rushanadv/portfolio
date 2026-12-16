@@ -1,6 +1,7 @@
 import { site, socialLinks } from "@/content/site";
 import { ContactFinale } from "./ContactFinale";
 import { Line } from "./Reveal";
+import { ScrambleLabel } from "./character/ScrambleLabel";
 
 export function Contact() {
   const year = new Date().getFullYear();
@@ -13,7 +14,9 @@ export function Contact() {
       tabIndex={-1}
     >
       <p className="v4-label v4-section-label" data-reveal>
-        <Line>04 — Contact</Line>
+        <Line>
+          <ScrambleLabel>04 — Contact</ScrambleLabel>
+        </Line>
       </p>
       <ContactFinale
         name={site.name}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "@/content/site";
 import { Line } from "./Reveal";
+import { ScrambleLabel } from "./character/ScrambleLabel";
 import { FeaturedWork } from "./FeaturedWork";
 import { WorkList } from "./WorkList";
 
@@ -16,7 +17,9 @@ export function Work() {
       tabIndex={-1}
     >
       <p className="v4-label v4-section-label" data-reveal>
-        <Line>02 — Selected work</Line>
+        <Line>
+          <ScrambleLabel>02 — Selected work</ScrambleLabel>
+        </Line>
       </p>
       <h2 id="work-title" className="v4-display" data-reveal>
         <Line>

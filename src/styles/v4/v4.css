@@ -2293,3 +2293,184 @@ html[data-v4-js] .v4-case-gallery figure:not([data-shown]) .v4-case-shot img {
     transform: none;
   }
 }
+
+/* ---------- Character ---------- */
+
+[data-v4-scramble] {
+  position: relative;
+  display: inline-block;
+}
+[data-scramble-ink] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+[data-scrambling] [data-scramble-baseline] {
+  visibility: hidden;
+}
+.v4-command-trigger {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 500 12px/1 var(--mono);
+}
+.v4-command {
+  width: min(540px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid rgb(236 233 226 / 0.24);
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bone);
+  box-shadow: 0 28px 100px rgb(0 0 0 / 0.72);
+  font-size: 16px;
+}
+.v4-command::backdrop {
+  background: rgb(11 11 12 / 0.76);
+}
+html[data-v4-cursor]:has(.v4-command[open]),
+html[data-v4-cursor] .v4-command :is(button, [role="option"]) {
+  cursor: auto;
+}
+html:has(.v4-command[open]) .v4-cursor {
+  visibility: hidden;
+}
+.v4-command-panel {
+  overflow: hidden;
+  border-radius: inherit;
+}
+.v4-command-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px 0;
+}
+.v4-command-header button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: 500 11px/1 var(--mono);
+}
+.v4-command input {
+  width: calc(100% - 40px);
+  margin: 0 20px 14px;
+  padding: 12px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink-2);
+  color: var(--bone);
+  font: 500 clamp(17px, 3vw, 23px)/1.2 var(--sans);
+}
+.v4-command-results {
+  max-height: min(425px, 48dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.v4-command-results [role="option"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+}
+html[data-v4-cursor] .v4-command-results [role="option"],
+.v4-command-results [role="option"] {
+  cursor: pointer;
+}
+.v4-command-results [role="option"][aria-selected="true"] {
+  background: var(--ink-2);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.v4-command-results [role="option"] > span:first-child {
+  text-transform: capitalize;
+}
+.v4-command-empty {
+  padding: 0 20px 12px;
+  color: var(--dim);
+}
+.v4-command-notice:not(:empty) {
+  position: fixed;
+  z-index: 90;
+  right: var(--pad);
+  bottom: 26px;
+  max-width: calc(100vw - 2 * var(--pad));
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--bone);
+  font: 500 12px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+.v4-command-trigger:focus-visible,
+.v4-command :is(button, input):focus-visible,
+.v4-chaos button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.v4-chaos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.v4-chaos button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 12px;
+  background: var(--ink);
+  color: var(--bone);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.v4-chaos button:hover {
+  border-color: var(--accent);
+}
+.v4-chaos [role="status"] {
+  color: var(--dim);
+  font: 500 12px/1.4 var(--mono);
+}
+html[data-v4-idle] .v4 :is(main, .v4-header, .v4-counter) {
+  opacity: 0.17;
+}
+.v4-screensaver-note {
+  position: fixed;
+  z-index: 60;
+  inset: auto var(--pad) 28px;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--pad));
+  margin-inline: auto;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--bone);
+  pointer-events: none;
+}
+
+@media (max-width: 500px) {
+  .v4-header-end {
+    gap: 6px;
+  }
+  .v4-header-end .v4-time {
+    gap: 3px;
+  }
+  .v4-sound {
+    gap: 4px;
+  }
+}

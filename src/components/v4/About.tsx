@@ -1,5 +1,6 @@
 import { aboutCopy, heroMetrics, site } from "@/content/site";
 import { Line } from "./Reveal";
+import { ScrambleLabel } from "./character/ScrambleLabel";
 
 export function About() {
   return (
@@ -11,7 +12,9 @@ export function About() {
       tabIndex={-1}
     >
       <p className="v4-label v4-section-label" data-reveal>
-        <Line>01 — About</Line>
+        <Line>
+          <ScrambleLabel>01 — About</ScrambleLabel>
+        </Line>
       </p>
       <div className="v4-formation-spread v4-formation-spread--identity">
         <div

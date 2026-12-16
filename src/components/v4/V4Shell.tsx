@@ -9,6 +9,8 @@ import { useV4, v4Signal, v4Sections, type V4Section } from "@/lib/v4/store";
 import { Preloader } from "./Preloader";
 import { SectionCounter } from "./SectionCounter";
 import { Stage } from "./Stage";
+import { Screensaver } from "./character/Screensaver";
+import { TypeAnywhere } from "./character/TypeAnywhere";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -155,6 +157,12 @@ export function V4Shell() {
       <Stage />
       <Preloader />
       <SectionCounter />
+      {intro === "live" && (
+        <>
+          <TypeAnywhere />
+          <Screensaver />
+        </>
+      )}
     </>
   );
 }

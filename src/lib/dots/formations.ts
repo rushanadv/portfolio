@@ -509,6 +509,16 @@ export function resolveFormation(
   return promise;
 }
 
+/** Resolve user text without adding it to the persistent formation registry. */
+export async function resolveTextFormation(
+  id: string,
+  text: string,
+  size: number,
+) {
+  const sampled = await sampleTextSource({ kind: "text", text }, size * size);
+  return toTextures(id, size, sampled);
+}
+
 export function getCachedFormation(
   id: string,
   size: number,
