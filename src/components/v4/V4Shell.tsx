@@ -3,11 +3,10 @@
 import { useEffect } from "react";
 import { gsap, registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { scrollToElement, startSmoothScroll } from "@/lib/lenis";
+import { bindAnchorLinks, observeReveals } from "@/lib/v4/page";
 import { bindSoundVisibility, playBlip } from "@/lib/v4/sound";
 import { useV4, v4Signal, v4Sections, type V4Section } from "@/lib/v4/store";
 import { Preloader } from "./Preloader";
-import { Header } from "./Header";
-import { Cursor } from "./Cursor";
 import { SectionCounter } from "./SectionCounter";
 import { Stage } from "./Stage";
 
@@ -24,6 +23,7 @@ export function V4Shell() {
       root.removeAttribute("data-v4-js");
       root.removeAttribute("data-v4-live");
       root.removeAttribute("data-v4-section");
+      history.scrollRestoration = "auto";
     };
   }, []);
 
@@ -65,33 +65,19 @@ export function V4Shell() {
     };
     gsap.ticker.add(tick);
 
-    // Reveal blocks once as they enter the screen.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) {
-            entry.target.setAttribute("data-shown", "");
-            observer.unobserve(entry.target);
-          }
-      },
-      { rootMargin: "0px 0px -10% 0px" },
-    );
-    document
-      .querySelectorAll("[data-reveal]")
-      .forEach((element) => observer.observe(element));
+    // Reveal blocks once as they enter the screen; same-page anchors scroll smoothly.
+    const stopReveals = observeReveals();
+    const unbindAnchors = bindAnchorLinks();
 
-    // Same-page anchors use smooth scrolling.
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.(
-        'a[href^="#"]',
-      ) as HTMLAnchorElement | null;
-      const target = link && document.querySelector<HTMLElement>(link.hash);
-      if (!target) return;
-      event.preventDefault();
-      scrollToElement(target);
-      target.focus({ preventScroll: true });
-    };
-    document.addEventListener("click", onClick);
+    // Arriving from another page with a #section: jump straight there.
+    const arrival = location.hash
+      ? document.querySelector<HTMLElement>(location.hash)
+      : null;
+    if (arrival)
+      requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+        scrollToElement(arrival, 0, true);
+      });
 
     const unsubscribe = useV4.subscribe((state, previous) => {
       if (state.section === previous.section) return;
@@ -105,8 +91,8 @@ export function V4Shell() {
       triggers.forEach((trigger) => trigger.kill());
       page.kill();
       gsap.ticker.remove(tick);
-      observer.disconnect();
-      document.removeEventListener("click", onClick);
+      stopReveals();
+      unbindAnchors();
       unsubscribe();
       unbindSound();
       stopScroll();
@@ -135,9 +121,7 @@ export function V4Shell() {
     <>
       <Stage />
       <Preloader />
-      <Header />
       <SectionCounter />
-      <Cursor />
     </>
   );
 }

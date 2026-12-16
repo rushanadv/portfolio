@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { playTick } from "@/lib/v4/sound";
 
-type Row = {
+export type WorkRow = {
   slug: string;
   title: string;
   year: number;
@@ -13,7 +14,14 @@ type Row = {
 };
 
 /** Project index with a cover image that trails the cursor on hover. */
-export function WorkList({ projects }: { projects: Row[] }) {
+export function WorkList({
+  projects,
+  start = 0,
+}: {
+  projects: WorkRow[];
+  /** Numbering offset, when the list continues after other projects. */
+  start?: number;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const preview = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
@@ -58,7 +66,7 @@ export function WorkList({ projects }: { projects: Row[] }) {
       >
         {projects.map((project, i) => (
           <li key={project.slug} data-active={active === i || undefined}>
-            <a
+            <Link
               href={`/work/${project.slug}`}
               data-cursor="View"
               onPointerEnter={() => {
@@ -69,13 +77,13 @@ export function WorkList({ projects }: { projects: Row[] }) {
               onBlur={() => setActive(null)}
             >
               <span className="v4-work-num">
-                {String(i + 1).padStart(2, "0")}
+                {String(start + i + 1).padStart(2, "0")}
               </span>
               <span className="v4-work-title">{project.title}</span>
               <span className="v4-work-summary">{project.summary}</span>
               <span className="v4-work-origin">{project.origin}</span>
               <span className="v4-work-year">{project.year}</span>
-            </a>
+            </Link>
           </li>
         ))}
       </ol>

@@ -4,6 +4,7 @@ import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import localFont from "next/font/local";
 import { Inter_Tight, Instrument_Serif } from "next/font/google";
 import { LegacyChrome } from "@/components/shell/LegacyChrome";
+import { V4Chrome } from "@/components/v4/V4Chrome";
 import { site } from "@/content/site";
 import "./globals.css";
 // Styles are split by area but must load in this order (the cascade depends on it).
@@ -71,6 +72,7 @@ export default function RootLayout({
     >
       <body>
         {children}
+        <V4Chrome />
         <LegacyChrome />
         {process.env.VERCEL === "1" && <Analytics />}
       </body>

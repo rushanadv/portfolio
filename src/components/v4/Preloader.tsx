@@ -11,7 +11,8 @@ const minimumMs = 1500;
 export function Preloader() {
   const intro = useV4((state) => state.intro);
   const [leaving, setLeaving] = useState(false);
-  const [gone, setGone] = useState(false);
+  // Coming back to the home page from /work: the visitor has already entered.
+  const [gone, setGone] = useState(() => useV4.getState().intro === "live");
   const count = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const first = useRef<HTMLButtonElement>(null);

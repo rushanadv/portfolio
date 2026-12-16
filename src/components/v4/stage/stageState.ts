@@ -3,12 +3,13 @@ import type { V4Section } from "@/lib/v4/store";
 
 export const cameraZ = 20;
 
-export type Station = "orbit" | "block" | "scatter";
+export type Station = "orbit" | "block" | "spine" | "scatter";
 
 /** Which form the sculpture takes for each section. */
 export function stationFor(section: V4Section): Station {
   if (section === "hero") return "orbit";
   if (section === "about") return "block";
+  if (section === "work") return "spine";
   return "scatter";
 }
 

@@ -60,4 +60,6 @@ export const v4Signal = {
   velocity: 0,
   /** Pointer in normalised device coords (-1..1). */
   pointer: { x: 0, y: 0, active: false },
+  /** Index of the featured work card nearest the middle of the screen. */
+  workCard: 0,
 };

@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ChannelBackLink } from "@/components/ui/ChannelBackLink";
-import { GlyphHeading } from "@/components/ui/GlyphHeading";
-import { RevealTitle } from "@/components/ui/RevealTitle";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CaseChoreography } from "@/components/sections/work/CaseChoreography";
-import { DecryptText } from "@/components/ui/DecryptText";
-import { OriginStamp } from "@/components/sections/work/OriginStamp";
 import { site } from "@/content/site";
 import { findProjectPreview } from "@/lib/findProjectPreview";
-import { projectCover } from "@/lib/projectMedia";
-import { themes } from "@/lib/themes";
+import { V4Page } from "@/components/v4/V4Page";
+import { Line } from "@/components/v4/Reveal";
+import { CaseCover } from "@/components/v4/work/CaseCover";
+import { PageFooter } from "@/components/v4/work/PageFooter";
+import { TypeCover } from "@/components/v4/work/TypeCover";
+import "@/styles/v4/v4.css";
 
 type Props = { params: Promise<{ slug: string }> };
+
+/** Featured first, the same order as the home page and the archive. */
+const ordered = [...site.projects].sort(
+  (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
+);
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export function generateStaticParams() {
   return site.projects.map(({ slug }) => ({ slug }));
@@ -29,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: url },
     openGraph: {
       type: "article",
-      siteName: "SIGNAL",
+      siteName: site.name,
       url,
       title: project.title,
       description: project.summary,
@@ -47,119 +52,157 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const project = site.projects.find((entry) => entry.slug === slug);
-  if (!project) notFound();
-  const theme = themes[project.accentTheme];
+  const index = ordered.findIndex((entry) => entry.slug === slug);
+  if (index < 0) notFound();
+  const project = ordered[index];
+  const next = ordered[(index + 1) % ordered.length];
+  const origin = project.origin?.label ?? "Project";
   const caseStudy = project.caseStudy;
+
+  const story: [string, string][] = [];
+  for (const [title, text] of [
+    ["Problem", caseStudy?.problem],
+    ["Process", caseStudy?.process],
+    ["Result", caseStudy?.result],
+  ] as const)
+    if (text) story.push([title, text]);
+  if (!story.length) story.push(["Overview", project.summary]);
+
   const preview = findProjectPreview(project);
-  const sections = [
-    ["Problem", caseStudy?.problem || project.summary],
+  const gallery = [
+    ...(preview && preview !== project.coverImage
+      ? [{ src: preview, alt: project.previewAlt ?? `${project.title} detail` }]
+      : []),
+    ...(caseStudy?.images ?? []),
+  ];
+
+  const facts = [
+    ["Year", String(project.year)],
+    ["Role", project.role],
     [
-      "Process",
-      caseStudy?.process ||
-        "[Describe how you approached the work and the decisions you made.]",
+      "Made at",
+      project.origin?.detail ? `${origin} · ${project.origin.detail}` : origin,
     ],
-    [
-      "Result",
-      caseStudy?.result || "[Describe what shipped and what changed.]",
-    ],
+    ["Stack", project.stack.join(", ")],
   ];
 
   return (
-    <main
-      className="case-page"
-      style={
-        {
-          "--phosphor": theme.phosphor,
-          "--phosphor-glow": theme.glow,
-        } as React.CSSProperties
-      }
-    >
-      <CaseChoreography slug={slug} />
-      <article>
-        <header className="case-hero">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="case-cover-image"
-            src={projectCover(project)}
-            alt={project.coverAlt || ""}
-            width={1000}
-            height={680}
-            fetchPriority="high"
-          />
-          <ChannelBackLink />
-          {project.coverImage && (
-            <OriginStamp origin={project.origin} placement="cover" />
-          )}
-          <div className="case-identity">
-            <p className="identity">
-              {project.year} / {project.role}
+    <div className="v4" id="top">
+      <a className="v4-skip" href="#main">
+        Skip to content
+      </a>
+      <V4Page />
+      <main id="main" className="v4-page v4-case" tabIndex={-1}>
+        <header className="v4-case-hero">
+          <div className="v4-case-top" data-reveal>
+            <Link className="v4-label v4-back" href="/work" data-cursor="Back">
+              <Line>← All work</Line>
+            </Link>
+            <p className="v4-label">
+              <Line>
+                Case {pad(index + 1)}/{pad(ordered.length)} — {origin}
+              </Line>
             </p>
-            {project.origin && (
-              <p className="case-origin-label">
-                {project.origin.label}
-                {project.origin.detail && ` · ${project.origin.detail}`}
-              </p>
-            )}
-            <GlyphHeading as="h1" text={project.title} />
-            <ul className="project-stack" aria-label="Project stack">
-              {project.stack.map((item) => (
-                <li key={item}>[ {item} ]</li>
-              ))}
-            </ul>
           </div>
-        </header>
-        <div className="case-body">
-          {sections.map(([title, text]) => (
-            <section key={title} className="case-section" aria-label={title}>
-              <RevealTitle>{title}</RevealTitle>
-              <DecryptText text={text} />
-            </section>
-          ))}
-          {preview && (
-            <section className="case-section" aria-labelledby="case-inside">
-              <h2 id="case-inside">Inside</h2>
-              <figure>
-                <Image
-                  className="case-preview"
-                  src={preview}
-                  alt={project.previewAlt ?? ""}
-                  sizes="(max-width: 1140px) 100vw, 1140px"
-                  width={1600}
-                  height={900}
-                />
-                {project.previewAlt && (
-                  <figcaption className="case-preview-caption">
-                    {project.previewAlt}
-                  </figcaption>
-                )}
-              </figure>
-            </section>
-          )}
-          {caseStudy?.images?.map(({ src, alt }) => (
-            <Image
-              className="case-image"
-              key={src}
-              src={src}
-              alt={alt}
-              sizes="(max-width: 768px) 100vw, 1050px"
-              loading="lazy"
-              width={1200}
-              height={800}
-            />
-          ))}
-          {(project.links.live || project.links.source) && (
-            <div className="socials">
+          <h1 className="v4-case-title" data-reveal>
+            <Line>{project.title}</Line>
+          </h1>
+          <div className="v4-case-intro" data-reveal>
+            <p className="v4-case-summary">{project.summary}</p>
+            <div className="v4-buttons">
               {project.links.live && (
-                <a href={project.links.live}>Live project ↗</a>
+                <a
+                  className="v4-pill v4-pill--solid"
+                  href={project.links.live}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-cursor="Visit"
+                >
+                  Live site <span aria-hidden="true">↗</span>
+                </a>
               )}
               {project.links.source && (
-                <a href={project.links.source}>Source code ↗</a>
+                <a
+                  className="v4-pill"
+                  href={project.links.source}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-cursor="Code"
+                >
+                  Source <span aria-hidden="true">↗</span>
+                </a>
               )}
             </div>
+          </div>
+          <dl className="v4-case-facts" data-reveal>
+            {facts.map(([term, value]) => (
+              <div key={term}>
+                <dt className="v4-label">{term}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </header>
+
+        <CaseCover>
+          {project.coverImage ? (
+            <Image
+              src={project.coverImage}
+              alt={project.coverAlt ?? ""}
+              fill
+              priority
+              sizes="100vw"
+            />
+          ) : (
+            <TypeCover title={project.title} origin={origin} />
           )}
-        </div>
-      </article>
-    </main>
+        </CaseCover>
+
+        <section className="v4-case-story" aria-label="Case study">
+          {story.map(([title, text], i) => (
+            <article key={title} className="v4-case-block" data-reveal>
+              <p className="v4-label">{pad(i + 1)}</p>
+              <h2>
+                <Line>{title}</Line>
+              </h2>
+              <p className="v4-case-text">{text}</p>
+            </article>
+          ))}
+        </section>
+
+        {gallery.length > 0 && (
+          <section className="v4-case-gallery" aria-label="Gallery">
+            {gallery.map(({ src, alt }) => (
+              <figure key={src} data-reveal>
+                <span className="v4-case-shot">
+                  <Image
+                    src={src}
+                    alt={alt}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 60vw"
+                  />
+                </span>
+                <figcaption className="v4-label">{alt}</figcaption>
+              </figure>
+            ))}
+          </section>
+        )}
+
+        <Link
+          className="v4-next"
+          href={`/work/${next.slug}`}
+          data-cursor="Next"
+        >
+          <span className="v4-label">Next project</span>
+          <span className="v4-next-title">{next.title}</span>
+          {next.coverImage && (
+            <span className="v4-next-cover" aria-hidden="true">
+              <Image src={next.coverImage} alt="" fill sizes="36vw" />
+            </span>
+          )}
+        </Link>
+        <PageFooter />
+      </main>
+    </div>
   );
 }

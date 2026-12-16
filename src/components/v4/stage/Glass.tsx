@@ -25,6 +25,8 @@ import {
   orbitForm,
   restForm,
   scatterForm,
+  spineExtent,
+  spineForm,
   type RelayForm,
 } from "./forms";
 import {
@@ -46,7 +48,8 @@ const stations: Record<
     /** World-unit half height of the form at scale 1, to keep it on screen (sticky). */
     sticky?: number;
     orient: Quaternion;
-    spin: (t: number) => number;
+    /** `card` is the smoothed index of the current work card. */
+    spin: (t: number, card: number) => number;
   }
 > = {
   orbit: {
@@ -66,6 +69,15 @@ const stations: Record<
     sticky: blockExtent.height / 2,
     orient: new Quaternion().setFromEuler(new Euler(0.14, -0.42, 0.02)),
     spin: (t) => Math.sin(t * 0.22) * 0.28,
+  },
+  spine: {
+    anchor: '[data-stage="work"]',
+    fit: (w, h) =>
+      Math.min((w * 0.95) / spineExtent.width, (h * 0.84) / spineExtent.height),
+    drop: 0,
+    orient: new Quaternion().setFromEuler(new Euler(0.12, 0, 0.03)),
+    // Each card turns the tree a little over a quarter, so a new face catches the light.
+    spin: (t, card) => card * 1.7 + t * 0.035,
   },
 };
 
@@ -183,6 +195,7 @@ export function Glass({ light }: { light: boolean }) {
     const forms = {
       orbit: orbitForm(count),
       block: blockForm(count),
+      spine: spineForm(count),
       rest: restForm(count),
     };
     return {
@@ -215,6 +228,7 @@ export function Glass({ light }: { light: boolean }) {
       },
       scale: 0.5,
       time: 0,
+      card: 0,
       push: 0,
       calm: false,
       inverse: new Quaternion(),
@@ -321,7 +335,11 @@ export function Glass({ light }: { light: boolean }) {
       config.orient,
       1 - Math.exp(-dt * (m.calm ? 60 : 2.5)),
     );
-    groups.spin.rotation.y = m.calm ? 0 : config.spin(m.time);
+    m.card +=
+      (v4Signal.workCard - m.card) * (1 - Math.exp(-dt * (m.calm ? 60 : 2.2)));
+    groups.spin.rotation.y = m.calm
+      ? config.spin(0, v4Signal.workCard)
+      : config.spin(m.time, m.card);
 
     // Cursor push (world space, on the z = 0 plane).
     const p = v4Signal.pointer;
