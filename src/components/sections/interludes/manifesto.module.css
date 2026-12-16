@@ -1,7 +1,7 @@
 .manifesto {
   position: relative;
   height: 360svh;
-  background: transparent;
+  background: var(--background);
 }
 .stage {
   position: sticky;
@@ -11,18 +11,10 @@
   background:
     radial-gradient(
       ellipse at 50% 50%,
-      color-mix(
-        in srgb,
-        var(--phosphor) calc(7% - var(--negative-mix, 0%) * 0.07),
-        transparent
-      ),
+      color-mix(in srgb, var(--phosphor) 7%, transparent),
       transparent 60%
     ),
-    color-mix(
-      in srgb,
-      var(--background),
-      var(--phosphor) var(--negative-mix, 0%)
-    );
+    var(--background);
 }
 .stage::after {
   content: "";
@@ -109,45 +101,4 @@
   .manifesto {
     height: 280svh;
   }
-}
-
-:global(body:has(.scene canvas)) .stage {
-  background-color: transparent;
-  background: color-mix(
-    in srgb,
-    var(--background) calc(100% - var(--negative-mix, 0%)),
-    color-mix(in srgb, var(--phosphor) 92%, transparent)
-  );
-}
-
-.wipe {
-  position: absolute;
-  inset: 40% 0 auto;
-  z-index: 3;
-  overflow: hidden;
-  color: var(--negative-ink, var(--phosphor));
-  font-size: clamp(0.75rem, 1.7vw, 1.5rem);
-  line-height: 0.95;
-  letter-spacing: 0.5em;
-  pointer-events: none;
-  opacity: 0;
-}
-.wipe span {
-  display: block;
-  white-space: nowrap;
-}
-
-:global(html[data-negative]) .stage::after {
-  opacity: 0;
-}
-.manifesto[data-transitioning] :is(.word, .melt) {
-  color: #edf3f2;
-}
-.manifesto[data-dark-ink] :is(.word, .melt) {
-  color: #050607;
-}
-:global(html[data-negative]) :is(.kicker, .counter, .hint) {
-  background: var(--negative-surface);
-  color: var(--negative-ink);
-  padding: 0.18rem 0.28rem;
 }

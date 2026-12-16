@@ -18,7 +18,7 @@
 | `sections/hero`       | The glyph portrait hero                                                                                                                                                                                      |
 | `sections/about`      | About, the dossier, the certificate vault                                                                                                                                                                    |
 | `sections/work`       | Featured-only Work deck, filterable project archive, origin stamps, and case-page choreography                                                                                                               |
-| `sections/interludes` | Between-section moments, including `Manifesto` and its scoped negative palette                                                                                                                               |
+| `sections/interludes` | Between-section moments: marquee + coming-soon (`Interludes.tsx`), `Manifesto`                                                                                                                               |
 | `sections/terrain`    | GitHub contributions "signal terrain"                                                                                                                                                                        |
 | `sections/soon`       | Stack + Experience "coming soon" band                                                                                                                                                                        |
 | `sections/contact`    | Contact, terminal, LET'S TALK glyphs, DO NOT PRESS, footer                                                                                                                                                   |
@@ -35,9 +35,6 @@
 | `glyphCover.ts`         | Generates a theme-colored SVG for projects without a screenshot through `/project-covers/[file]`.           |
 | `findProjectPreview.ts` | Resolves explicit previews and detects optional `<slug>-preview.webp` files for the archive and case pages. |
 
-- `negativeSignal.ts` bridges Manifesto’s polarity transition to the ASCII shader.
-- `signalIdle.ts` coordinates the six-second phantom pointer, heading twitches, and ticker before the separate screensaver.
-
 ## Data (`src/content`)
 
 - `site.ts`: your name, bio, projects, stack, experience. Edit copy here. Set `coverImage` to replace a generated cover. Projects marked `featured` appear in the home deck and preload on boot. All listed projects have their own case page.
@@ -47,7 +44,7 @@
 ## Styles
 
 - `src/app/globals.css`: tokens, base, HUD, boot screen.
-- `src/styles/02-…` to `12-…`: one file per area, loaded after globals in numeric order from `layout.tsx`. **Keep the order**: later files intentionally override earlier ones.
+- `src/styles/02-…` to `11-…`: one file per area, loaded after globals in numeric order from `layout.tsx`. **Keep the order**: later files intentionally override earlier ones.
 - Component-specific styles live next to the component as `*.module.css`.
 
 ## Adding something new

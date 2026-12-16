@@ -180,8 +180,6 @@ export function createGlyphField(options: GlyphFieldOptions) {
   let visible = false;
   let unsettled = false;
   let destroyed = false;
-  const twitchGlyphs = new Map<Particle, string>();
-  let twitchTimer = 0;
   let stopObserving: (() => void) | undefined;
   let tapId = -1;
   let tapX = 0;
@@ -195,7 +193,7 @@ export function createGlyphField(options: GlyphFieldOptions) {
       if (p.opacity <= 0) continue;
       const drift = Math.min(1, Math.hypot(p.x - p.hx, p.y - p.hy) / 60);
       const split = drift > 0.3;
-      const glyph = twitchGlyphs.get(p) ?? (split ? alphabet[p.glyph] : "#");
+      const glyph = split ? alphabet[p.glyph] : "#";
       if (split) {
         context.globalAlpha = p.opacity * 0.16;
         context.fillStyle = "#ff284e";
@@ -209,38 +207,6 @@ export function createGlyphField(options: GlyphFieldOptions) {
       context.fillText(glyph, p.x, p.y);
     }
     context.globalAlpha = 1;
-  }
-
-  function clearTwitch() {
-    window.clearTimeout(twitchTimer);
-    if (!twitchGlyphs.size) return;
-    twitchGlyphs.clear();
-    if (visible && !destroyed) draw();
-  }
-
-  function twitch(count: number) {
-    clearTwitch();
-    if (
-      !visible ||
-      unsettled ||
-      destroyed ||
-      document.hidden ||
-      motion.matches ||
-      !fine.matches ||
-      !particles.length
-    )
-      return;
-    const start = Math.floor(Math.random() * particles.length);
-    for (let i = 0; i < Math.min(count, 3, particles.length); i++) {
-      const index =
-        (start + Math.floor((i * particles.length) / Math.min(count, 3))) %
-        particles.length;
-      const glyph = alphabet[Math.floor(Math.random() * alphabet.length)];
-      twitchGlyphs.set(particles[index], glyph === "#" ? "+" : glyph);
-    }
-    if (!twitchGlyphs.size) return;
-    draw();
-    twitchTimer = window.setTimeout(clearTwitch, 145);
   }
 
   function refreshColor() {
@@ -543,10 +509,7 @@ export function createGlyphField(options: GlyphFieldOptions) {
     }
     stopObserving = observe(canvas, (inView) => {
       visible = inView;
-      if (!visible) {
-        clearPointer();
-        clearTwitch();
-      } else if (!unsettled) draw();
+      if (!visible) clearPointer();
       updateActivity();
     });
     canvas.addEventListener("pointermove", move);
@@ -577,14 +540,12 @@ export function createGlyphField(options: GlyphFieldOptions) {
     setPointer,
     clearPointer,
     resize,
-    twitch,
     setShape(sample: GlyphShape) {
       sampler = sample;
       rebuild();
     },
     destroy() {
       destroyed = true;
-      clearTwitch();
       disconnectMotion();
       sizeObserver.disconnect();
       themeObserver.disconnect();

@@ -21,7 +21,6 @@ export function createSignalPointer() {
     position: new Vector3(),
     velocity: new Vector3(),
     strength: 0,
-    phantom: false,
   }));
   const packed = samples.map(() => new Vector4());
   const velocities = samples.map(() => new Vector2());
@@ -54,13 +53,12 @@ export function createSignalPointer() {
     return ray.ray.intersectPlane(plane, hit);
   }
 
-  function push(strength: number, speed?: Vector3, phantom = false) {
+  function push(strength: number, speed?: Vector3) {
     const sample = samples[head];
     sample.position.copy(hit);
     if (speed) sample.velocity.copy(speed).clampLength(0, 5);
     else sample.velocity.set(0, 0, 0);
     sample.strength = strength;
-    sample.phantom = phantom;
     head = (head + 1) % trailLength;
   }
 
@@ -69,12 +67,6 @@ export function createSignalPointer() {
     velocities,
     pulse(frame: PointerFrame, x: number, y: number, curvature: number) {
       if (active && locate(frame, x, y, curvature)) push(1);
-    },
-    phantom(frame: PointerFrame, x: number, y: number, curvature: number) {
-      if (active && locate(frame, x, y, curvature)) push(0.25, undefined, true);
-    },
-    clearPhantom() {
-      for (const sample of samples) if (sample.phantom) sample.strength = 0;
     },
     setActive(value: boolean) {
       if (active && !value) clear();

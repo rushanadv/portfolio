@@ -18,7 +18,6 @@ export const asciiEffectFragment = /* glsl */ `
   uniform float cellHeight;
   uniform float editStage;
   uniform float velocitySmear;
-  uniform float invertMix;
   uniform float crashHeat, crashPhase;
   uniform float supersample;
   uniform float rampLength;
@@ -124,10 +123,7 @@ export const asciiEffectFragment = /* glsl */ `
     energy += handoffAmount * seed * 0.25;
     vec3 glyphColor = mix(tint * energy, max(source, vec3(0.0)) * flicker,
       sceneColorMix * smoothstep(0.03, 0.25, level));
-    vec3 positive = vec3(0.0015, 0.0023, 0.0031) + glyphColor * ink + phosphor * layers;
-    if (heroFace.x > 0.5 || invertMix <= 0.0) return positive;
-    vec3 negative = mix(phosphor, vec3(0.00152, 0.00182, 0.00212), ink * mix(0.2, 1.0, localContrast));
-    return mix(positive, negative, invertMix);
+    return vec3(0.0015, 0.0023, 0.0031) + glyphColor * ink + phosphor * layers;
   }
 
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {

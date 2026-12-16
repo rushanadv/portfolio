@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createGlyphField, samplePixels } from "@/lib/glyphField";
-import { registerIdleHeading } from "@/lib/signalIdle";
 import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import styles from "./glyphHeading.module.css";
 
@@ -42,7 +41,6 @@ export function GlyphHeading({
     if (!motion || !node || !label || !surface) return;
 
     let field: ReturnType<typeof createGlyphField> | undefined;
-    let unregisterIdle: (() => void) | undefined;
     let trigger: ScrollTrigger | undefined;
     let disposed = false;
     const activate = () => {
@@ -108,7 +106,6 @@ export function GlyphHeading({
         restOpacity: 0.87,
         assembly: played.current ? false : { duration: 1100, stagger: 180 },
       });
-      unregisterIdle = registerIdleHeading(field.twitch);
       played.current = true;
       node.dataset.glyphActive = "";
     };
@@ -132,7 +129,6 @@ export function GlyphHeading({
     return () => {
       disposed = true;
       trigger?.kill();
-      unregisterIdle?.();
       field?.destroy();
       delete node.dataset.glyphActive;
     };

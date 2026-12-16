@@ -1,6 +1,5 @@
 "use client";
 
-import { negativeSignal } from "@/lib/negativeSignal";
 import { heroFaceMotion } from "@/lib/heroFaceMotion";
 import { scrollSignal } from "@/lib/lenis";
 import { destructSignal } from "@/lib/selfDestruct";
@@ -118,7 +117,6 @@ function createUniforms() {
       cellHeight: new Uniform(12),
       editStage: new Uniform(0),
       velocitySmear: new Uniform(0),
-      invertMix: new Uniform(0),
       crashHeat: new Uniform(0),
       crashPhase: new Uniform(0),
       supersample: new Uniform(1),
@@ -415,8 +413,6 @@ export function AsciiEffect({
       !destructSignal.warning &&
       destructSignal.age < 0,
     );
-    ascii.invertMix.value =
-      sceneSignal && !liveFace ? negativeSignal.invertMix : 0;
     const richFace = liveFace && !reduced && enableBloom;
     const config = heroFaceMotion;
     if (liveFace && visible) ascii.heroTime.value += step;

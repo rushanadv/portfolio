@@ -19,7 +19,6 @@ import {
   signalObjectState,
   type SignalSection,
 } from "@/lib/signalObjectState";
-import { signalIdle } from "@/lib/signalIdle";
 import { createSignalPointer } from "@/lib/signalPointer";
 import { scrollSignal } from "@/lib/lenis";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -138,8 +137,6 @@ export function SignalObject({
       activeSection: null as Section | null,
       locked: false,
       pulseAge: 1,
-      phantomAt: 0,
-      phantomActive: false,
     }),
     [],
   );
@@ -257,25 +254,6 @@ export function SignalObject({
         ?.toggleAttribute("data-signal-lit", showing);
     }
     pointer.setActive(showing);
-    if (signalIdle.active && showing && rect && !signalObjectState.cardOpen) {
-      const now = uniforms.uTime.value;
-      if (now >= placement.phantomAt) {
-        const amplitude = Math.min(rect.width, rect.height) * 0.33;
-        pointer.phantom(
-          get(),
-          rect.left + rect.width / 2 + amplitude * Math.sin(now * 0.95),
-          rect.top +
-            rect.height / 2 +
-            amplitude * 0.76 * Math.sin(now * 1.29 + 0.4),
-          controls.curvature,
-        );
-        placement.phantomAt = now + 0.12;
-      }
-      placement.phantomActive = true;
-    } else if (placement.phantomActive) {
-      pointer.clearPhantom();
-      placement.phantomActive = false;
-    }
     uniforms.uTrailCount.value = pointer.update(delta);
     uniforms.uOpacity.value = MathUtils.damp(
       uniforms.uOpacity.value,
