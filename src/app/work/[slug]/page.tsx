@@ -8,6 +8,7 @@ import { CaseChoreography } from "@/components/sections/work/CaseChoreography";
 import { DecryptText } from "@/components/ui/DecryptText";
 import { OriginStamp } from "@/components/sections/work/OriginStamp";
 import { site } from "@/content/site";
+import { findProjectPreview } from "@/lib/findProjectPreview";
 import { projectCover } from "@/lib/projectMedia";
 import { themes } from "@/lib/themes";
 
@@ -32,23 +33,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url,
       title: project.title,
       description: project.summary,
-      images: [
-        {
-          url: projectCover(project, site.projects.indexOf(project)),
-          alt: project.coverAlt || project.title,
-        },
-      ],
+      images: project.coverImage
+        ? [
+            {
+              url: project.coverImage,
+              alt: project.coverAlt || project.title,
+            },
+          ]
+        : undefined,
     },
   };
 }
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const index = site.projects.findIndex((entry) => entry.slug === slug);
-  const project = site.projects[index];
+  const project = site.projects.find((entry) => entry.slug === slug);
   if (!project) notFound();
   const theme = themes[project.accentTheme];
   const caseStudy = project.caseStudy;
+  const preview = findProjectPreview(project);
   const sections = [
     ["Problem", caseStudy?.problem || project.summary],
     [
@@ -78,7 +81,7 @@ export default async function ProjectPage({ params }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="case-cover-image"
-            src={projectCover(project, index)}
+            src={projectCover(project)}
             alt={project.coverAlt || ""}
             width={1000}
             height={680}
@@ -111,13 +114,13 @@ export default async function ProjectPage({ params }: Props) {
               <DecryptText text={text} />
             </section>
           ))}
-          {project.previewImage && (
+          {preview && (
             <section className="case-section" aria-labelledby="case-inside">
               <h2 id="case-inside">Inside</h2>
               <figure>
                 <Image
                   className="case-preview"
-                  src={project.previewImage}
+                  src={preview}
                   alt={project.previewAlt ?? ""}
                   sizes="(max-width: 1140px) 100vw, 1140px"
                   width={1600}

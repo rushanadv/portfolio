@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { site, type Project } from "@/content/site";
+import { projectCover } from "@/lib/projectMedia";
 import { gsap } from "@/lib/gsap";
 import { setAudioMotion } from "@/lib/audio";
 import { SignalControls } from "../../shell/SignalControls";
@@ -12,19 +13,24 @@ import { OriginStamp } from "./OriginStamp";
 import styles from "./workArchive.module.css";
 
 const projects = site.projects.filter(
-  ({ title, coverImage, links }) =>
-    !title.startsWith("[") && coverImage && (links.live || links.source),
+  ({ title, links }) => !title.startsWith("[") && (links.live || links.source),
 );
 const allTags = [...new Set(projects.flatMap(({ stack }) => stack))].sort();
 const previewMedia =
   "(min-width: 768px) and (hover: hover) and (pointer: fine)";
 
-export function WorkArchive() {
+export function WorkArchive({
+  previews,
+}: {
+  previews: Record<string, string>;
+}) {
   const [filter, setFilter] = useState("");
   const [active, setActive] = useState<Project | null>(null);
   const float = useRef<HTMLDivElement>(null);
   const revealedStamps = useRef(new Set<string>());
-  const preview = active?.previewImage ?? active?.coverImage;
+  const preview = active
+    ? (previews[active.slug] ?? projectCover(active))
+    : null;
 
   useEffect(() => {
     let previous = window.scrollY;
@@ -131,7 +137,7 @@ export function WorkArchive() {
                 </span>
                 <div className={styles.thumbnail}>
                   <Image
-                    src={project.coverImage}
+                    src={projectCover(project)}
                     alt=""
                     width={256}
                     height={160}

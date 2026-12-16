@@ -23,6 +23,7 @@ export const signalObjectState = {
   anchor: null as DOMRect | null,
   curvature: 0,
   cardOpen: false,
+  hotspotHover: false,
   pulse: null as ((x: number, y: number) => void) | null,
 };
 

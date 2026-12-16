@@ -16,7 +16,7 @@ export interface Project {
   summary: string;
   stack: string[];
   links: { live: string; source: string };
-  coverImage: string;
+  coverImage?: string;
   coverAlt?: string;
   previewImage?: string;
   previewAlt?: string;
@@ -210,6 +210,125 @@ export const site: SiteContent = {
       previewImage: "/img/projects/sword-history-preview.webp",
       previewAlt: "Sword History blade rack",
       accentTheme: "blood",
+    },
+    {
+      slug: "gurukul-ai",
+      featured: false,
+      title: "GuruKul AI",
+      year: 2026,
+      origin: {
+        kind: "hackathon",
+        label: "PRAYAS TECH",
+        detail: "Plaksha University · team HeisenBugs",
+      },
+      role: "Developer",
+      summary:
+        "Turns a syllabus into an explorable constellation of topics linked by prerequisites.",
+      stack: [
+        "React",
+        "TypeScript",
+        "Vite",
+        "Tailwind",
+        "Framer Motion",
+        "WebGL",
+      ],
+      links: {
+        live: "https://guru-kul-ai.vercel.app/",
+        source: "https://github.com/rushanadv/plaksha",
+      },
+      accentTheme: "ice",
+      caseStudy: {
+        problem:
+          "A syllabus is handed out once and never revisited, and AI answers arrive without a visible source.",
+        process:
+          "Topics are nodes and prerequisites are edges; progress lights the map up. A light trace runs from a question back to the topic it comes from before the answer appears. Built in a 24-hour round with a cinematic scroll landing, a 36-topic graph, a node inspector and preset question traces.",
+        result:
+          "A working prototype. The answers are a designed demo; retrieval with a real model is the next step.",
+      },
+    },
+    {
+      slug: "fasalsathi",
+      featured: false,
+      title: "FasalSathi × FasalNiti",
+      year: 2026,
+      origin: {
+        kind: "hackathon",
+        label: "SEVA FIRST 2026",
+        detail: "DTU · team Kisaan",
+      },
+      role: "Developer & Presentation Lead",
+      summary:
+        "Crop advice with a memory of the farm, plus a calculator for what a farmer actually takes home after costs.",
+      stack: ["Next.js", "React", "TypeScript", "Tailwind", "Three.js", "GSAP"],
+      links: {
+        live: "https://prototype-fasalniti.vercel.app/",
+        source: "https://github.com/rushanadv/fasalniti",
+      },
+      accentTheme: "acid",
+      caseStudy: {
+        problem:
+          "Farmers lose margin twice: to guesswork while growing, and to freight, grading, handling and storage when selling. The highest quoted price is often not the highest profit.",
+        process:
+          "FasalSathi keeps a crop memory (soil, stage, weather, pest history) for stage-specific advice. FasalNiti ranks buyers by net return instead of headline price, with a tested net-return calculator. Voice access by phone call is proposed.",
+        result:
+          "In an illustrative 20-quintal example, the buyer quoting ₹250 less per quintal still leaves ₹600 more after costs. A 75-day pilot is proposed, not yet run.",
+      },
+    },
+    {
+      slug: "liferpg",
+      featured: false,
+      title: "LifeRPG",
+      year: 2026,
+      origin: {
+        kind: "hackathon",
+        label: "TECH ZEPHYR 4.0",
+        detail: "IIT Bhubaneswar · 24 hours",
+      },
+      role: "Team member", // TODO: Replace with confirmed role.
+      summary:
+        "A habit and task app where real-life actions level up a game character.",
+      stack: ["Next.js", "React", "Tailwind", "FastAPI", "Supabase"],
+      links: {
+        live: "https://life-rpg-jade.vercel.app/",
+        source: "https://github.com/DakshSingh-GitHub/life-rpg",
+      },
+      accentTheme: "amber",
+      caseStudy: {
+        problem:
+          "To-do lists feel like chores because the reward always comes later.",
+        process:
+          "Four attributes, a quadratic XP curve, streak multipliers, an AI questline generator with a fallback, a loot shop for your own real-life rewards, guilds and boss raids, installable as a web app.",
+        result:
+          "Built full-stack in 24 hours with auth and row-level security on Supabase.",
+      },
+    },
+    {
+      slug: "repo-vitals",
+      featured: false,
+      title: "repo-vitals",
+      year: 2026,
+      origin: {
+        kind: "hackathon",
+        label: "ZERO DEPENDENCY",
+        detail: "72 hours · no third-party packages",
+      },
+      role: "Team member", // TODO: Replace with confirmed role.
+      summary:
+        "Six repository health tools in one C++ binary, with zero third-party libraries.",
+      stack: ["C++17", "CLI"],
+      links: {
+        live: "",
+        source: "https://github.com/DakshSingh-GitHub/envidff",
+      },
+      accentTheme: "blood",
+      caseStudy: {
+        problem:
+          "Checking a repo's health usually means downloading half the internet first.",
+        process:
+          "cfgcheck, codeaudit, dupfinder, envdiff, envlint and leakdog in a single multi-call binary. Duplicates are found by size, then a 4 KB hash, then full SHA-256, with SHA-256 written by hand. Runs as an interactive menu or in CI on macOS, Linux and Windows.",
+        result:
+          "Shipped inside a hackathon where the dependency manifest had to be empty.",
+      },
     },
   ],
   stackComingSoon: true,

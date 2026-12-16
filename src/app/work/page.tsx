@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { site } from "@/content/site";
+import { findProjectPreview } from "@/lib/findProjectPreview";
 import { WorkArchive } from "@/components/sections/work/WorkArchive";
 
 export const metadata: Metadata = {
@@ -14,5 +16,11 @@ export const metadata: Metadata = {
 };
 
 export default function WorkPage() {
-  return <WorkArchive />;
+  const previews = Object.fromEntries(
+    site.projects.flatMap((project) => {
+      const preview = findProjectPreview(project);
+      return preview ? [[project.slug, preview]] : [];
+    }),
+  );
+  return <WorkArchive previews={previews} />;
 }

@@ -5,8 +5,8 @@ import { RevealTitle } from "../../ui/RevealTitle";
 import { switchChannel } from "../../shell/InterfacePolish";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { site, type Project } from "@/content/site";
-import { projectCover } from "@/lib/projectMedia";
+import { type Project } from "@/content/site";
+import { featuredProjects, projectCover } from "@/lib/projectMedia";
 import { startProjectTransfer } from "@/lib/projectTransfer";
 import { themes } from "@/lib/themes";
 import { portraitTransition } from "@/lib/portraitTransition";
@@ -83,7 +83,7 @@ function ProjectChannel({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             ref={cover}
-            src={projectCover(project, index)}
+            src={projectCover(project)}
             alt={project.coverAlt || ""}
             width={1000}
             height={680}
@@ -134,10 +134,10 @@ function ProjectChannel({
         <div className="work-overlay">
           <span
             className="work-number"
-            aria-label={`Project ${index + 1} of ${site.projects.length}`}
+            aria-label={`Project ${index + 1} of ${featuredProjects.length}`}
           >
             {String(index + 1).padStart(2, "0")}
-            <small>/{String(site.projects.length).padStart(2, "0")}</small>
+            <small>/{String(featuredProjects.length).padStart(2, "0")}</small>
           </span>
           <RevealTitle as="h3" id={`channel-${project.slug}`}>
             {project.title}
@@ -190,7 +190,7 @@ export function Work() {
         Work
       </h2>
       <div data-signal-anchor aria-hidden="true" />
-      {site.projects.map((project, index) => (
+      {featuredProjects.map((project, index) => (
         <ProjectChannel project={project} index={index} key={project.slug} />
       ))}
     </section>

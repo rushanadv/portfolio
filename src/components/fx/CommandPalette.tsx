@@ -77,13 +77,22 @@ export function CommandPalette() {
         label: `Theme: ${themes[key].label}`,
         run: () => press(`.hud button[aria-label="${themes[key].label}"]`),
       });
-    for (const project of site.projects.filter((p) => p.links.live))
+    for (const project of site.projects.filter(
+      (p) => p.links.live || p.links.source,
+    ))
       list.push({
         id: `visit-${project.slug}`,
         group: "visit",
-        label: `Visit ${project.title}`,
+        label: project.links.live
+          ? `Visit ${project.title}`
+          : `View ${project.title} source`,
         hint: "new tab",
-        run: () => window.open(project.links.live, "_blank", "noopener"),
+        run: () =>
+          window.open(
+            project.links.live || project.links.source,
+            "_blank",
+            "noopener",
+          ),
       });
     return list;
   }, []);

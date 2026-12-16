@@ -32,6 +32,21 @@ export function SignalHotspots() {
   const entries = section ? hotspots[section] : [];
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
+  const hovered = useRef<string | null>(null);
+  const focused = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      hovered.current = focused.current = null;
+      signalObjectState.hotspotHover = false;
+    },
+    [section],
+  );
+
+  function updateRotationHold() {
+    signalObjectState.hotspotHover = Boolean(
+      hovered.current || focused.current,
+    );
+  }
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const labels = useRef(new Map<string, HTMLSpanElement>());
   const started = useRef(new Map<string, number>());
@@ -267,12 +282,24 @@ export function SignalHotspots() {
             else buttons.current.delete(entry.id);
           }}
           onPointerEnter={(event) => {
-            if (event.pointerType !== "touch")
-              energize(entry.id, event.currentTarget);
+            if (event.pointerType === "touch") return;
+            hovered.current = entry.id;
+            updateRotationHold();
+            energize(entry.id, event.currentTarget);
+          }}
+          onPointerLeave={() => {
+            if (hovered.current === entry.id) hovered.current = null;
+            updateRotationHold();
           }}
           onFocus={(event) => {
+            focused.current = entry.id;
+            updateRotationHold();
             if (event.currentTarget.matches(":focus-visible"))
               energize(entry.id, event.currentTarget);
+          }}
+          onBlur={() => {
+            if (focused.current === entry.id) focused.current = null;
+            updateRotationHold();
           }}
           onClick={() => {
             if (open === entry.id) {

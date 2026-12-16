@@ -171,6 +171,7 @@ export function SignalObject({
       signalObjectState.visible = false;
       signalObjectState.opacity = 0;
       signalObjectState.cardOpen = false;
+      signalObjectState.hotspotHover = false;
       setSignalObjectSection(null);
     };
   }, [controls, get, pointer]);
@@ -286,10 +287,12 @@ export function SignalObject({
       3,
       dt,
     );
+    const holdRotation =
+      signalObjectState.cardOpen || signalObjectState.hotspotHover;
     placement.rotationSpeed = MathUtils.damp(
       placement.rotationSpeed,
-      signalObjectState.cardOpen ? 0 : 0.06,
-      9,
+      holdRotation ? 0 : 0.06,
+      holdRotation ? 15 : 5,
       dt,
     );
     object.rotation.y += dt * placement.rotationSpeed;
