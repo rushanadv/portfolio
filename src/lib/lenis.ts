@@ -19,6 +19,14 @@ export function lockDestructScroll() {
   };
 }
 
+/** Hold smooth scrolling while a modal owns the page; returns the release. */
+export function holdSmoothScroll() {
+  lenis?.stop();
+  return () => {
+    if (!destructLocked) lenis?.start();
+  };
+}
+
 export function readLenisVelocity() {
   return lenis?.velocity;
 }

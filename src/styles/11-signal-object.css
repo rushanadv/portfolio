@@ -17,27 +17,6 @@
     min-width: 0;
   }
 
-  body:has(.scene[data-gpu-tier]) #about .about-panel {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.8fr);
-    grid-template-rows: auto auto;
-    gap: 0.8rem clamp(0.8rem, 1.4vw, 1.5rem);
-    padding: clamp(4rem, 10svh, 6rem) var(--gutter);
-    align-content: center;
-    align-items: stretch;
-  }
-
-  body:has(.scene[data-gpu-tier]) #about :has(> #about-title) {
-    grid-column: 1 / 3;
-    grid-row: 1;
-  }
-
-  body:has(.scene[data-gpu-tier]) #about [data-signal-anchor] {
-    grid-column: 3;
-    grid-row: 1 / 3;
-    align-self: center;
-    width: calc(100% + var(--gutter) - var(--signal-edge));
-  }
-
   body:has(#about [data-signal-anchor][data-signal-lit]) #hero .portrait-frame {
     visibility: hidden;
   }

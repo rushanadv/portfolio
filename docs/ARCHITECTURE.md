@@ -44,8 +44,16 @@
 ## Styles
 
 - `src/app/globals.css`: tokens, base, HUD, boot screen.
-- `src/styles/02-…` to `11-…`: one file per area, loaded after globals in numeric order from `layout.tsx`. **Keep the order**: later files intentionally override earlier ones.
+- `src/styles/02-…` to `12-…`: one file per area, loaded after globals in numeric order from `layout.tsx`. **Keep the order**: later files intentionally override earlier ones.
 - Component-specific styles live next to the component as `*.module.css`.
+
+## v3 "One Take"
+
+The home page is being rebuilt as one continuous camera shot through one sculpture (the Relay).
+
+- **Stage rule:** each home section is one composition: a giant title in one corner, body text (max 46ch) in the opposite corner, and an empty `data-stage="centre"` element marking where the sculpture lives. Never put content in the centre.
+- **Declutter (`12-v3-stage.css`):** the HUD shows the mark, the nav and the sound/safe controls. The clock, scroll meter, theme dots, numbered `flow-rail` and the RGB scroll overlay are hidden (not removed; ⌘K still switches themes by clicking the hidden theme buttons). The status ticker fades out while `html[data-scrolling]` is set (by `Hud.tsx`).
+- **About:** two sentences of `site.bio` plus `AboutDecode`, a native `<dialog>` holding the original terminal and dossier panels. It holds Lenis while open and returns focus to its button.
 
 ## Adding something new
 

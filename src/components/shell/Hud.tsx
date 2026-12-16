@@ -53,8 +53,31 @@ function ScrollMeter() {
   );
 }
 
+/** v3: the bottom bar steps aside while the visitor is moving through the page. */
+function useScrollQuiet() {
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    const onScroll = () => {
+      root.setAttribute("data-scrolling", "");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(
+        () => root.removeAttribute("data-scrolling"),
+        1200,
+      );
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+      root.removeAttribute("data-scrolling");
+    };
+  }, []);
+}
+
 export function Hud() {
   const active = useSiteStore((state) => state.activeSection);
+  useScrollQuiet();
 
   return (
     <>

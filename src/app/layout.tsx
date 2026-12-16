@@ -18,6 +18,7 @@ import "@/styles/08-about-statement.css";
 import "@/styles/09-polish-and-404.css";
 import "@/styles/10-interaction-fx.css";
 import "@/styles/11-signal-object.css";
+import "@/styles/12-v3-stage.css";
 
 const display = localFont({
   src: "../../node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2",
