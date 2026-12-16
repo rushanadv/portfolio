@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { advance, Canvas, useThree } from "@react-three/fiber";
 import { MathUtils, PerspectiveCamera } from "three";
 import { DotsStage } from "@/components/dots/DotsStage";
@@ -16,10 +16,12 @@ const fov = 30;
 function Driver({
   tier,
   tierLocked,
+  contextLost,
   onDowngrade,
 }: {
   tier: DotsTier;
   tierLocked: boolean;
+  contextLost: boolean;
   onDowngrade: () => void;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
@@ -43,12 +45,30 @@ function Driver({
     stageState.unit = height / size.height;
   }, [camera, size]);
 
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) {
+        perf.current.wasPaused = true;
+      } else {
+        perf.current.frames = 0;
+        perf.current.windowStart = performance.now();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
   useEffect(
     () =>
       onScrollFrame((seconds) => {
         const p = perf.current;
         const now = performance.now();
-        if (document.hidden || p.downgraded) {
+        if (
+          document.hidden ||
+          !stageState.canvasInView ||
+          contextLost ||
+          p.downgraded
+        ) {
           p.wasPaused = true;
           return;
         }
@@ -77,7 +97,7 @@ function Driver({
           p.windowStart = now;
         }
       }),
-    [tierLocked, onDowngrade],
+    [tierLocked, contextLost, onDowngrade],
   );
 
   return null;
@@ -95,9 +115,33 @@ export default function StageCanvas({
   onFallback2d: () => void;
 }) {
   const tierSpec = DOTS_TIERS[tier];
+  const containerRef = useRef<HTMLDivElement>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [contextKey, setContextKey] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          stageState.canvasInView = entry.isIntersecting;
+        }
+      },
+      { threshold: 0 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      stageState.canvasInView = true;
+    };
+  }, []);
+
+  useEffect(() => () => cleanupRef.current?.(), []);
 
   return (
-    <div className="v4-canvas" aria-hidden="true">
+    <div ref={containerRef} className="v4-canvas" aria-hidden="true">
       <Canvas
         frameloop="never"
         dpr={tierSpec.dpr}
@@ -109,13 +153,31 @@ export default function StageCanvas({
         }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0);
-          gl.domElement.addEventListener("webglcontextlost", (e) => {
+          cleanupRef.current?.();
+          const canvas = gl.domElement;
+          const onLost = (e: Event) => {
             e.preventDefault();
-          });
+            setContextLost(true);
+          };
+          const onRestored = () => {
+            setContextLost(false);
+            setContextKey((k) => k + 1);
+          };
+          canvas.addEventListener("webglcontextlost", onLost);
+          canvas.addEventListener("webglcontextrestored", onRestored);
+          cleanupRef.current = () => {
+            canvas.removeEventListener("webglcontextlost", onLost);
+            canvas.removeEventListener("webglcontextrestored", onRestored);
+          };
         }}
       >
-        <Driver tier={tier} tierLocked={tierLocked} onDowngrade={onDowngrade} />
-        <DotsStage tier={tier} onFallback2d={onFallback2d} />
+        <Driver
+          tier={tier}
+          tierLocked={tierLocked}
+          contextLost={contextLost}
+          onDowngrade={onDowngrade}
+        />
+        <DotsStage key={contextKey} tier={tier} onFallback2d={onFallback2d} />
       </Canvas>
     </div>
   );

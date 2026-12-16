@@ -16,7 +16,11 @@ import {
   type WorkDotsMode,
 } from "@/lib/dots/config";
 import { DotsPoints } from "@/lib/dots/DotsPoints";
-import { DotsSim, type SimAnchor } from "@/lib/dots/DotsSim";
+import {
+  DotsSim,
+  type SimAnchor,
+  type SimStepParams,
+} from "@/lib/dots/DotsSim";
 import {
   clearFormationCache,
   getCachedFormation,
@@ -31,7 +35,11 @@ import {
 import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { useV4, v4Signal } from "@/lib/v4/store";
-import { elementToWorld, stageState } from "@/components/v4/stage/stageState";
+import {
+  elementToWorldInto,
+  stageState,
+  type WorldBox,
+} from "@/components/v4/stage/stageState";
 
 const HOLD_ATTRACT_MS = 180;
 
@@ -47,32 +55,58 @@ interface PairTrigger {
   st: ScrollTrigger;
 }
 
-function clientToWorld(clientX: number, clientY: number) {
+function clientToWorldInto(
+  clientX: number,
+  clientY: number,
+  out: { x: number; y: number },
+) {
   const ndcX = (clientX / Math.max(1, innerWidth)) * 2 - 1;
   const ndcY = -(clientY / Math.max(1, innerHeight)) * 2 + 1;
-  return {
-    x: ndcX * stageState.view.x * 0.5,
-    y: ndcY * stageState.view.y * 0.5,
-  };
+  out.x = ndcX * stageState.view.x * 0.5;
+  out.y = ndcY * stageState.view.y * 0.5;
 }
 
-/** Fit a formation's natural aspect ratio inside an anchor box on screen. */
-function fitAnchorBox(
+/** Fit a formation's natural aspect ratio inside an anchor box on screen (zero alloc). */
+function fitAnchorBoxInto(
   el: HTMLElement,
   aspect: number,
   fallback: SimAnchor,
-): SimAnchor {
-  const box = elementToWorld(el);
-  if (box.width <= 0.01 || box.height <= 0.01) return fallback;
-  const boxAspect = box.width / box.height;
-  let width = box.width;
-  let height = box.height;
-  if (boxAspect > aspect) {
-    width = box.height * aspect;
-  } else {
-    height = box.width / Math.max(0.05, aspect);
+  tempBox: WorldBox,
+  out: SimAnchor,
+) {
+  elementToWorldInto(el, tempBox);
+  if (tempBox.width <= 0.01 || tempBox.height <= 0.01) {
+    out.x = fallback.x;
+    out.y = fallback.y;
+    out.width = fallback.width;
+    out.height = fallback.height;
+    return;
   }
-  return { x: box.x, y: box.y, width, height };
+  const boxAspect = tempBox.width / tempBox.height;
+  let width = tempBox.width;
+  let height = tempBox.height;
+  if (boxAspect > aspect) {
+    width = tempBox.height * aspect;
+  } else {
+    height = tempBox.width / Math.max(0.05, aspect);
+  }
+  out.x = tempBox.x;
+  out.y = tempBox.y;
+  out.width = width;
+  out.height = height;
+}
+
+function fitCenterFallbackInto(aspect: number, out: SimAnchor) {
+  const maxDim = Math.min(stageState.view.x * 0.56, stageState.view.y * 0.56);
+  out.x = 0;
+  out.y = 0;
+  if (aspect >= 1) {
+    out.width = maxDim;
+    out.height = maxDim / Math.max(0.05, aspect);
+  } else {
+    out.width = maxDim * aspect;
+    out.height = maxDim;
+  }
 }
 
 function resolveEffectiveId(baseId: string, workMode: WorkDotsMode): string {
@@ -104,6 +138,7 @@ export function DotsStage({
 
   const pairsRef = useRef<PairTrigger[]>([]);
   const anchorsRef = useRef<AnchorEntry[]>([]);
+  const bodyBlocksRef = useRef<HTMLElement[]>([]);
   const fallbackRef = useRef(onFallback2d);
   fallbackRef.current = onFallback2d;
 
@@ -113,6 +148,7 @@ export function DotsStage({
     tiltX: 0,
     tiltY: 0,
     tone: 0,
+    opacity: 1,
     prevPointerX: 0,
     prevPointerY: 0,
     pointerVx: 0,
@@ -122,7 +158,6 @@ export function DotsStage({
     downAt: 0,
     downClientX: 0,
     downClientY: 0,
-    pointerType: "mouse",
     attractActive: false,
     debugAttract: false,
     imperativeAttract: false,
@@ -130,8 +165,57 @@ export function DotsStage({
     attractBlend: 0,
     glMarked: false,
     reducedMotion: false,
-    lastAnchorA: { x: 0, y: 0, width: 6, height: 6 },
-    lastAnchorB: { x: 0, y: 0, width: 6, height: 6 },
+    lastAnchorA: { x: 0, y: 0, width: 6, height: 6 } as SimAnchor,
+    lastAnchorB: { x: 0, y: 0, width: 6, height: 6 } as SimAnchor,
+    boxA: { x: 0, y: 0, width: 6, height: 6 } as SimAnchor,
+    boxB: { x: 0, y: 0, width: 6, height: 6 } as SimAnchor,
+    tempBox: {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      onScreen: true,
+    } as WorldBox,
+    tempWorld: { x: 0, y: 0 },
+    attractPos: { x: 0, y: 0 },
+    simStepParams: {
+      dt: 0.016,
+      time: 0,
+      anchorA: { x: 0, y: 0, width: 6, height: 6 },
+      anchorB: { x: 0, y: 0, width: 6, height: 6 },
+      tiltX: 0,
+      tiltY: 0,
+      pointerX: 0,
+      pointerY: 0,
+      pointerVx: 0,
+      pointerVy: 0,
+      pointerActive: false,
+      attractX: 0,
+      attractY: 0,
+      attract: 0,
+      scrollVel: 0,
+      viewHeight: 10,
+      morph: 0,
+      reducedMotion: false,
+    } as SimStepParams,
+    pointsParams: {
+      renderer: null as unknown as Parameters<
+        DotsPoints["update"]
+      >[0]["renderer"],
+      camera: null as unknown as Parameters<DotsPoints["update"]>[0]["camera"],
+      posTex: null as unknown as Parameters<DotsPoints["update"]>[0]["posTex"],
+      velTex: null as unknown as Parameters<DotsPoints["update"]>[0]["velTex"],
+      tier: DOTS_TIERS.high,
+      morph: 0,
+      reveal: 0,
+      anchorWidth: 6,
+      attractBlend: 0,
+      boneMixA: 0.26,
+      boneMixB: 0.26,
+      tone: 0,
+      reducedMotion: false,
+      opacity: 1,
+    },
     lastFromId: "portrait",
     lastToId: "portrait",
     lastFormedId: "portrait",
@@ -173,13 +257,6 @@ export function DotsStage({
     exposeDotsGlobal();
     clearFormationCache(tierSpec.size);
 
-    const requestFormation = (id: string) => {
-      const cached = getCachedFormation(id, tierSpec.size);
-      if (cached) return cached;
-      void resolveFormation(id, tierSpec.size);
-      return engineRef.current?.portrait ?? null;
-    };
-
     void (async () => {
       try {
         const portrait = await resolveFormation("portrait", tierSpec.size);
@@ -188,16 +265,18 @@ export function DotsStage({
         const heroEl = document.querySelector<HTMLElement>(
           '[data-dots="portrait"]',
         );
-        const initialAnchor = heroEl
-          ? fitAnchorBox(heroEl, portrait.aspect, {
-              x: 0,
-              y: 0,
-              width: 6,
-              height: 6,
-            })
-          : { x: 0, y: 0, width: 6, height: 6 };
-        s.lastAnchorA = { ...initialAnchor };
-        s.lastAnchorB = { ...initialAnchor };
+        const initialAnchor: SimAnchor = { x: 0, y: 0, width: 6, height: 6 };
+        if (heroEl) {
+          fitAnchorBoxInto(
+            heroEl,
+            portrait.aspect,
+            initialAnchor,
+            s.tempBox,
+            initialAnchor,
+          );
+        }
+        Object.assign(s.lastAnchorA, initialAnchor);
+        Object.assign(s.lastAnchorB, initialAnchor);
 
         const sim = new DotsSim(
           tierSpec.size,
@@ -225,13 +304,19 @@ export function DotsStage({
         const fireBurst = (x?: number, y?: number, strength?: number) => {
           const eng = engineRef.current;
           if (!eng) return;
-          const world =
-            x !== undefined && y !== undefined
-              ? clientToWorld(x, y)
-              : { x: s.lastAnchorA.x, y: s.lastAnchorA.y };
+          if (x !== undefined && y !== undefined) {
+            clientToWorldInto(x, y, s.tempWorld);
+          } else {
+            s.tempWorld.x = s.lastAnchorA.x;
+            s.tempWorld.y = s.lastAnchorA.y;
+          }
           const power = strength ?? dotsConfig.shockStrength;
-          eng.sim.triggerShockwave(world.x, world.y, power);
-          emitDotsEvent("burst", { x: world.x, y: world.y, strength: power });
+          eng.sim.triggerShockwave(s.tempWorld.x, s.tempWorld.y, power);
+          emitDotsEvent("burst", {
+            x: s.tempWorld.x,
+            y: s.tempWorld.y,
+            strength: power,
+          });
         };
 
         attachDotsController({
@@ -261,10 +346,12 @@ export function DotsStage({
           attract: (x, y) => {
             if (s.reducedMotion) return;
             s.imperativeAttract = true;
-            s.imperativeAttractPos =
-              x !== undefined && y !== undefined
-                ? clientToWorld(x, y)
-                : { x: s.lastAnchorA.x, y: s.lastAnchorA.y };
+            if (x !== undefined && y !== undefined) {
+              clientToWorldInto(x, y, s.imperativeAttractPos);
+            } else {
+              s.imperativeAttractPos.x = s.lastAnchorA.x;
+              s.imperativeAttractPos.y = s.lastAnchorA.y;
+            }
             dotsRuntime.attractHold = true;
           },
           release: () => {
@@ -306,8 +393,6 @@ export function DotsStage({
             }
           }
         };
-
-        void requestFormation;
       } catch {
         if (!disposed) {
           document.documentElement.removeAttribute("data-v4-gl");
@@ -341,7 +426,7 @@ export function DotsStage({
     };
   }, [tier, gl, scene]);
 
-  // Declarative [data-dots] ScrollTrigger choreography.
+  // Declarative [data-dots] ScrollTrigger choreography + cached body copy regions.
   useEffect(() => {
     registerScrollTrigger();
 
@@ -373,24 +458,36 @@ export function DotsStage({
         });
         pairsRef.current.push({ a, b, st });
       }
+
+      bodyBlocksRef.current = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid",
+        ),
+      ];
       ScrollTrigger.refresh();
     };
 
     buildAnchors();
-    const onResize = () => ScrollTrigger.refresh();
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 100);
+    };
     window.addEventListener("resize", onResize, { passive: true });
     return () => {
+      window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
       pairsRef.current.forEach((p) => p.st.kill());
       pairsRef.current = [];
+      bodyBlocksRef.current = [];
     };
   }, [intro]);
 
-  // Pointer & touch gestures for shockwave, hover repel, and 180ms hold-to-attract.
+  // Pointer & touch gestures: tap = blast, drag = repel, long-press (180ms) = attract.
   useEffect(() => {
     const s = stateRef.current;
 
-    const isDebugOrInteractive = (target: EventTarget | null) => {
+    const isInteractive = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return false;
       return Boolean(
         target.closest(
@@ -414,7 +511,6 @@ export function DotsStage({
       s.downAt = performance.now();
       s.downClientX = e.clientX;
       s.downClientY = e.clientY;
-      s.pointerType = e.pointerType;
       s.attractActive = false;
 
       v4Signal.pointer.x = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
@@ -428,6 +524,7 @@ export function DotsStage({
         v4Signal.pointer.x = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
         v4Signal.pointer.y = -(e.clientY / Math.max(1, innerHeight)) * 2 + 1;
         v4Signal.pointer.active = true;
+        // Moving before 180ms means drag/scroll, not a long-press attract or tap blast.
         if (
           s.isDown &&
           !s.attractActive &&
@@ -439,7 +536,10 @@ export function DotsStage({
     };
 
     const onUp = (e: PointerEvent) => {
-      if (!e.isPrimary || !s.isDown) return;
+      if (!e.isPrimary || !s.isDown) {
+        if (e.pointerType === "touch") v4Signal.pointer.active = false;
+        return;
+      }
       const elapsed = performance.now() - s.downAt;
       const moved = Math.hypot(
         e.clientX - s.downClientX,
@@ -459,25 +559,32 @@ export function DotsStage({
         !wasAttract &&
         elapsed < HOLD_ATTRACT_MS &&
         moved < 14 &&
-        !isDebugOrInteractive(e.target)
+        !isInteractive(e.target)
       ) {
         const eng = engineRef.current;
         if (eng) {
-          const w = clientToWorld(e.clientX, e.clientY);
-          eng.sim.triggerShockwave(w.x, w.y, dotsConfig.shockStrength);
+          clientToWorldInto(e.clientX, e.clientY, s.tempWorld);
+          eng.sim.triggerShockwave(
+            s.tempWorld.x,
+            s.tempWorld.y,
+            dotsConfig.shockStrength,
+          );
           emitDotsEvent("burst", {
-            x: w.x,
-            y: w.y,
+            x: s.tempWorld.x,
+            y: s.tempWorld.y,
             strength: dotsConfig.shockStrength,
           });
         }
       }
     };
 
-    const onCancel = () => {
+    const onCancel = (e: PointerEvent) => {
       s.isDown = false;
       s.attractActive = false;
       dotsRuntime.attractHold = s.debugAttract || s.imperativeAttract;
+      if (e.pointerType === "touch") {
+        v4Signal.pointer.active = false;
+      }
     };
 
     window.addEventListener("pointerdown", onDown, { passive: true });
@@ -511,7 +618,6 @@ export function DotsStage({
       s.reveal = Math.min(1, s.reveal + dt / (s.reducedMotion ? 0.3 : 0.85));
     }
 
-    // Clear imperative override once the visitor scrolls away.
     if (
       s.override &&
       Math.abs(window.scrollY - s.override.scrollYAtStart) > 24
@@ -523,9 +629,7 @@ export function DotsStage({
     let fromId = "portrait";
     let toId = "portrait";
     let morphT = 0;
-    let elA: HTMLElement | null =
-      anchorsRef.current[0]?.el ??
-      document.querySelector<HTMLElement>('[data-dots="portrait"]');
+    let elA: HTMLElement | null = anchorsRef.current[0]?.el ?? null;
     let elB: HTMLElement | null = elA;
 
     if (s.override) {
@@ -579,16 +683,17 @@ export function DotsStage({
       }
     }
 
-    // Resolve target textures (trigger lazy build if uncached, fallback cleanly to portrait).
-    const getOrRequest = (id: string): ResolvedFormation => {
-      const cached = getCachedFormation(id, eng.tierSpec.size);
-      if (cached) return cached;
-      void resolveFormation(id, eng.tierSpec.size);
-      return eng.portrait;
-    };
+    let formA = getCachedFormation(fromId, eng.tierSpec.size);
+    if (!formA) {
+      void resolveFormation(fromId, eng.tierSpec.size);
+      formA = eng.portrait;
+    }
+    let formB = getCachedFormation(toId, eng.tierSpec.size);
+    if (!formB) {
+      void resolveFormation(toId, eng.tierSpec.size);
+      formB = eng.portrait;
+    }
 
-    const formA = getOrRequest(fromId);
-    const formB = getOrRequest(toId);
     eng.sim.setTargets(formA.posTex, formB.posTex);
     eng.points.setColorTextures(formA.colTex, formB.colTex);
 
@@ -610,49 +715,75 @@ export function DotsStage({
     dotsRuntime.toId = toId;
     dotsRuntime.morphT = morphT;
 
-    const centerFallback: SimAnchor = {
-      x: 0,
-      y: 0,
-      width: Math.min(stageState.view.x * 0.56, stageState.view.y * 0.56),
-      height: Math.min(stageState.view.x * 0.56, stageState.view.y * 0.56),
-    };
+    if (s.override) {
+      if (elA && elementToWorldInto(elA, s.tempBox).onScreen) {
+        fitAnchorBoxInto(elA, formA.aspect, s.lastAnchorA, s.tempBox, s.boxA);
+      } else {
+        fitCenterFallbackInto(formA.aspect, s.boxA);
+      }
+      if (elB && elementToWorldInto(elB, s.tempBox).onScreen) {
+        fitAnchorBoxInto(elB, formB.aspect, s.lastAnchorB, s.tempBox, s.boxB);
+      } else {
+        fitCenterFallbackInto(formB.aspect, s.boxB);
+      }
+    } else {
+      if (elA) {
+        fitAnchorBoxInto(elA, formA.aspect, s.lastAnchorA, s.tempBox, s.boxA);
+      } else {
+        fitCenterFallbackInto(formA.aspect, s.boxA);
+      }
+      if (elB) {
+        fitAnchorBoxInto(elB, formB.aspect, s.lastAnchorB, s.tempBox, s.boxB);
+      } else {
+        fitCenterFallbackInto(formB.aspect, s.boxB);
+      }
+    }
 
-    const fitFallback = (aspect: number): SimAnchor => {
-      const boxAspect = centerFallback.width / centerFallback.height;
-      return boxAspect > aspect
-        ? {
-            x: 0,
-            y: 0,
-            width: centerFallback.height * aspect,
-            height: centerFallback.height,
-          }
-        : {
-            x: 0,
-            y: 0,
-            width: centerFallback.width,
-            height: centerFallback.width / Math.max(0.05, aspect),
-          };
-    };
-
-    const boxA =
-      s.override && (!elA || !elementToWorld(elA).onScreen)
-        ? fitFallback(formA.aspect)
-        : elA
-          ? fitAnchorBox(elA, formA.aspect, s.lastAnchorA)
-          : fitFallback(formA.aspect);
-
-    const boxB =
-      s.override && (!elB || !elementToWorld(elB).onScreen)
-        ? fitFallback(formB.aspect)
-        : elB
-          ? fitAnchorBox(elB, formB.aspect, s.lastAnchorB)
-          : fitFallback(formB.aspect);
-
-    s.lastAnchorA = boxA;
-    s.lastAnchorB = boxB;
+    s.lastAnchorA.x = s.boxA.x;
+    s.lastAnchorA.y = s.boxA.y;
+    s.lastAnchorA.width = s.boxA.width;
+    s.lastAnchorA.height = s.boxA.height;
+    s.lastAnchorB.x = s.boxB.x;
+    s.lastAnchorB.y = s.boxB.y;
+    s.lastAnchorB.width = s.boxB.width;
+    s.lastAnchorB.height = s.boxB.height;
 
     stageState.activeVisible = true;
     eng.points.mesh.visible = true;
+
+    // Dim smoothly if the particle form overlaps body copy blocks on narrow viewports.
+    const kUnit = Math.max(0.0001, stageState.unit);
+    const activeCx =
+      (s.boxA.x + (s.boxB.x - s.boxA.x) * morphT) / kUnit + innerWidth * 0.5;
+    const activeCy =
+      -(s.boxA.y + (s.boxB.y - s.boxA.y) * morphT) / kUnit + innerHeight * 0.5;
+    const activeHalfW =
+      ((s.boxA.width + (s.boxB.width - s.boxA.width) * morphT) / kUnit) * 0.44;
+    const activeHalfH =
+      ((s.boxA.height + (s.boxB.height - s.boxA.height) * morphT) / kUnit) *
+      0.44;
+    const formArea = Math.max(1, activeHalfW * 2 * activeHalfH * 2);
+
+    let maxOverlapRatio = 0;
+    const blocks = bodyBlocksRef.current;
+    for (let i = 0; i < blocks.length; i++) {
+      const r = blocks[i].getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= innerHeight || r.width <= 0) continue;
+      const ix = Math.max(
+        0,
+        Math.min(activeCx + activeHalfW, r.right) -
+          Math.max(activeCx - activeHalfW, r.left),
+      );
+      const iy = Math.max(
+        0,
+        Math.min(activeCy + activeHalfH, r.bottom) -
+          Math.max(activeCy - activeHalfH, r.top),
+      );
+      const ratio = (ix * iy) / formArea;
+      if (ratio > maxOverlapRatio) maxOverlapRatio = ratio;
+    }
+    const wantOpacity = maxOverlapRatio > 0.14 ? 0.38 : 1;
+    s.opacity += (wantOpacity - s.opacity) * (1 - Math.exp(-dt * 6));
 
     // Hold-to-attract activates after 180ms of steady pointer down.
     if (
@@ -690,7 +821,6 @@ export function DotsStage({
     s.prevPointerY = pointerWorldY;
     s.hasPrevPointer = p.active;
 
-    // Gentle cursor tilt revealing Z-depth relief on desktop.
     const canTilt = p.active && !s.reducedMotion && tier !== "low";
     const wantTiltX = canTilt ? -p.y * 0.085 : 0;
     const wantTiltY = canTilt ? p.x * 0.11 : 0;
@@ -698,62 +828,58 @@ export function DotsStage({
     s.tiltX += (wantTiltX - s.tiltX) * tk;
     s.tiltY += (wantTiltY - s.tiltY) * tk;
 
-    // Smooth light/dark tone inversion matching Capabilities bone backdrop.
     const wantTone = v4.section === "capabilities" ? 1 : 0;
     s.tone +=
       (wantTone - s.tone) * (1 - Math.exp(-dt * (s.reducedMotion ? 60 : 5)));
 
-    const attractPos = s.imperativeAttract
-      ? s.imperativeAttractPos
-      : s.debugAttract && !s.attractActive
-        ? {
-            x: boxA.x + (boxB.x - boxA.x) * morphT,
-            y: boxA.y + (boxB.y - boxA.y) * morphT,
-          }
-        : { x: pointerWorldX, y: pointerWorldY };
+    if (s.imperativeAttract) {
+      s.attractPos.x = s.imperativeAttractPos.x;
+      s.attractPos.y = s.imperativeAttractPos.y;
+    } else if (s.debugAttract && !s.attractActive) {
+      s.attractPos.x = s.boxA.x + (s.boxB.x - s.boxA.x) * morphT;
+      s.attractPos.y = s.boxA.y + (s.boxB.y - s.boxA.y) * morphT;
+    } else {
+      s.attractPos.x = pointerWorldX;
+      s.attractPos.y = pointerWorldY;
+    }
 
-    eng.sim.step({
-      dt,
-      time: s.time,
-      anchorA: boxA,
-      anchorB: boxB,
-      tiltX: s.tiltX,
-      tiltY: s.tiltY,
-      pointerX: pointerWorldX,
-      pointerY: pointerWorldY,
-      pointerVx: s.pointerVx,
-      pointerVy: s.pointerVy,
-      pointerActive: p.active && !s.reducedMotion,
-      attractX: attractPos.x,
-      attractY: attractPos.y,
-      attract: s.attractBlend,
-      scrollVel: s.reducedMotion ? 0 : v4Signal.velocity,
-      viewHeight: stageState.view.y,
-      morph: morphT,
-      reducedMotion: s.reducedMotion,
-    });
+    const sp = s.simStepParams;
+    sp.dt = dt;
+    sp.time = s.time;
+    sp.anchorA = s.boxA;
+    sp.anchorB = s.boxB;
+    sp.tiltX = s.tiltX;
+    sp.tiltY = s.tiltY;
+    sp.pointerX = pointerWorldX;
+    sp.pointerY = pointerWorldY;
+    sp.pointerVx = s.pointerVx;
+    sp.pointerVy = s.pointerVy;
+    sp.pointerActive = p.active && !s.reducedMotion;
+    sp.attractX = s.attractPos.x;
+    sp.attractY = s.attractPos.y;
+    sp.attract = s.attractBlend;
+    sp.scrollVel = s.reducedMotion ? 0 : v4Signal.velocity;
+    sp.viewHeight = stageState.view.y;
+    sp.morph = morphT;
+    sp.reducedMotion = s.reducedMotion;
+    eng.sim.step(sp);
 
-    const easedReveal = 1 - Math.pow(1 - s.reveal, 3);
-    const activeWidth = boxA.width + (boxB.width - boxA.width) * morphT;
-    const boneMixA = fromId === "portrait" ? dotsConfig.boneMix : formA.boneMix;
-    const boneMixB = toId === "portrait" ? dotsConfig.boneMix : formB.boneMix;
-
-    eng.points.update({
-      renderer: gl,
-      camera,
-      posTex: eng.sim.positionTexture,
-      velTex: eng.sim.velocityTexture,
-      tier: eng.tierSpec,
-      morph: morphT,
-      reveal: easedReveal,
-      anchorWidth: activeWidth,
-      attractBlend: s.attractBlend,
-      boneMixA,
-      boneMixB,
-      tone: s.tone,
-      reducedMotion: s.reducedMotion,
-      opacity: 1,
-    });
+    const pp = s.pointsParams;
+    pp.renderer = gl;
+    pp.camera = camera;
+    pp.posTex = eng.sim.positionTexture;
+    pp.velTex = eng.sim.velocityTexture;
+    pp.tier = eng.tierSpec;
+    pp.morph = morphT;
+    pp.reveal = 1 - Math.pow(1 - s.reveal, 3);
+    pp.anchorWidth = s.boxA.width + (s.boxB.width - s.boxA.width) * morphT;
+    pp.attractBlend = s.attractBlend;
+    pp.boneMixA = fromId === "portrait" ? dotsConfig.boneMix : formA.boneMix;
+    pp.boneMixB = toId === "portrait" ? dotsConfig.boneMix : formB.boneMix;
+    pp.tone = s.tone;
+    pp.reducedMotion = s.reducedMotion;
+    pp.opacity = s.opacity;
+    eng.points.update(pp);
   });
 
   return null;

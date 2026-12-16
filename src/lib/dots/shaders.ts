@@ -257,7 +257,8 @@ void main() {
   }
 
   float effectiveSpring = springK * mix(1.0, 0.05, attractSuppression);
-  float restBoost = 1.0 + 0.55 * (1.0 - smoothstep(0.0, 0.07, distHome)) * (1.0 - uAttract);
+  float nearRest = (1.0 - smoothstep(0.0, 0.045, distHome)) * (1.0 - smoothstep(0.15, 0.45, length(vel.xyz)));
+  float restBoost = 1.0 + 0.9 * nearRest * (1.0 - uAttract);
   vec3 acc = toHome * effectiveSpring - vel.xyz * (damp * restBoost);
   acc += attractForceVec;
 
@@ -392,7 +393,8 @@ void main() {
 
   float sizeJitter = 0.72 + 0.62 * fract(seed * 13.73);
   float speedScale = 1.0 + 0.45 * speed;
-  float worldSize = uPointSize * 0.032 * sizeJitter * speedScale;
+  float textScale = mix(1.0, 0.90, smoothstep(0.6, 1.0, boneMix));
+  float worldSize = uPointSize * 0.032 * textScale * sizeJitter * speedScale;
   gl_PointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.5, uMaxPointSize);
 
   vec3 baseCol = mix(colData.rgb, uBone, boneMix);

@@ -516,12 +516,20 @@ export function getCachedFormation(
   return resolvedMap.get(makeKey(id, size)) ?? null;
 }
 
-/** Dispose cached formation DataTextures (e.g. on tier change or unmount). */
+/** Dispose cached formation DataTextures (and terminate worker on full unmount). */
 export function clearFormationCache(keepSize?: number) {
   for (const [key, res] of resolvedMap) {
     if (keepSize !== undefined && res.size === keepSize) continue;
     res.dispose();
     resolvedMap.delete(key);
     cache.delete(key);
+  }
+  if (keepSize === undefined && worker) {
+    for (const [, job] of pendingJobs) {
+      job.reject(new Error("Sampler worker terminated"));
+    }
+    pendingJobs.clear();
+    worker.terminate();
+    worker = null;
   }
 }
