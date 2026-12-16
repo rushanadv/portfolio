@@ -1,40 +1,22 @@
-import { Manifesto } from "@/components/sections/interludes/Manifesto";
-import { MotionMarquee } from "@/components/sections/interludes/Interludes";
 import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
 import { siteOrigin } from "@/lib/siteUrl";
 import { getGithubStats } from "@/lib/githubStats";
-import {
-  contributionUsername,
-  getGithubContributions,
-} from "@/lib/githubContributions";
-import { findAvatarAssets } from "@/lib/findAvatarAssets";
-import { About } from "@/components/sections/about/About";
-import { Experience } from "@/components/sections/soon/Experience";
-import { Footer } from "@/components/sections/contact/Footer";
-import { Hero } from "@/components/sections/hero/Hero";
-import { SiteInterface } from "@/components/shell/SiteInterface";
-import { Stack } from "@/components/sections/soon/Stack";
-import { DoNotPress } from "@/components/sections/contact/DoNotPress";
-import { Terminal } from "@/components/sections/contact/Terminal";
-import { features } from "@/lib/features";
-import { WorkDeck } from "@/components/sections/work/WorkDeck";
-import { Work } from "@/components/sections/work/Work";
-import { SignalTerrain } from "@/components/sections/terrain/SignalTerrain";
+import { V4Shell } from "@/components/v4/V4Shell";
+import { Hero } from "@/components/v4/Hero";
+import { About } from "@/components/v4/About";
+import { Work } from "@/components/v4/Work";
+import { Capabilities } from "@/components/v4/Capabilities";
+import { Contact } from "@/components/v4/Contact";
+import "@/styles/v4/v4.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-// Keep the rendered hero in step with the hourly GitHub contributions cache.
+// Keep the hero stats in step with the hourly GitHub cache.
 export const revalidate = 3600;
 
 export default async function Home() {
-  const [github, calendar] = await Promise.all([
-    getGithubStats(),
-    getGithubContributions(),
-  ]);
-  const stackChapter = calendar ? "05" : "04";
-  const experienceChapter = calendar ? "06" : "05";
-  const avatarAssets = findAvatarAssets();
+  const github = await getGithubStats();
   const person = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -42,57 +24,33 @@ export default async function Home() {
     jobTitle: site.role,
     description: site.bio,
     url: siteOrigin.href,
-    ...(avatarAssets.some(({ kind }) => kind === "portrait")
-      ? { image: new URL(site.avatar.image, siteOrigin).href }
-      : {}),
+    image: new URL(site.avatar.image, siteOrigin).href,
     sameAs: socialLinks
       .map(({ href }) => href)
       .filter((href) => /^https?:\/\//.test(href)),
   };
   return (
-    <>
+    <div className="v4">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(person).replace(/</g, "\u003c"),
+          __html: JSON.stringify(person).replace(/</g, "\\u003c"),
         }}
       />
       <noscript>
-        <style>{".boot { display: none }"}</style>
+        <style>{".v4-preloader{display:none!important}"}</style>
       </noscript>
-      <a className="skip-content" href="#main">
+      <a className="v4-skip" href="#main">
         Skip to content
       </a>
-      <SiteInterface
-        githubStatus={github.status}
-        avatarAssets={avatarAssets}
-        calendar={calendar}
-      />
-      <main id="main" className="content-layer" tabIndex={-1}>
+      <V4Shell />
+      <main id="main" tabIndex={-1}>
         <Hero contributions={github.contributions} />
-        <div className="scroll-tunnel" aria-hidden="true" />
         <About />
-        <MotionMarquee />
-        {features.workDeck ? <WorkDeck /> : <Work />}
-        <Manifesto />
-        {calendar && (
-          <SignalTerrain calendar={calendar} username={contributionUsername} />
-        )}
-        {site.stackComingSoon && site.experience.length === 0 ? (
-          <div className="coming-soon-band">
-            <Stack chapter={stackChapter} />
-            <Experience chapter={experienceChapter} />
-          </div>
-        ) : (
-          <>
-            <Stack chapter={stackChapter} />
-            <Experience chapter={experienceChapter} />
-          </>
-        )}
-        <Terminal chapter={calendar ? "07" : "06"} />
-        <DoNotPress />
+        <Work />
+        <Capabilities />
+        <Contact />
       </main>
-      <Footer />
-    </>
+    </div>
   );
 }

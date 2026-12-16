@@ -1,0 +1,63 @@
+"use client";
+
+import { create } from "zustand";
+
+export const v4Sections = [
+  "hero",
+  "about",
+  "work",
+  "capabilities",
+  "contact",
+] as const;
+export type V4Section = (typeof v4Sections)[number];
+
+export const sectionLabels: Record<V4Section, string> = {
+  hero: "Index",
+  about: "About",
+  work: "Work",
+  capabilities: "Capabilities",
+  contact: "Contact",
+};
+
+type Intro = "loading" | "choice" | "live";
+
+interface V4State {
+  intro: Intro;
+  section: V4Section;
+  sound: boolean;
+  /** Loading tasks the preloader waits for: name → done. */
+  tasks: Record<string, boolean>;
+  setIntro: (intro: Intro) => void;
+  setSection: (section: V4Section) => void;
+  setSound: (sound: boolean) => void;
+  addTask: (name: string) => void;
+  finishTask: (name: string) => void;
+}
+
+export const useV4 = create<V4State>((set) => ({
+  intro: "loading",
+  section: "hero",
+  sound: false,
+  tasks: {},
+  setIntro: (intro) => set({ intro }),
+  setSection: (section) => set({ section }),
+  setSound: (sound) => set({ sound }),
+  addTask: (name) =>
+    set((state) =>
+      name in state.tasks
+        ? state
+        : { tasks: { ...state.tasks, [name]: false } },
+    ),
+  finishTask: (name) =>
+    set((state) => ({ tasks: { ...state.tasks, [name]: true } })),
+}));
+
+/** Shared, mutable per-frame signals (read in render loops, never in React). */
+export const v4Signal = {
+  /** 0..1 progress through the whole page. */
+  progress: 0,
+  /** Smoothed scroll velocity in px/frame. */
+  velocity: 0,
+  /** Pointer in normalised device coords (-1..1). */
+  pointer: { x: 0, y: 0, active: false },
+};

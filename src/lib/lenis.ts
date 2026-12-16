@@ -59,6 +59,12 @@ export function scrollToSection(section: Section) {
   }
 }
 
+/** v4: smooth-scroll to any element (falls back to native scrolling). */
+export function scrollToElement(target: HTMLElement, offset = 0) {
+  if (lenis) lenis.scrollTo(target, { offset });
+  else target.scrollIntoView({ behavior: "smooth" });
+}
+
 export function scrollImmediately(top: number) {
   if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
   else window.scrollTo({ top, behavior: "instant" });
