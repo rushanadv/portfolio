@@ -309,12 +309,13 @@ export function DotsStage({
 
         const fireBurst = (x?: number, y?: number, strength?: number) => {
           const eng = engineRef.current;
-          if (!eng) return;
+          if (!eng || s.reducedMotion) return;
           if (x !== undefined && y !== undefined) {
             clientToWorldInto(x, y, s.tempWorld);
           } else {
-            s.tempWorld.x = s.lastAnchorA.x;
-            s.tempWorld.y = s.lastAnchorA.y;
+            const t = dotsRuntime.morphT;
+            s.tempWorld.x = s.boxA.x + (s.boxB.x - s.boxA.x) * t;
+            s.tempWorld.y = s.boxA.y + (s.boxB.y - s.boxA.y) * t;
           }
           const power = strength ?? dotsConfig.shockStrength;
           eng.sim.triggerShockwave(s.tempWorld.x, s.tempWorld.y, power);

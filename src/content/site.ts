@@ -369,3 +369,14 @@ export const aboutCopy = {
     },
   ],
 };
+
+export const heroMetrics = [
+  ...(site.hero.monthsBuilding !== null
+    ? [{ value: String(site.hero.monthsBuilding), label: "Months building" }]
+    : []),
+  { value: `${site.hero.projectCountFloor}+`, label: "Projects shipped" },
+];
+
+export const hackathonCount = site.projects.filter(
+  (project) => project.origin?.kind === "hackathon",
+).length;

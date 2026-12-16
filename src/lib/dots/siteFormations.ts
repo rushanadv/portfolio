@@ -1,4 +1,4 @@
-import { site } from "@/content/site";
+import { hackathonCount, heroMetrics, site } from "@/content/site";
 import { registerFormation, resolveFormation } from "./formations";
 
 let registered = false;
@@ -24,13 +24,9 @@ export function ensureSiteFormations() {
     tracking: -0.04,
   });
 
-  const monthsLabel =
-    site.hero.monthsBuilding !== null
-      ? `${site.hero.monthsBuilding} MOS\n`
-      : "";
   registerFormation("stats", {
     kind: "text",
-    text: `${monthsLabel}${site.hero.projectCountFloor}+ BUILT`,
+    text: heroMetrics.map(({ value }) => value).join(" / "),
     font: "sans",
     weight: 600,
     tracking: -0.04,
@@ -55,12 +51,9 @@ export function ensureSiteFormations() {
     }
   }
 
-  const hackathonCount = site.projects.filter(
-    (p) => p.origin?.kind === "hackathon",
-  ).length;
   registerFormation("hackathons", {
     kind: "text",
-    text: `${hackathonCount}\nHACKATHONS`,
+    text: String(hackathonCount),
     font: "sans",
     weight: 600,
     tracking: -0.04,

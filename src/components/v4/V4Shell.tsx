@@ -66,55 +66,6 @@ export function V4Shell() {
     const scrubCtx = calm
       ? null
       : gsap.context(() => {
-          // Hero headline rows drift apart horizontally (±4vw) as the hero scrolls out.
-          const heroRows = document.querySelectorAll<HTMLElement>(
-            ".v4-hero-title .v4-hero-row",
-          );
-          if (heroRows.length >= 2) {
-            gsap.to(heroRows[0], {
-              x: "-4vw",
-              ease: "none",
-              scrollTrigger: {
-                trigger: "#hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: true,
-              },
-            });
-            gsap.to(heroRows[1], {
-              x: "4vw",
-              ease: "none",
-              scrollTrigger: {
-                trigger: "#hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: true,
-              },
-            });
-          }
-
-          // About statement words brighten word-by-word from --faint to --bone.
-          const aboutWords = document.querySelectorAll<HTMLElement>(
-            ".v4-statement .v4-word",
-          );
-          if (aboutWords.length) {
-            gsap.fromTo(
-              aboutWords,
-              { color: "rgba(236, 233, 226, 0.34)" },
-              {
-                color: "rgba(236, 233, 226, 1)",
-                stagger: 0.08,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: "#about",
-                  start: "top 75%",
-                  end: "center 38%",
-                  scrub: true,
-                },
-              },
-            );
-          }
-
           // Section labels slide 12px as their section passes.
           document
             .querySelectorAll<HTMLElement>(".v4-section .v4-section-label")

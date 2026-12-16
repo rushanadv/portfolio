@@ -13,7 +13,7 @@ import "@/styles/v4/v4.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-// Keep the hero stats in step with the hourly GitHub cache.
+// Keep the contribution count in step with the hourly GitHub cache.
 export const revalidate = 3600;
 
 export default async function Home() {

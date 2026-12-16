@@ -35,8 +35,6 @@ export function Work() {
             summary: project.summary,
             stack: project.stack,
             cover: project.coverImage ?? null,
-            coverAlt: project.coverAlt ?? "",
-            preview: project.previewImage ?? null,
           }))}
         />
       </div>

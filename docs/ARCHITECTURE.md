@@ -61,14 +61,14 @@ import { dots } from "@/lib/dots/api";
 // Morph to any registered formation (holds until user scrolls > 24px or another morphTo runs)
 await dots.morphTo("hello", { duration: 1100 });
 
-// Trigger an expanding shockwave ring at CSS client coords (defaults to active anchor center)
+// Trigger an expanding shockwave ring at CSS client coords (defaults to the current blend of the two anchor centers)
 dots.burst(clientX, clientY, 16);
 
 // Stream particles into orbital vortex at client coords; release() lets them overshoot home
 dots.attract(clientX, clientY);
 dots.release();
 
-// Subtle radial pulse from active anchor center (useful for ⌘K / Easter eggs)
+// Subtle radial pulse from the current formation center (used by featured project cards)
 dots.pulse();
 
 // Subscribe to lifecycle events (returns unsubscribe function)
@@ -124,9 +124,15 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
 
 - Place `data-dots="<formationId>"` on any non-zero-sized layout container in DOM order (e.g. `<div data-dots="portrait" />`).
 - On both desktop and mobile viewports, `DotsStage` fits the formation inside that element's on-screen `getBoundingClientRect()` while preserving the formation's natural `aspect`. Do **not** hide `[data-dots]` elements with `display: none` on mobile if you want particles to land there.
-- **Sticky anchors:** If the visual `[data-dots]` element uses `position: sticky` (like `.v4-card-dots`), add `data-dots-trigger="<cssSelector>"` pointing to its non-sticky row wrapper so GSAP `ScrollTrigger` measures true document scroll bounds.
+- **Sticky anchors:** If a visual `[data-dots]` element uses `position: sticky`, add `data-dots-trigger="<cssSelector>"` pointing to its non-sticky row wrapper so GSAP `ScrollTrigger` measures true document scroll bounds.
 - Between consecutive anchors `i` and `i + 1`, `DotsStage` scrubs `t` from `0` to `1` across the middle 68% (`[0.16, 0.84]`) of the scroll span between `center 50%` of trigger `i` and `center 50%` of trigger `i + 1`.
 - **Body copy overlap dimming:** If a formation's screen box overlaps `.v4-hero-intro`, `.v4-about-body`, `.v4-card-summary`, `.v4-board-wrap`, or `.v4-contact-grid` by `> 14%` of its area, particle opacity smoothly dims to `0.38`.
+
+### Homepage composition
+
+The v4 homepage puts each anchor next to its semantic content in a responsive spread. About uses separate name and metrics anchors, Work uses one per featured card, and the capabilities spread shares its hackathon count with the formation registry. The `.v4-formation-fallback` visuals disappear only when `html[data-v4-gl]` confirms the stage is drawing. Case studies use the editorial layout without a particle canvas.
+
+Featured cards call `dots.pulse()` when entered by pointer or focus while their formation is active. The contact form only calls `dots.burst()` after a successful HTTP response, once its `hello` anchor is visible. Reduced motion suppresses imperative bursts and pulses.
 
 ### Events, tiers & reduced motion
 
@@ -135,7 +141,7 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
   - `high`: `512²` (262,144 dots, `dpr: [1, 2]`)
   - `mid`: `256²` (65,536 dots, `dpr: [1, 1.5]`)
   - `low` (and mobile): `128²` (16,384 dots, `dpr: [1, 1.5]`)
-  - `2d`: No WebGL2, missing `EXT_color_buffer_float` / `EXT_color_buffer_half_float`, or `MAX_VERTEX_TEXTURE_IMAGE_UNITS === 0` — skips `<Canvas>` and keeps the static hero portrait image visible.
+  - `2d`: No WebGL2, missing `EXT_color_buffer_float` / `EXT_color_buffer_half_float`, or `MAX_VERTEX_TEXTURE_IMAGE_UNITS === 0` — skips `<Canvas>` and keeps the static portrait, typographic formations, and work covers visible.
   - **Adaptive downgrade:** While `intro === "live"`, tab is visible, and canvas is on screen, if rolling 2s FPS stays `< 45`, `Stage` steps down `high → mid → low → 2d`.
 - **Touch gestures:** Passive listeners on `window` preserve native scroll. Touch positions keep updating through `touchmove` after the browser cancels pointer gestures; tap (`< 180ms`, `< 14px` movement) = shockwave blast, touch drag = repel, steady long-press (`>= 180ms`) = orbital attract, `pointerup`/`pointercancel` = release with overshoot.
 - **Reduced motion (`prefers-reduced-motion: reduce`):** Pointer forces, turbulence, tilt, and particle flight are disabled; formations cross-fade cleanly in place (`opacity` dips to `0` at `t = 0.5` where positions swap cleanly).

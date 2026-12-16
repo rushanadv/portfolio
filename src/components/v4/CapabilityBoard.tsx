@@ -24,8 +24,6 @@ const levelTicks: Record<StackItem["level"], number> = {
   Advanced: 3,
 };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 export function CapabilityBoard({
   groups,
   projects,
@@ -58,9 +56,6 @@ export function CapabilityBoard({
               <h3>
                 <Line delay={i * 0.05}>{group.label}</Line>
               </h3>
-              <span className="v4-stack-count" aria-hidden="true">
-                {pad(group.items.length)}
-              </span>
             </div>
             <ul>
               {group.items.map((item) => {

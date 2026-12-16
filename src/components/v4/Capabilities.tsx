@@ -1,4 +1,4 @@
-import { site, type StackCategory } from "@/content/site";
+import { hackathonCount, site, type StackCategory } from "@/content/site";
 import type { ContributionCalendar } from "@/lib/contributionData";
 import { BuildsList } from "./BuildsList";
 import { CapabilityBoard } from "./CapabilityBoard";
@@ -52,21 +52,30 @@ export function Capabilities({
       aria-labelledby="capabilities-title"
       tabIndex={-1}
     >
-      <div
-        className="v4-capabilities-stage"
-        data-dots="hackathons"
-        data-stage="capabilities"
-        aria-hidden="true"
-      />
       <p className="v4-label v4-section-label" data-reveal>
         <Line>03 — Capabilities</Line>
       </p>
-      <h2 id="capabilities-title" className="v4-display" data-reveal>
-        <Line>What I</Line>
-        <Line delay={0.08}>
-          work <em>with</em>
-        </Line>
-      </h2>
+      <div className="v4-formation-spread v4-formation-spread--capabilities">
+        <div
+          className="v4-formation v4-formation--count"
+          data-dots="hackathons"
+          data-stage="capabilities"
+          aria-hidden="true"
+        >
+          <span className="v4-formation-fallback">{hackathonCount}</span>
+        </div>
+        <div className="v4-capabilities-copy" data-reveal>
+          <h2 id="capabilities-title" className="v4-spread-title">
+            <Line>
+              What I work <em>with</em>
+            </Line>
+          </h2>
+          <p className="v4-label">
+            {hackathonCount}{" "}
+            {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
+          </p>
+        </div>
+      </div>
 
       <CapabilityBoard groups={groups} projects={projects} />
       <GitHubActivity calendar={calendar} />

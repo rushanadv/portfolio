@@ -8,7 +8,9 @@ import {
   type ContactMessage,
   validateContactField,
 } from "@/lib/contactFields";
+import { dots } from "@/lib/dots/api";
 import { gsap, registerScrollTrigger } from "@/lib/gsap";
+import { scrollToElement } from "@/lib/lenis";
 import { playSuccess, playTick } from "@/lib/v4/sound";
 import { CopyEmail, LocalTime, MagneticSocialPill } from "./ContactBits";
 import { Line } from "./Reveal";
@@ -39,6 +41,7 @@ export function ContactFinale({
   const [serverError, setServerError] = useState<string | null>(null);
 
   const sendBtnRef = useMagnetic<HTMLButtonElement>(10, 80);
+  const formationRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const nameId = useId();
@@ -72,6 +75,41 @@ export function ContactFinale({
     });
     return () => ctx.revert();
   }, []);
+
+  useEffect(() => {
+    const formation = formationRef.current;
+    if (
+      status !== "sent" ||
+      !formation ||
+      !document.documentElement.hasAttribute("data-v4-gl") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    const burstWhenVisible = () => {
+      const box = formation.getBoundingClientRect();
+      const y = box.top + box.height / 2;
+      if (y < innerHeight * 0.2 || y > innerHeight * 0.8) return false;
+      dots.burst(box.left + box.width / 2, y);
+      return true;
+    };
+    if (burstWhenVisible()) return;
+
+    const observer = new IntersectionObserver(
+      () => {
+        if (burstWhenVisible()) observer.disconnect();
+      },
+      { rootMargin: "-20% 0px -20% 0px", threshold: 0.5 },
+    );
+    observer.observe(formation);
+    const { height } = formation.getBoundingClientRect();
+    scrollToElement(formation, -(innerHeight - height) / 2);
+    const timeout = window.setTimeout(() => observer.disconnect(), 1800);
+    return () => {
+      window.clearTimeout(timeout);
+      observer.disconnect();
+    };
+  }, [status]);
 
   function updateField(field: ContactField, next: string) {
     setValues((prev) => ({ ...prev, [field]: next }));
@@ -145,30 +183,20 @@ export function ContactFinale({
 
   return (
     <>
-      <h2 id="contact-title" className="v4-contact-title" data-reveal>
-        {sent ? (
-          <>
-            <span className="v4-line">
-              <span>Message</span>
-            </span>
-            <span className="v4-line">
-              <span>
-                <em>received.</em>
-              </span>
-            </span>
-          </>
-        ) : (
-          <>
-            <Line>Let&rsquo;s build</Line>
-            <Line delay={0.08}>
-              something <em>real.</em>
-            </Line>
-          </>
-        )}
-      </h2>
-
-      <div className="v4-contact-grid" data-reveal>
-        <div className="v4-contact-direct">
+      <div className="v4-formation-spread v4-formation-spread--contact">
+        <div
+          ref={formationRef}
+          className="v4-formation v4-formation--hello"
+          data-dots="hello"
+          data-stage="contact"
+          aria-hidden="true"
+        >
+          <span className="v4-formation-fallback">hello</span>
+        </div>
+        <div className="v4-contact-direct" data-reveal>
+          <h2 id="contact-title" className="v4-spread-title">
+            <Line>Hello.</Line>
+          </h2>
           <a className="v4-email" href={`mailto:${email}`} data-cursor="Write">
             {email}
           </a>
@@ -183,7 +211,8 @@ export function ContactFinale({
             ))}
           </div>
         </div>
-
+      </div>
+      <div className="v4-contact-grid" data-reveal>
         <form className="v4-form" onSubmit={onSubmit} noValidate>
           <div className="v4-form-fields">
             <div className="v4-field">
