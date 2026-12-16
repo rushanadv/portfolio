@@ -11,7 +11,8 @@ export function stationFor(section: V4Section): Station {
   if (section === "hero") return "orbit";
   if (section === "about") return "block";
   if (section === "work") return "spine";
-  // Phases 4 and 5 enable "cluster" (capabilities) and "hang" (contact).
+  if (section === "capabilities") return "cluster";
+  // Phase 5 enables "hang" (contact).
   return "scatter";
 }
 

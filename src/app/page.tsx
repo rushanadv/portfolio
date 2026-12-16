@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
 import { siteOrigin } from "@/lib/siteUrl";
+import { getGithubContributions } from "@/lib/githubContributions";
 import { getGithubStats } from "@/lib/githubStats";
 import { V4Shell } from "@/components/v4/V4Shell";
 import { Hero } from "@/components/v4/Hero";
@@ -16,7 +17,10 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 export const revalidate = 3600;
 
 export default async function Home() {
-  const github = await getGithubStats();
+  const [github, calendar] = await Promise.all([
+    getGithubStats(),
+    getGithubContributions(),
+  ]);
   const person = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -48,7 +52,7 @@ export default async function Home() {
         <Hero contributions={github.contributions} />
         <About />
         <Work />
-        <Capabilities />
+        <Capabilities calendar={calendar} />
         <Contact />
       </main>
     </div>

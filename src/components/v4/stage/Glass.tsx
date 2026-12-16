@@ -213,6 +213,7 @@ export function Glass({ light }: { light: boolean }) {
         uBone: { value: display(0xece9e2) },
         uInk: { value: display(0x0b0b0c) },
         uOpacity: { value: 1 },
+        uTone: { value: 0 },
         uFog: { value: [22, 38] },
       },
     });
@@ -259,6 +260,7 @@ export function Glass({ light }: { light: boolean }) {
       card: 0,
       tiltX: 0,
       tiltY: 0,
+      tone: 0,
       calm: false,
       inverse: new Quaternion(),
       world: new Quaternion(),
@@ -379,6 +381,9 @@ export function Glass({ light }: { light: boolean }) {
       : config.spin(m.time, m.card);
 
     material.uniforms.uTime.value = m.calm ? 0 : state.clock.elapsedTime;
+    const wantTone = v4.section === "capabilities" ? 1 : 0;
+    m.tone += (wantTone - m.tone) * (1 - Math.exp(-dt * (m.calm ? 60 : 4.5)));
+    material.uniforms.uTone.value = m.tone;
   });
 
   return <primitive object={groups.anchor} />;

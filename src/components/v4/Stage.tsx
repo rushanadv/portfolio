@@ -47,6 +47,7 @@ export function Stage() {
           ))}
         </svg>
       </div>
+      <div className="v4-backdrop-light" aria-hidden="true" />
       {(tier === "mid" || tier === "high") && (
         <StageCanvas light={tier === "mid"} />
       )}
