@@ -7,9 +7,10 @@ export type Station =
   "orbit" | "block" | "spine" | "cluster" | "hang" | "scatter";
 
 /** Which form the sculpture takes for each section. */
-export function stationFor(section: V4Section): Station {
+export function stationFor(section: V4Section, mobile = false): Station {
   if (section === "hero") return "orbit";
   if (section === "about") return "block";
+  if (mobile) return "scatter";
   if (section === "work") return "spine";
   if (section === "capabilities") return "cluster";
   if (section === "contact") return "hang";

@@ -3,20 +3,34 @@
 import { Howl, Howler } from "howler";
 
 /**
- * v4 sound: a quiet ambient bed and two soft UI cues. Everything stays silent
- * until the visitor chooses "Enter with sound".
+ * v4 sound: a quiet ambient bed and soft UI cues, gated to max one sound
+ * every 80ms. Everything stays silent until the visitor chooses sound.
  */
 const files = (id: string) => [`/sounds/${id}.webm`, `/sounds/${id}.mp3`];
 let bed: Howl | undefined;
 let tick: Howl | undefined;
 let blip: Howl | undefined;
+let whoosh: Howl | undefined;
+let click: Howl | undefined;
+let ding: Howl | undefined;
 let enabled = false;
-let lastTick = 0;
+let lastCue = 0;
 
 function load() {
   bed ??= new Howl({ src: files("ambient-bed"), loop: true, volume: 0 });
-  tick ??= new Howl({ src: files("lens-tick"), volume: 0.05 });
-  blip ??= new Howl({ src: files("section-blip"), volume: 0.08 });
+  tick ??= new Howl({ src: files("lens-tick"), volume: 0.045 });
+  blip ??= new Howl({ src: files("section-blip"), volume: 0.07 });
+  whoosh ??= new Howl({ src: files("scroll-whoosh"), volume: 0.055 });
+  click ??= new Howl({ src: files("ui"), volume: 0.055 });
+  ding ??= new Howl({ src: files("achievement-ding"), volume: 0.085 });
+}
+
+function canPlay(cooldown = 80) {
+  if (!enabled) return false;
+  const now = performance.now();
+  if (now - lastCue < cooldown) return false;
+  lastCue = now;
+  return true;
 }
 
 export function setSoundEnabled(on: boolean) {
@@ -47,16 +61,31 @@ export function storedSound(): boolean | null {
 }
 
 export function playTick() {
-  if (!enabled) return;
-  const now = performance.now();
-  if (now - lastTick < 70) return;
-  lastTick = now;
+  if (!canPlay()) return;
   tick?.rate(0.92 + Math.random() * 0.16);
   tick?.play();
 }
 
 export function playBlip() {
-  if (enabled) blip?.play();
+  if (!canPlay()) return;
+  blip?.play();
+}
+
+export function playWhoosh(entering: boolean) {
+  if (!canPlay()) return;
+  whoosh?.rate(entering ? 1.06 : 0.84);
+  whoosh?.play();
+}
+
+export function playClick() {
+  if (!canPlay()) return;
+  click?.rate(0.96 + Math.random() * 0.08);
+  click?.play();
+}
+
+export function playSuccess() {
+  if (!canPlay(0)) return;
+  ding?.play();
 }
 
 export function bindSoundVisibility() {

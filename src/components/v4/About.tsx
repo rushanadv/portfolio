@@ -18,9 +18,17 @@ export function About() {
         <Line>01 — About</Line>
       </p>
       <h2 id="about-title" className="v4-statement" data-reveal>
-        <Line>{words.join(" ")} </Line>
+        <Line>
+          {words.map((word, i) => (
+            <span key={i} className="v4-word">
+              {word}{" "}
+            </span>
+          ))}
+        </Line>
         <Line delay={0.08}>
-          <em>{last}</em>
+          <span className="v4-word">
+            <em>{last}</em>
+          </span>
         </Line>
       </h2>
       <div className="v4-about-stage" data-stage="about" aria-hidden="true" />

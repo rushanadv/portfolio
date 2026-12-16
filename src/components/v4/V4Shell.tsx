@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { gsap, registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { scrollToElement, startSmoothScroll } from "@/lib/lenis";
 import { bindAnchorLinks, observeReveals } from "@/lib/v4/page";
@@ -10,11 +10,14 @@ import { Preloader } from "./Preloader";
 import { SectionCounter } from "./SectionCounter";
 import { Stage } from "./Stage";
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function V4Shell() {
   const intro = useV4((state) => state.intro);
 
-  // Mark the page as scripted so reveal states apply; lock scrolling until entry.
-  useEffect(() => {
+  // Mark scripted synchronously before first paint so reveals never FOUC.
+  useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-v4-js", "");
     history.scrollRestoration = "manual";
@@ -38,6 +41,7 @@ export function V4Shell() {
     root.setAttribute("data-v4-live", "");
     registerScrollTrigger();
     const stopScroll = startSmoothScroll();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Section tracking: a section is current while it crosses the middle of the screen.
     const triggers = v4Sections.map((id) =>
@@ -57,6 +61,83 @@ export function V4Shell() {
         v4Signal.progress = self.progress;
       },
     });
+
+    // Scroll-linked motion choreography (disabled under reduced motion).
+    const scrubCtx = calm
+      ? null
+      : gsap.context(() => {
+          // Hero headline rows drift apart horizontally (±4vw) as the hero scrolls out.
+          const heroRows = document.querySelectorAll<HTMLElement>(
+            ".v4-hero-title .v4-hero-row",
+          );
+          if (heroRows.length >= 2) {
+            gsap.to(heroRows[0], {
+              x: "-4vw",
+              ease: "none",
+              scrollTrigger: {
+                trigger: "#hero",
+                start: "top top",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+            gsap.to(heroRows[1], {
+              x: "4vw",
+              ease: "none",
+              scrollTrigger: {
+                trigger: "#hero",
+                start: "top top",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+          }
+
+          // About statement words brighten word-by-word from --faint to --bone.
+          const aboutWords = document.querySelectorAll<HTMLElement>(
+            ".v4-statement .v4-word",
+          );
+          if (aboutWords.length) {
+            gsap.fromTo(
+              aboutWords,
+              { color: "rgba(236, 233, 226, 0.34)" },
+              {
+                color: "rgba(236, 233, 226, 1)",
+                stagger: 0.08,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: "#about",
+                  start: "top 75%",
+                  end: "center 38%",
+                  scrub: true,
+                },
+              },
+            );
+          }
+
+          // Section labels slide 12px as their section passes.
+          document
+            .querySelectorAll<HTMLElement>(".v4-section .v4-section-label")
+            .forEach((label) => {
+              const section = label.closest(".v4-section");
+              if (!section) return;
+              gsap.fromTo(
+                label,
+                { x: 0 },
+                {
+                  x: 12,
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: section,
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: true,
+                  },
+                },
+              );
+            });
+        });
+
     let lastY = window.scrollY;
     const tick = () => {
       const y = window.scrollY;
@@ -88,6 +169,7 @@ export function V4Shell() {
     const unbindSound = bindSoundVisibility();
 
     return () => {
+      scrubCtx?.revert();
       triggers.forEach((trigger) => trigger.kill());
       page.kill();
       gsap.ticker.remove(tick);

@@ -20,7 +20,7 @@ import { elementToWorld, stageState } from "./stageState";
 const target = new Vector2();
 
 /** The hero photo on a flat plane with spring-damped tilt and gallery light sweep. */
-export function Portrait() {
+export function Portrait({ staticHover = false }: { staticHover?: boolean }) {
   const mesh = useRef<Mesh>(null);
   const anchor = useRef<Element | null>(null);
   const motion = useRef({
@@ -100,14 +100,14 @@ export function Portrait() {
 
     const dt = Math.min(delta, 0.05);
     const live = useV4.getState().intro === "live";
-    if (live) m.reveal = Math.min(1, m.reveal + dt / (m.calm ? 0.35 : 1.35));
+    if (live) m.reveal = Math.min(1, m.reveal + dt / (m.calm ? 0.35 : 1.05));
 
     const p = v4Signal.pointer;
     const u = ((p.x * stageState.view.x) / 2 - box.x) / box.width + 0.5;
     const v = ((p.y * stageState.view.y) / 2 - box.y) / box.height + 0.5;
     const inside = p.active && u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05;
 
-    if (m.calm) {
+    if (m.calm || staticHover) {
       m.hover = 0;
       m.tiltX = 0;
       m.tiltY = 0;

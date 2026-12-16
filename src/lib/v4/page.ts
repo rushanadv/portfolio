@@ -6,22 +6,49 @@ import { scrollToElement } from "@/lib/lenis";
 export function observeReveals() {
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries)
-        if (entry.isIntersecting) {
-          entry.target.setAttribute("data-shown", "");
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        if (entry.target.hasAttribute("data-shown")) {
           observer.unobserve(entry.target);
+          continue;
         }
+        entry.target.setAttribute("data-shown", "");
+        observer.unobserve(entry.target);
+      }
     },
-    { rootMargin: "0px 0px -10% 0px" },
+    { rootMargin: "0px 0px -8% 0px" },
   );
-  const scan = () =>
+
+  const scan = () => {
+    const covering = Boolean(
+      document.querySelector('.v4-transition[data-phase="cover"]'),
+    );
+    if (covering) return;
     document
       .querySelectorAll("[data-reveal]:not([data-shown])")
       .forEach((element) => observer.observe(element));
-  scan();
-  const mutations = new MutationObserver(scan);
-  mutations.observe(document.body, { childList: true, subtree: true });
+  };
+
+  let timer = 0;
+  const scheduleScan = () => {
+    if (document.querySelector('.v4-transition[data-phase="cover"]')) {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(scheduleScan, 120);
+      return;
+    }
+    scan();
+  };
+
+  scheduleScan();
+  const mutations = new MutationObserver(scheduleScan);
+  mutations.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-phase"],
+  });
   return () => {
+    window.clearTimeout(timer);
     observer.disconnect();
     mutations.disconnect();
   };

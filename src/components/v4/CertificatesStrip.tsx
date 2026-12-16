@@ -9,9 +9,16 @@ import { Line } from "./Reveal";
 
 export function CertificatesStrip() {
   const [selected, setSelected] = useState<number | null>(null);
+  const strip = useRef<HTMLUListElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const releaseScroll = useRef<(() => void) | null>(null);
+  const drag = useRef({
+    down: false,
+    moved: false,
+    startX: 0,
+    scrollLeft: 0,
+  });
 
   const close = useCallback(() => {
     dialog.current?.close();
@@ -47,7 +54,36 @@ export function CertificatesStrip() {
         </h3>
       </div>
 
-      <ul className="v4-certs-strip">
+      <ul
+        ref={strip}
+        className="v4-certs-strip"
+        data-cursor="Drag"
+        onPointerDown={(event) => {
+          if (event.pointerType !== "mouse" || event.button !== 0) return;
+          const el = strip.current;
+          if (!el) return;
+          drag.current = {
+            down: true,
+            moved: false,
+            startX: event.clientX,
+            scrollLeft: el.scrollLeft,
+          };
+        }}
+        onPointerMove={(event) => {
+          const d = drag.current;
+          const el = strip.current;
+          if (!d.down || !el) return;
+          const dx = event.clientX - d.startX;
+          if (Math.abs(dx) > 6) d.moved = true;
+          if (d.moved) el.scrollLeft = d.scrollLeft - dx;
+        }}
+        onPointerUp={() => {
+          drag.current.down = false;
+        }}
+        onPointerCancel={() => {
+          drag.current.down = false;
+        }}
+      >
         {certificates.map((cert, i) => (
           <li key={cert.slug}>
             <button
@@ -56,6 +92,10 @@ export function CertificatesStrip() {
               data-cursor="Open"
               onPointerEnter={playTick}
               onClick={(event) => {
+                if (drag.current.moved) {
+                  drag.current.moved = false;
+                  return;
+                }
                 opener.current = event.currentTarget;
                 setSelected(i);
                 playTick();

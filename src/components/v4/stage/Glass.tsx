@@ -15,6 +15,7 @@ import {
   Quaternion,
   ShaderMaterial,
 } from "three";
+import { playWhoosh } from "@/lib/v4/sound";
 import { useV4, v4Signal } from "@/lib/v4/store";
 import { glassFragment, glassVertex } from "./shaders";
 import {
@@ -170,9 +171,15 @@ function bakeBlend(
   }
 }
 
-/** The sculpture: one instanced draw of 64–96 thick smoked-glass panes with ordered morphs. */
-export function Glass({ light }: { light: boolean }) {
-  const count = light ? 64 : 96;
+/** The sculpture: one instanced draw of 24–96 thick smoked-glass panes with ordered morphs. */
+export function Glass({
+  light,
+  mobile = false,
+}: {
+  light: boolean;
+  mobile?: boolean;
+}) {
+  const count = mobile ? 24 : light ? 64 : 96;
 
   const built = useMemo(() => {
     const box = new BoxGeometry(1, 1, 1);
@@ -301,7 +308,7 @@ export function Glass({ light }: { light: boolean }) {
 
     // Pick the station. Before entry the panes wait behind the camera.
     const wanted: Station =
-      v4.intro === "live" ? stationFor(v4.section) : "scatter";
+      v4.intro === "live" ? stationFor(v4.section, mobile) : "scatter";
     if (m.station === null) {
       groups.spin.getWorldQuaternion(m.world);
       m.inverse.copy(m.world).invert();
@@ -330,9 +337,10 @@ export function Glass({ light }: { light: boolean }) {
       material.uniforms.uMorph.value = 0;
       m.flight = {
         start: performance.now(),
-        duration: m.calm ? 1 : wanted === "scatter" ? 1050 : 1850,
+        duration: m.calm ? 1 : wanted === "scatter" ? 1050 : 1550,
         arriving: wanted !== "scatter",
       };
+      if (v4.intro === "live") playWhoosh(wanted !== "scatter");
       if (wanted !== "scatter") m.last = wanted;
       m.station = wanted;
     }
@@ -369,10 +377,10 @@ export function Glass({ light }: { light: boolean }) {
       groups.anchor.scale.setScalar(m.scale);
     }
 
-    // Whole object tilts gently toward the cursor — nothing scatters.
+    // Whole object tilts gently toward the cursor — nothing scatters (off on mobile).
     const p = v4Signal.pointer;
-    const wantTiltX = p.active && !m.calm ? -p.y * 0.11 : 0;
-    const wantTiltY = p.active && !m.calm ? p.x * 0.13 : 0;
+    const wantTiltX = p.active && !m.calm && !mobile ? -p.y * 0.11 : 0;
+    const wantTiltY = p.active && !m.calm && !mobile ? p.x * 0.13 : 0;
     const tk = 1 - Math.exp(-dt * 4);
     m.tiltX += (wantTiltX - m.tiltX) * tk;
     m.tiltY += (wantTiltY - m.tiltY) * tk;

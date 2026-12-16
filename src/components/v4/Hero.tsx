@@ -34,7 +34,7 @@ export function Hero({ contributions }: { contributions: number | null }) {
         <ul className="v4-stats" aria-label="In numbers">
           {stats.map((stat, i) => (
             <li key={stat.label}>
-              <Line delay={0.08 * i}>
+              <Line delay={0.28 + 0.06 * i}>
                 <strong>{stat.value}</strong>
                 <small>{stat.label}</small>
               </Line>
@@ -58,7 +58,7 @@ export function Hero({ contributions }: { contributions: number | null }) {
       <h1 id="hero-title" className="v4-hero-title">
         <span className="v4-sr">{site.name}. </span>
         <span className="v4-hero-row">
-          <Line delay={0.1}>{first}</Line>
+          <Line delay={0.12}>{first}</Line>
         </span>
         <span className="v4-hero-row v4-hero-row--end">
           <Line delay={0.2}>
@@ -70,7 +70,7 @@ export function Hero({ contributions }: { contributions: number | null }) {
 
       <div className="v4-hero-bottom">
         <p className="v4-hero-intro">
-          <Line delay={0.35}>
+          <Line delay={0.44}>
             {site.name} — a student developer shipping products, hackathon
             builds and experiments for the web.
           </Line>

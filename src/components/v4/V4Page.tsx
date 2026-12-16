@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { registerScrollTrigger } from "@/lib/gsap";
 import { startSmoothScroll } from "@/lib/lenis";
 import { bindAnchorLinks, observeReveals } from "@/lib/v4/page";
@@ -11,12 +11,22 @@ import {
 } from "@/lib/v4/sound";
 import { useV4 } from "@/lib/v4/store";
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 /** Runtime for v4 pages other than home: no preloader, straight to live. */
 export function V4Page() {
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-v4-js", "");
     root.setAttribute("data-v4-live", "");
+    return () => {
+      root.removeAttribute("data-v4-js");
+      root.removeAttribute("data-v4-live");
+    };
+  }, []);
+
+  useEffect(() => {
     window.scrollTo(0, 0);
     registerScrollTrigger();
     const stopScroll = startSmoothScroll();
@@ -34,8 +44,6 @@ export function V4Page() {
     }
     const unbindSound = bindSoundVisibility();
     return () => {
-      root.removeAttribute("data-v4-js");
-      root.removeAttribute("data-v4-live");
       stopScroll();
       stopReveals();
       unbindAnchors();

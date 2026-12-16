@@ -9,7 +9,7 @@ import {
   validateContactField,
 } from "@/lib/contactFields";
 import { gsap, registerScrollTrigger } from "@/lib/gsap";
-import { playTick } from "@/lib/v4/sound";
+import { playSuccess, playTick } from "@/lib/v4/sound";
 import { CopyEmail, LocalTime, MagneticSocialPill } from "./ContactBits";
 import { Line } from "./Reveal";
 import { useMagnetic } from "./useMagnetic";
@@ -122,6 +122,7 @@ export function ContactFinale({
       });
       if (response.ok) {
         setStatus("sent");
+        playSuccess();
         return;
       }
       const data = (await response.json().catch(() => null)) as {

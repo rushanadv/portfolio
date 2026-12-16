@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getGpuTier, type GpuTier } from "@/lib/gpuTier";
 import { useV4 } from "@/lib/v4/store";
 
@@ -9,7 +9,7 @@ const StageCanvas = dynamic(() => import("./stage/StageCanvas"), {
   ssr: false,
 });
 
-/** Fixed backdrop (guide rings) and, on capable GPUs, the WebGL stage. */
+/** Fixed backdrop (guide rings), bone inversion layer, and WebGL / static still stage. */
 export function Stage() {
   const [tier, setTier] = useState<GpuTier | null>(null);
   useEffect(() => {
@@ -19,13 +19,21 @@ export function Stage() {
     void getGpuTier().then((result) => {
       if (!live) return;
       setTier(result);
-      if (result !== "mid" && result !== "high")
+      if (result !== "mobile" && result !== "mid" && result !== "high")
         useV4.getState().finishTask("scene");
     });
     return () => {
       live = false;
     };
   }, []);
+
+  const handleDowngrade = useCallback(() => {
+    document.documentElement.removeAttribute("data-v4-gl");
+    useV4.getState().finishTask("scene");
+    setTier("2d");
+  }, []);
+
+  const hasWebGL = tier === "mobile" || tier === "mid" || tier === "high";
 
   return (
     <>
@@ -48,9 +56,13 @@ export function Stage() {
         </svg>
       </div>
       <div className="v4-backdrop-light" aria-hidden="true" />
-      {(tier === "mid" || tier === "high") && (
-        <StageCanvas light={tier === "mid"} />
+      {tier === "2d" && (
+        <div className="v4-stage-still" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/sculpture-still.webp" alt="" />
+        </div>
       )}
+      {hasWebGL && <StageCanvas tier={tier} onDowngrade={handleDowngrade} />}
     </>
   );
 }

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-/** A small dot that grows into a labelled disc over interactive things. */
+/** A small dot that grows into a labelled disc over interactive things, hides over inputs. */
 export function Cursor() {
   const root = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
@@ -14,6 +14,7 @@ export function Cursor() {
     if (!element) return;
     delete element.dataset.mode;
     delete element.dataset.down;
+    delete element.dataset.input;
     if (label.current) label.current.textContent = "";
   }, [pathname]);
 
@@ -26,7 +27,16 @@ export function Cursor() {
     let frame = 0;
 
     const updateHit = (node: Element | null) => {
-      const hit = node?.closest?.("[data-cursor], a, button");
+      if (
+        node?.closest?.('input, textarea, select, [contenteditable="true"]')
+      ) {
+        element.dataset.input = "";
+        delete element.dataset.mode;
+        if (label.current) label.current.textContent = "";
+        return;
+      }
+      delete element.dataset.input;
+      const hit = node?.closest?.("[data-cursor], a, button:not(:disabled)");
       const text = hit?.getAttribute("data-cursor") ?? "";
       if (hit) element.dataset.mode = text ? "label" : "hover";
       else delete element.dataset.mode;
@@ -48,9 +58,17 @@ export function Cursor() {
       delete element.dataset.visible;
       delete element.dataset.mode;
       delete element.dataset.down;
+      delete element.dataset.input;
     };
     const onDown = () => (element.dataset.down = "");
-    const onUp = () => delete element.dataset.down;
+    const onUp = () => {
+      delete element.dataset.down;
+      if ("visible" in element.dataset) {
+        requestAnimationFrame(() =>
+          updateHit(document.elementFromPoint(target.x, target.y)),
+        );
+      }
+    };
     const loop = () => {
       const k = calm ? 1 : 0.3;
       current.x += (target.x - current.x) * k;
