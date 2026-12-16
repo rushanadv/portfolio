@@ -883,7 +883,17 @@ export function DotsStage({
 
     if (fromId !== s.lastFromId || toId !== s.lastToId) {
       if (fromId !== toId) {
-        emitDotsEvent("morph", { from: fromId, to: toId, t: morphT });
+        emitDotsEvent("morph", {
+          from: fromId,
+          to: toId,
+          t: morphT,
+          crossesSection: Boolean(
+            !s.override &&
+            elA &&
+            elB &&
+            elA.closest(".v4-section") !== elB.closest(".v4-section"),
+          ),
+        });
       }
       s.lastFromId = fromId;
       s.lastToId = toId;

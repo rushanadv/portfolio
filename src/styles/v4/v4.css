@@ -2474,3 +2474,22 @@ html[data-v4-idle] .v4 :is(main, .v4-header, .v4-counter) {
     gap: 4px;
   }
 }
+
+@media (pointer: coarse) {
+  .v4-wordmark,
+  .v4-card-cta,
+  .v4-used-list a,
+  .v4-footer a,
+  .v4-menu-socials a,
+  .v4-link-reset {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .v4-sound,
+  .v4-chaos button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

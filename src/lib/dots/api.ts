@@ -4,7 +4,7 @@ export type DotsEventName = "formed" | "morph" | "burst";
 
 export interface DotsEventPayloads {
   formed: { id: string };
-  morph: { from: string; to: string; t: number };
+  morph: { from: string; to: string; t: number; crossesSection: boolean };
   burst: { x: number; y: number; strength: number };
 }
 

@@ -4,7 +4,11 @@ import { useEffect, useLayoutEffect } from "react";
 import { gsap, registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { scrollToElement, startSmoothScroll } from "@/lib/lenis";
 import { bindAnchorLinks, observeReveals } from "@/lib/v4/page";
-import { bindSoundVisibility, playBlip } from "@/lib/v4/sound";
+import {
+  bindParticleSound,
+  bindSoundVisibility,
+  playBlip,
+} from "@/lib/v4/sound";
 import { useV4, v4Signal, v4Sections, type V4Section } from "@/lib/v4/store";
 import { Preloader } from "./Preloader";
 import { SectionCounter } from "./SectionCounter";
@@ -116,10 +120,11 @@ export function V4Shell() {
     const unsubscribe = useV4.subscribe((state, previous) => {
       if (state.section === previous.section) return;
       root.setAttribute("data-v4-section", state.section);
-      playBlip();
+      if (!root.hasAttribute("data-v4-gl")) playBlip();
     });
     root.setAttribute("data-v4-section", useV4.getState().section);
     const unbindSound = bindSoundVisibility();
+    const unbindParticles = bindParticleSound();
 
     return () => {
       scrubCtx?.revert();
@@ -129,6 +134,7 @@ export function V4Shell() {
       stopReveals();
       unbindAnchors();
       unsubscribe();
+      unbindParticles();
       unbindSound();
       stopScroll();
     };

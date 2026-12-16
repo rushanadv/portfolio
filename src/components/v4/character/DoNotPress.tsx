@@ -40,11 +40,11 @@ export function DoNotPress() {
         .showText(reactions[step], { duration: 700, holdMs: 2400 })
         .catch(() => {});
     } else if (step === 3) {
+      window.dispatchEvent(new Event("signal:chaos-climax"));
       if (!calm) {
         dots.burst(undefined, undefined, 28);
       }
       dots.resume();
-      window.dispatchEvent(new Event("signal:chaos-climax"));
     } else {
       dots.burst();
     }
