@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -12,6 +12,8 @@ import {
   Vector3,
   type Points,
 } from "three";
+import type { AsciiControls } from "@/lib/asciiControls";
+import { createSignalPointer } from "@/lib/signalPointer";
 import { signalRandom, signalShapes } from "@/lib/signalShapes";
 import { workSignal } from "@/lib/workSignal";
 import { useSiteStore, type Section } from "@/store/useSiteStore";
@@ -31,11 +33,15 @@ function hasShape(section: Section): section is AnchorSection {
 export function SignalObject({
   light,
   reduced,
+  controls,
 }: {
   light: boolean;
   reduced: { current: boolean };
+  controls: AsciiControls;
 }) {
   const points = useRef<Points>(null);
+  const get = useThree((state) => state.get);
+  const pointer = useMemo(createSignalPointer, []);
   const count = light ? 11000 : 22000;
   const resources = useMemo(() => {
     const geometry = new BufferGeometry();
@@ -64,6 +70,10 @@ export function SignalObject({
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uPointSize: { value: 3.2 },
+      uTrailCount: { value: 0 },
+      uTrailRadius: { value: 0 },
+      uTrailSamples: { value: pointer.packed },
+      uTrailVelocity: { value: pointer.velocities },
     };
     const material = new ShaderMaterial({
       uniforms,
@@ -75,7 +85,7 @@ export function SignalObject({
       toneMapped: false,
     });
     return { geometry, material, uniforms };
-  }, [count]);
+  }, [count, pointer]);
   const placement = useMemo(
     () => ({
       anchors: new Map<AnchorSection, HTMLElement>(),
@@ -115,6 +125,11 @@ export function SignalObject({
     [resources],
   );
 
+  useEffect(
+    () => pointer.listen(get, () => controls.curvature),
+    [controls, get, pointer],
+  );
+
   useFrame(({ camera, size, viewport }, delta) => {
     if (!points.current) return;
     const object = points.current;
@@ -145,6 +160,8 @@ export function SignalObject({
       rect.top >= size.top + 15 &&
       rect.bottom <= size.top + size.height - 15;
     const showing = Boolean(allowed && current === candidate && inView);
+    pointer.setActive(showing);
+    uniforms.uTrailCount.value = pointer.update(delta);
     uniforms.uOpacity.value = MathUtils.damp(
       uniforms.uOpacity.value,
       Number(showing),
@@ -197,6 +214,7 @@ export function SignalObject({
       Math.min(placement.scale, scale * 1.07) *
         (1 + 0.015 * Math.sin((uniforms.uTime.value * Math.PI) / 3)),
     );
+    uniforms.uTrailRadius.value = 0.55 * object.scale.x;
     uniforms.uPointSize.value = (reduced.current ? 5 : 3.6) * viewport.dpr;
     const drawCount = reduced.current ? count / 2 : count;
     if (placement.drawCount !== drawCount) {

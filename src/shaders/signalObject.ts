@@ -2,6 +2,10 @@ export const signalObjectVertex = /* glsl */ `
   attribute vec3 aShape0, aShape1, aShape2, aShape3;
   attribute float aSeed;
   uniform float uMorph, uTime, uPointSize;
+  uniform int uTrailCount;
+  uniform float uTrailRadius;
+  uniform vec4 uTrailSamples[8];
+  uniform vec2 uTrailVelocity[8];
   varying float vEnergy;
 
   vec3 shape(float index) {
@@ -24,9 +28,31 @@ export const signalObjectVertex = /* glsl */ `
     ) * drift;
     vec3 facing = mat3(modelViewMatrix) * p;
     vec4 eye = modelViewMatrix * vec4(p, 1.0);
+    float stirred = 0.0;
+    vec2 displacement = vec2(0.0);
+    for (int i = 0; i < 8; i++) {
+      if (i >= uTrailCount) break;
+      vec4 samplePoint = uTrailSamples[i];
+      vec2 center = (viewMatrix * vec4(samplePoint.xy, 0.0, 1.0)).xy;
+      vec2 radial = eye.xy - center;
+      float distanceSq = dot(radial, radial);
+      if (distanceSq >= uTrailRadius * uTrailRadius) continue;
+      float falloff = 1.0 - smoothstep(0.0, uTrailRadius, sqrt(distanceSq));
+      float weight = falloff * smoothstep(0.025, 1.0, samplePoint.z);
+      float angle = 0.59 * weight;
+      float s = sin(angle);
+      float c = cos(angle);
+      vec2 rotated = mat2(c, s, -s, c) * radial;
+      vec2 flow = (viewMatrix * vec4(uTrailVelocity[i], 0.0, 0.0)).xy;
+      displacement += rotated - radial + flow * (0.016 * weight * uTrailRadius);
+      stirred += weight;
+    }
+    // Keep overlapping samples from pulling points beyond the reserved layout space.
+    eye.xy += displacement * min(1.0, uTrailRadius * 0.57 / max(length(displacement), 0.00001));
     gl_Position = projectionMatrix * eye;
     gl_PointSize = clamp(uPointSize * 6.65 / -eye.z, 1.0, 10.0);
-    vEnergy = (0.17 + 0.11 * aSeed) * (0.72 + 0.44 * smoothstep(-0.55, 0.55, facing.z));
+    vEnergy = (0.17 + 0.11 * aSeed) * (0.72 + 0.44 * smoothstep(-0.55, 0.55, facing.z))
+      + min(0.32, stirred * 0.24);
   }
 `;
 

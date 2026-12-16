@@ -139,7 +139,7 @@ function PortfolioScene({
       <color attach="background" args={["#000000"]} />
       <GlyphTunnel light={light} />
       <PortfolioGlyphField />
-      <SignalObject light={light} reduced={reduced} />
+      <SignalObject light={light} reduced={reduced} controls={controls} />
       <ProjectWorld display={project} />
       {calendar && <TerrainSlot calendar={calendar} />}
       {!site.stackComingSoon && <StackSlot display={project} />}

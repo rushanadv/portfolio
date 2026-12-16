@@ -26,10 +26,11 @@
 
 ## Shared libraries (`src/lib`)
 
-| File              | Purpose                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `signalShapes.ts` | Deterministic, spatially ordered point clouds for the 3D signal object.                          |
-| `glyphField.ts`   | Canvas 2D glyph physics with text and image samplers, shape morphs, and a shared animation loop. |
+| File               | Purpose                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `signalShapes.ts`  | Deterministic, spatially ordered point clouds for the 3D signal object.                                 |
+| `signalPointer.ts` | Eight decaying pointer samples raycast onto the signal object’s plane and packed for the vertex shader. |
+| `glyphField.ts`    | Canvas 2D glyph physics with text and image samplers, shape morphs, and a shared animation loop.        |
 
 ## Data (`src/content`)
 
