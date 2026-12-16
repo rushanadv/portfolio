@@ -13,7 +13,21 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import type { AudioAsset, AudioManifest } from "../src/lib/audioManifest";
+
+type AudioAsset = {
+  files: string[];
+  duration: number;
+  loop?: boolean;
+  volume?: number;
+  subtitle?: string;
+  sprite?: [number, number][];
+};
+
+type AudioManifest = {
+  source: string;
+  voice_id: string | null;
+  sounds: Record<string, AudioAsset>;
+};
 import {
   sounds,
   systemVoice,

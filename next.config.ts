@@ -10,14 +10,7 @@ const config: NextConfig = {
       `./public${site.avatar.image}`,
       "./public/fonts/JetBrainsMono-Regular.ttf",
     ],
-    "/": [
-      site.avatar.model,
-      site.avatar.image,
-      site.avatar.depth,
-      site.avatar.detail,
-    ]
-      .filter(Boolean)
-      .map((url) => `./public${url}`),
+    "/": [`./public${site.avatar.image}`],
   },
 };
 

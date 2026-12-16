@@ -59,7 +59,7 @@ export function Stage() {
       {tier === "2d" && (
         <div className="v4-stage-still" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/sculpture-still.webp" alt="" />
+          <img src="/img/sculpture-still.webp" alt="" decoding="async" />
         </div>
       )}
       {hasWebGL && <StageCanvas tier={tier} onDowngrade={handleDowngrade} />}

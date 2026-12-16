@@ -95,6 +95,7 @@ export function WorkList({
             src={project.cover!}
             alt=""
             loading="lazy"
+            decoding="async"
             data-on={
               active !== null && projects[active]?.slug === project.slug
                 ? ""

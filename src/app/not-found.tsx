@@ -1,24 +1,57 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata = { title: "404 · Signal lost" };
+export const metadata: Metadata = {
+  title: "404 · Not found",
+};
 
 export default function NotFound() {
   return (
-    <main className="lost">
-      <div className="lost-static" aria-hidden="true" />
-      <p className="lost-code" aria-hidden="true">
-        404
-      </p>
-      <h1>
-        SIGNAL LOST<span aria-hidden="true">_</span>
-      </h1>
-      <p>
-        This frequency carries nothing. The page you tuned to doesn&apos;t
-        exist.
-      </p>
-      <Link href="/" className="lost-home">
-        [ RETURN TO SIGNAL ]
-      </Link>
-    </main>
+    <div className="v4 v4-page">
+      <main
+        style={{
+          minHeight: "100svh",
+          padding: "clamp(96px, 14vh, 160px) var(--pad) var(--pad)",
+          display: "grid",
+          alignContent: "center",
+          gap: "24px",
+          maxWidth: "780px",
+        }}
+      >
+        <p className="v4-label">404 / Page not found</p>
+        <h1
+          className="v4-display"
+          style={{ fontSize: "clamp(48px, 8vw, 112px)" }}
+        >
+          Nothing at <em>this</em> address
+        </h1>
+        <p
+          style={{
+            margin: 0,
+            color: "var(--dim)",
+            maxWidth: "46ch",
+            lineHeight: 1.55,
+          }}
+        >
+          The page you asked for moved or doesn&apos;t exist. Head back to the
+          index or browse all projects.
+        </p>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "12px",
+            marginTop: "8px",
+          }}
+        >
+          <Link href="/" className="v4-pill v4-pill--solid">
+            Back home
+          </Link>
+          <Link href="/work" className="v4-pill">
+            All projects
+          </Link>
+        </div>
+      </main>
+    </div>
   );
 }

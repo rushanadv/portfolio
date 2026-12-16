@@ -74,7 +74,7 @@ export function GitHubActivity({
         <svg
           className="v4-gh-svg"
           viewBox={`0 0 ${width} ${height}`}
-          role="img"
+          role="group"
           aria-label={`GitHub contributions over the last 52 weeks: ${calendar.total} total, ${calendar.longestStreak} day longest streak`}
         >
           {slice.map((day, i) => {
@@ -97,6 +97,7 @@ export function GitHubActivity({
                 fill={fill}
                 fillOpacity={opacity}
                 data-tip={tip}
+                role="img"
                 tabIndex={0}
                 aria-label={tip}
                 className="v4-gh-dot"

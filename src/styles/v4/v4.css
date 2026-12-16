@@ -1,40 +1,7 @@
-/* v4 — dark editorial. Everything is scoped to the redesigned home page (.v4). */
+/* Portfolio UI styles (tokens & base reset live in src/app/globals.css). */
 
-html:has(.v4) {
-  --ink: #0b0b0c;
-  --ink-2: #141415;
-  --bone: #ece9e2;
-  --dim: rgb(236 233 226 / 0.58);
-  --faint: rgb(236 233 226 / 0.34);
-  --line: rgb(236 233 226 / 0.13);
-  --accent: #ff4f1f;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
-  --pad: clamp(20px, 3.2vw, 56px);
-  --sans: var(--font-sans-v4), "Helvetica Neue", Arial, sans-serif;
-  --serif: var(--font-serif-v4), Georgia, serif;
-  --mono: var(--font-jetbrains), ui-monospace, monospace;
-  background: var(--ink);
-}
-html:has(.v4) body {
-  background: var(--ink);
-  color: var(--bone);
-  font-family: var(--sans);
-  font-feature-settings: "ss01", "cv11";
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-html:has(.v4) ::selection {
-  background: var(--accent);
-  color: var(--ink);
-}
-html:has(.v4) :focus-visible {
-  outline: 1.5px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 2px;
-}
-html[data-v4-cursor]:has(.v4),
-html[data-v4-cursor]:has(.v4) :is(a, button) {
+html[data-v4-cursor],
+html[data-v4-cursor] :is(a, button) {
   cursor: none;
 }
 
@@ -264,6 +231,7 @@ html[data-v4-js] .v4-stack-group li {
     opacity 0.7s var(--ease),
     transform 0.9s var(--ease);
   pointer-events: none;
+  visibility: hidden;
 }
 .v4-preloader-choice > div {
   display: flex;
@@ -274,6 +242,7 @@ html[data-v4-js] .v4-stack-group li {
   opacity: 1;
   transform: none;
   pointer-events: auto;
+  visibility: visible;
 }
 .v4-preloader-count {
   grid-column: 2;
@@ -543,8 +512,7 @@ html:not([data-v4-live]) .v4-header {
 }
 
 /* Cursor */
-html[data-v4-cursor]:has(.v4)
-  :is(input, textarea, select, [contenteditable="true"]) {
+html[data-v4-cursor] :is(input, textarea, select, [contenteditable="true"]) {
   cursor: text;
 }
 .v4-cursor {
@@ -1778,16 +1746,6 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
     clip-path: none;
     opacity: 0;
   }
-}
-
-html:has(.v4) {
-  scrollbar-color: rgb(236 233 226 / 0.28) var(--ink);
-}
-html:has(.v4) ::-webkit-scrollbar-track {
-  background: var(--ink);
-}
-html:has(.v4) ::-webkit-scrollbar-thumb {
-  background: rgb(236 233 226 / 0.28);
 }
 
 /* ---------- Stage ---------- */

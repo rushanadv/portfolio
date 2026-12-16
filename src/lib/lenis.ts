@@ -1,10 +1,7 @@
 import Lenis from "lenis";
-import type { Section } from "@/store/useSiteStore";
 import { gsap, registerScrollTrigger, ScrollTrigger } from "./gsap";
 
-export const scrollSignal = { progress: 0, section: 0, velocity: 0 };
 let lenis: Lenis | undefined;
-let destructLocked = false;
 const frameListeners = new Set<(seconds: number) => void>();
 
 /**
@@ -24,29 +21,12 @@ export function onScrollFrame(callback: (seconds: number) => void) {
   };
 }
 
-export function lockDestructScroll() {
-  const html = document.documentElement;
-  const overflow = html.style.overflow;
-  destructLocked = true;
-  lenis?.stop();
-  html.style.overflow = "hidden";
-  return () => {
-    destructLocked = false;
-    html.style.overflow = overflow;
-    lenis?.start();
-  };
-}
-
 /** Hold smooth scrolling while a modal owns the page; returns the release. */
 export function holdSmoothScroll() {
   lenis?.stop();
   return () => {
-    if (!destructLocked) lenis?.start();
+    lenis?.start();
   };
-}
-
-export function readLenisVelocity() {
-  return lenis?.velocity;
 }
 
 export function startSmoothScroll() {
@@ -59,7 +39,6 @@ export function startSmoothScroll() {
   const update = () => ScrollTrigger.update();
   const removeListener = instance.on("scroll", update);
   lenis = instance;
-  if (destructLocked) instance.stop();
   gsap.ticker.add(tick);
   return () => {
     gsap.ticker.remove(tick);
@@ -69,18 +48,7 @@ export function startSmoothScroll() {
   };
 }
 
-export function scrollToSection(section: Section) {
-  const target = document.getElementById(section);
-  if (!target) return;
-  target.focus({ preventScroll: true });
-  if (lenis) {
-    lenis.scrollTo(target);
-  } else {
-    target.scrollIntoView();
-  }
-}
-
-/** v4: smooth-scroll to any element (falls back to native scrolling). */
+/** Smooth-scroll to any element (falls back to native scrolling). */
 export function scrollToElement(
   target: HTMLElement,
   offset = 0,
@@ -88,9 +56,4 @@ export function scrollToElement(
 ) {
   if (lenis) lenis.scrollTo(target, { offset, immediate, force: immediate });
   else target.scrollIntoView({ behavior: immediate ? "instant" : "smooth" });
-}
-
-export function scrollImmediately(top: number) {
-  if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
-  else window.scrollTo({ top, behavior: "instant" });
 }

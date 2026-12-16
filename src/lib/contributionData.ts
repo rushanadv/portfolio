@@ -1,6 +1,5 @@
 export const calendarColumns = 53;
 export const calendarRows = 7;
-export const contributionGlyphs = [" ", ".", ":", "+", "#", "@"] as const;
 export const dayMilliseconds = 86_400_000;
 
 export type ContributionDay = { date: string; count: number; level: number };
@@ -19,13 +18,6 @@ export function calendarIndex(date: string, first: string) {
     (Date.parse(date) - Date.parse(first)) / dayMilliseconds +
     new Date(first).getUTCDay()
   );
-}
-
-export function glyphLevel(
-  day: ContributionDay,
-  busiest: ContributionDay | null,
-) {
-  return day.date === busiest?.date ? 5 : day.level;
 }
 
 export function parseContributionCalendar(html: string) {

@@ -1,5 +1,3 @@
-import type { Theme } from "@/lib/themes";
-
 export interface ProjectOrigin {
   kind: "startup" | "personal" | "hackathon" | "event";
   label: string;
@@ -20,7 +18,6 @@ export interface Project {
   coverAlt?: string;
   previewImage?: string;
   previewAlt?: string;
-  accentTheme: Theme;
   coverVideo?: string;
   previewVideo?: string;
   caseStudy?: {
@@ -68,22 +65,13 @@ interface SiteContent {
   email: string;
   timeZone: string;
   avatar: {
-    model: string;
     image: string;
-    depth: string;
-    /** Optional contrast-boosted grayscale version of `image`, used for the glyph portrait. */
-    detail?: string;
-    /** Pupil centres in the portrait photo, as [x, y] fractions from the top-left corner. */
-    eyeUv?: [[number, number], [number, number]];
-    // Coordinates in the normalized, front-facing bust. Omit to use the defaults.
-    eyeAnchors?: [[number, number, number], [number, number, number]];
   };
   hero: {
     headline: [string, string];
     monthsBuilding: number | null;
     projectCountFloor: number;
   };
-  crashLog: [string, string, string];
   socials: { github: string; linkedin: string; x: string; resume: string };
   projects: Project[];
   stackComingSoon: boolean;
@@ -96,32 +84,22 @@ export const site: SiteContent = {
   name: "Rushan Advani",
   initials: "RA",
   role: "Student / Developer",
-  tagline: "Everything here is made of text, because I write it.",
+  // TODO(rushan): confirm site tagline
+  tagline:
+    "Student developer building web applications, interactive 3D work, and practical software tools.",
   bio: "I'm a student developer. I'm currently building NyayLink, which connects citizens with verified Bar Council advocates. I also built DocsDrive, which catches documentation that goes stale when code changes, and Vaani, a sign language learning experience.",
   bioHighlights: ["NyayLink", "DocsDrive", "Vaani", "shipping"],
   currentlyBuilding: "nyay.link",
   email: "rushan.a26300@nst.rishihood.edu.in",
   timeZone: "Asia/Kolkata",
   avatar: {
-    model: "/models/me.glb",
     image: "/img/me.webp",
-    depth: "/img/me-depth.webp",
-    detail: "/img/me-detail.webp",
-    eyeUv: [
-      [0.419, 0.402],
-      [0.586, 0.398],
-    ],
   },
   hero: {
     headline: ["I build things", "that feel alive"],
     monthsBuilding: 4,
     projectCountFloor: 10,
   },
-  crashLog: [
-    "FATAL 0xC0FFEE: too much talent in buffer",
-    "portfolio.exe has stopped being humble",
-    "rebooting in creative mode...",
-  ],
   socials: {
     github: "https://github.com/rushanadv",
     linkedin: "",
@@ -148,7 +126,6 @@ export const site: SiteContent = {
       coverAlt: "DocsDrive home page",
       previewImage: "/img/projects/docsdrive-preview.webp",
       previewAlt: "DocsDrive 3D workstation",
-      accentTheme: "ice",
       // TODO(rushan): add caseStudy: { problem, process, result } for DocsDrive
     },
     {
@@ -170,7 +147,6 @@ export const site: SiteContent = {
       coverAlt: "Vaani home page",
       previewImage: "/img/projects/vaani-preview.webp",
       previewAlt: "Vaani learn page",
-      accentTheme: "amber",
       // TODO(rushan): add caseStudy: { problem, process, result } for Vaani
     },
     {
@@ -190,7 +166,6 @@ export const site: SiteContent = {
       links: { live: "https://www.nyay.link/", source: "" },
       coverImage: "/img/projects/nyaylink.webp",
       coverAlt: "NyayLink home page",
-      accentTheme: "acid",
       // TODO(rushan): add caseStudy: { problem, process, result } for NyayLink
     },
     {
@@ -212,7 +187,6 @@ export const site: SiteContent = {
       coverAlt: "Sword History landing page: the Armoury",
       previewImage: "/img/projects/sword-history-preview.webp",
       previewAlt: "Sword History blade rack",
-      accentTheme: "blood",
       // TODO(rushan): add caseStudy: { problem, process, result } for Sword History
     },
     {
@@ -240,7 +214,6 @@ export const site: SiteContent = {
         live: "https://guru-kul-ai.vercel.app/",
         source: "https://github.com/rushanadv/plaksha",
       },
-      accentTheme: "ice",
       caseStudy: {
         problem:
           "A syllabus is handed out once and never revisited, and AI answers arrive without a visible source.",
@@ -268,7 +241,6 @@ export const site: SiteContent = {
         live: "https://prototype-fasalniti.vercel.app/",
         source: "https://github.com/rushanadv/fasalniti",
       },
-      accentTheme: "acid",
       caseStudy: {
         problem:
           "Farmers lose margin twice: to guesswork while growing, and to freight, grading, handling and storage when selling. The highest quoted price is often not the highest profit.",
@@ -296,7 +268,6 @@ export const site: SiteContent = {
         live: "https://life-rpg-jade.vercel.app/",
         source: "https://github.com/DakshSingh-GitHub/life-rpg",
       },
-      accentTheme: "amber",
       caseStudy: {
         problem:
           "To-do lists feel like chores because the reward always comes later.",
@@ -324,7 +295,6 @@ export const site: SiteContent = {
         live: "",
         source: "https://github.com/DakshSingh-GitHub/envidff",
       },
-      accentTheme: "blood",
       caseStudy: {
         problem:
           "Checking a repo's health usually means downloading half the internet first.",

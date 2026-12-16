@@ -3,29 +3,11 @@ import { Analytics } from "@vercel/analytics/next";
 import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import localFont from "next/font/local";
 import { Inter_Tight, Instrument_Serif } from "next/font/google";
-import { LegacyChrome } from "@/components/shell/LegacyChrome";
 import { V4Chrome } from "@/components/v4/V4Chrome";
 import { site } from "@/content/site";
 import "./globals.css";
-// Styles are split by area but must load in this order (the cascade depends on it).
-import "@/styles/02-gate-and-hero.css";
-import "@/styles/03-scroll-worlds.css";
-import "@/styles/04-stack-and-career.css";
-import "@/styles/05-about-dossier.css";
-import "@/styles/06-band-contact-flow.css";
-import "@/styles/07-vault.css";
-import "@/styles/08-about-statement.css";
-import "@/styles/09-polish-and-404.css";
-import "@/styles/10-interaction-fx.css";
-import "@/styles/11-signal-object.css";
-import "@/styles/12-v3-stage.css";
+import "@/styles/v4/v4.css";
 
-const display = localFont({
-  src: "../../node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2",
-  weight: "200 900",
-  variable: "--font-display",
-  display: "swap",
-});
 const sans = Inter_Tight({
   subsets: ["latin"],
   variable: "--font-sans-v4",
@@ -68,12 +50,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${mono.variable} ${sans.variable} ${serif.variable}`}
+      className={`${mono.variable} ${sans.variable} ${serif.variable}`}
     >
+      <head>
+        <link rel="preload" as="image" href={site.avatar.image} />
+      </head>
       <body>
         {children}
         <V4Chrome />
-        <LegacyChrome />
         {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>

@@ -16,6 +16,7 @@ export function Preloader() {
   const count = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const first = useRef<HTMLButtonElement>(null);
+  const second = useRef<HTMLButtonElement>(null);
 
   // Built-in tasks: fonts and the portrait image.
   useEffect(() => {
@@ -68,6 +69,30 @@ export function Preloader() {
     if (intro === "choice") first.current?.focus({ preventScroll: true });
   }, [intro]);
 
+  // Keep keyboard focus trapped inside the preloader dialog while visible.
+  useEffect(() => {
+    if (gone || intro === "live") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      event.preventDefault();
+      if (intro !== "choice") return;
+      const active = document.activeElement;
+      const next =
+        active === first.current && !event.shiftKey
+          ? second.current
+          : active === second.current && event.shiftKey
+            ? first.current
+            : active === second.current && !event.shiftKey
+              ? first.current
+              : active === first.current && event.shiftKey
+                ? second.current
+                : first.current;
+      next?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [gone, intro]);
+
   function enter(sound: boolean) {
     setSoundEnabled(sound);
     useV4.getState().setSound(sound);
@@ -114,6 +139,7 @@ export function Preloader() {
             Enter with sound
           </button>
           <button
+            ref={second}
             type="button"
             className="v4-pill"
             onClick={() => enter(false)}
