@@ -21,7 +21,6 @@ import {
 } from "@/lib/signalObjectState";
 import { createSignalPointer } from "@/lib/signalPointer";
 import { scrollSignal } from "@/lib/lenis";
-import { portraitTransition } from "@/lib/portraitTransition";
 import { signalRandom, signalShapes } from "@/lib/signalShapes";
 import { workSignal } from "@/lib/workSignal";
 import { useSiteStore, type Section } from "@/store/useSiteStore";
@@ -218,10 +217,8 @@ export function SignalObject({
       introState === "live" &&
       !terrainActive &&
       candidate &&
-      (candidate !== "about" ||
-        (portraitTransition.enabled
-          ? portraitTransition.progress >= 1
-          : scrollSignal.section >= 1.04)) &&
+      // v3: the Relay owns the About station now.
+      candidate !== "about" &&
       workSignal.index < 0 &&
       (workSignal.tunnel === 0 || workSignal.tunnel > 0.93);
 

@@ -55,6 +55,16 @@ The home page is being rebuilt as one continuous camera shot through one sculptu
 - **Declutter (`12-v3-stage.css`):** the HUD shows the mark, the nav and the sound/safe controls. The clock, scroll meter, theme dots, numbered `flow-rail` and the RGB scroll overlay are hidden (not removed; ⌘K still switches themes by clicking the hidden theme buttons). The status ticker fades out while `html[data-scrolling]` is set (by `Hud.tsx`).
 - **About:** two sentences of `site.bio` plus `AboutDecode`, a native `<dialog>` holding the original terminal and dossier panels. It holds Lenis while open and returns focus to its button.
 
+### The Relay (`components/canvas/relay/`)
+
+- **Pass order:** `RenderPass(scene)` → ASCII `EffectPass` → `RelayPass` → CRT `EffectPass`. The relay draws sharp 3D slabs (not ASCII cells) into the composer buffer with fresh depth, then gets the same CRT curvature and scanlines. `RelayPass` returns immediately while `relayState.visible` is false.
+- **Own scene + camera:** `src/lib/relayState.ts` holds a separate `Scene` and `PerspectiveCamera` (fov 35), so the hero/portrait/terrain camera never moves. `relayState.centre` gives the sculpture's on-screen centre for DOM effects.
+- **One draw call:** `Relay.tsx` renders one `InstancedBufferGeometry` box (900 slabs high tier, 450 mid; halved while the ASCII quality monitor says "reduced"). Each instance stores two complete forms (`aPos/aRot/aScale` A and B). `uMorph` flies every slab from A to B with a per-slab stagger and an arc lift (`src/shaders/relay.ts`). Morphs are timed by wall clock; an interrupted morph is baked on the CPU into A first, so it never jumps.
+- **Surface:** each face is tiled with glyphs from a JetBrains Mono atlas built after `document.fonts.ready`, at constant density, with ~4% of cells re-rolling, red/cyan channel split, lit/shadow faces, a thin rim and depth fog. Theme colour comes from `useSiteStore`.
+- **Forms (`relayForms.ts`):** deterministic (seeded PRNG) `rest`, `scatter` (behind the camera) and `ring` (racks of glyph bars on three bands, stacked up to 3 deep, plus fine dust). Instance order is shuffled so a halved count thins evenly.
+- **Stations:** About only so far. After the portrait hand-off the slabs fly in from behind the camera into the ring. Leaving downward, they fly out past the camera. Leaving upward, they collapse. The ring fills ~66% of the viewport height, centred on `#about [data-stage="centre"]`, turns slowly, and has pointer parallax. Reduced motion shows the ring formed, still, with a fade. The old `SignalObject` no longer runs in About.
+- **Debug:** `?relay=debug` (dev only) shows station, slab count and fps.
+
 ## Adding something new
 
 1. Global effect → `fx/`, mount it in `shell/SiteInterface.tsx`.

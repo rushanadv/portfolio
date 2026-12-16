@@ -40,6 +40,7 @@ import { asciiEffectFragment } from "@/shaders/ascii";
 import { asciiCrtFragment } from "@/shaders/asciiCrt";
 import { terminalSignal } from "@/lib/terminalSignal";
 import { useSiteStore } from "@/store/useSiteStore";
+import { RelayPass } from "./relay/RelayPass";
 
 export { createAsciiControls, type AsciiControls } from "@/lib/asciiControls";
 
@@ -236,6 +237,9 @@ export function AsciiEffect({
 
     pipeline.addPass(new RenderPass(scene, camera));
     pipeline.addPass(new EffectPass(camera, asciiPass));
+    // v3: the Relay sculpture draws sharp (not ASCII cells) on top of the ASCII
+    // image, but still under the CRT pass so it gets the same curvature and scanlines.
+    pipeline.addPass(new RelayPass());
     pipeline.addPass(new EffectPass(camera, crtPass));
     composer.current = pipeline;
 

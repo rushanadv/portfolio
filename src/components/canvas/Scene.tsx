@@ -26,6 +26,7 @@ import { ProjectWorld } from "./ProjectWorld";
 import { AvatarBust } from "./AvatarBust";
 import { site } from "@/content/site";
 import { SignalObject } from "./SignalObject";
+import { Relay } from "./relay/Relay";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
 import { useSiteStore } from "@/store/useSiteStore";
 import { SignalFallback } from "./SignalFallback";
@@ -146,6 +147,7 @@ function PortfolioScene({
         controls={controls}
         opacity={signalOpacity}
       />
+      <Relay light={light} reduced={reduced} />
       <ProjectWorld display={project} />
       {calendar && <TerrainSlot calendar={calendar} />}
       {!site.stackComingSoon && <StackSlot display={project} />}
