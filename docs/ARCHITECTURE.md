@@ -47,6 +47,24 @@
 - `src/styles/02-…` to `12-…`: one file per area, loaded after globals in numeric order from `layout.tsx`. **Keep the order**: later files intentionally override earlier ones.
 - Component-specific styles live next to the component as `*.module.css`.
 
+## v4 — dark editorial (current home page)
+
+The home page (`src/app/page.tsx`) no longer uses the ASCII scene. Plan and reasoning: `docs/superpowers/specs/2026-12-16-v4-redesign-design.md`. `/work` and `/work/[slug]` still use the v1–v3 components until phase 3.
+
+- **Shell:** `components/v4/V4Shell.tsx` mounts the stage, preloader, header, section counter and cursor; starts Lenis after entry; tracks the current section with ScrollTrigger (`lib/v4/store.ts`, `useV4`); reveals `[data-reveal]` blocks once; smooth-scrolls same-page anchors. Per-frame shared values (pointer, scroll velocity) live in `v4Signal`.
+- **Preloader:** counts real loading tasks (`addTask`/`finishTask`: fonts, portrait, WebGL first frame) with a 1.5s floor and a 7s fail-safe, then offers _Enter with sound_ / _Enter quietly_. The choice is remembered (`v4-sound`), so repeat visits enter automatically.
+- **Sound:** `lib/v4/sound.ts` (ambient bed, hover tick, section blip), silent until chosen.
+- **Styles:** `styles/v4/v4.css`, every rule scoped under `html:has(.v4)` / `.v4`, so the legacy pages are unaffected. Tokens: ink `#0b0b0c`, bone `#ece9e2`, accent `#ff4f1f`; Inter Tight + Instrument Serif italic + JetBrains Mono labels. Hero lines reveal when `html[data-v4-live]` is set.
+- **Legacy chrome:** `components/shell/LegacyChrome.tsx` keeps the old global audio, glitch polish and eye favicon off the home page.
+
+### The stage (`components/v4/stage/`)
+
+- `Stage.tsx` picks a GPU tier (`lib/gpuTier.ts`). Only `mid`/`high` load the canvas; reduced motion and phones keep the DOM portrait and the CSS backdrop rings.
+- **Render loop:** the R3F canvas uses `frameloop="never"`; `StageCanvas`'s `Driver` calls `advance()` from `onScrollFrame` (`lib/lenis.ts`), i.e. right after Lenis moves the page, so meshes pinned to DOM elements never lag a frame. It sleeps when nothing is drawn and the station is unchanged.
+- **Portrait:** a plane that exactly covers `[data-stage="hero"]`, with a liquid cursor distortion, speed-based colour split, grain and a noisy reveal. On its first drawn frame it sets `html[data-v4-gl]`, which hides the DOM `<img>`.
+- **Glass:** the v3 instanced-slab morph engine, re-skinned as smoked glass (procedural studio reflections, dispersion, hairline bevels, depth fog) and drawn without post-processing. The cursor pushes slabs aside in world space.
+- **Stations (`stageState.stationFor`):** hero → `orbit` (a ring of fins at collar height around the portrait), about → `block` (four racks, sticky on screen), every other section → `scatter` (thrown past the camera). Each station fits itself to its DOM anchor (`[data-stage="…"]`). To add one: write a form in `forms.ts`, add a config to `stations` in `Glass.tsx`, map the section in `stationFor`, and put a `data-stage` element in the section.
+
 ## v3 "One Take"
 
 The home page is being rebuilt as one continuous camera shot through one sculpture (the Relay).

@@ -5,6 +5,24 @@ import { gsap, registerScrollTrigger, ScrollTrigger } from "./gsap";
 export const scrollSignal = { progress: 0, section: 0, velocity: 0 };
 let lenis: Lenis | undefined;
 let destructLocked = false;
+const frameListeners = new Set<(seconds: number) => void>();
+
+/**
+ * Run a callback once per frame, after Lenis has written the scroll position
+ * (or on the plain GSAP ticker while smooth scrolling is off), so WebGL that
+ * tracks DOM elements never lags a frame behind the page.
+ */
+export function onScrollFrame(callback: (seconds: number) => void) {
+  frameListeners.add(callback);
+  const fallback = (seconds: number) => {
+    if (!lenis) callback(seconds);
+  };
+  gsap.ticker.add(fallback);
+  return () => {
+    frameListeners.delete(callback);
+    gsap.ticker.remove(fallback);
+  };
+}
 
 export function lockDestructScroll() {
   const html = document.documentElement;
@@ -34,7 +52,10 @@ export function readLenisVelocity() {
 export function startSmoothScroll() {
   registerScrollTrigger();
   const instance = new Lenis({ autoRaf: false, duration: 1.15 });
-  const tick = (seconds: number) => instance.raf(seconds * 1000);
+  const tick = (seconds: number) => {
+    instance.raf(seconds * 1000);
+    frameListeners.forEach((listener) => listener(seconds));
+  };
   const update = () => ScrollTrigger.update();
   const removeListener = instance.on("scroll", update);
   lenis = instance;

@@ -854,7 +854,6 @@ html[data-v4-gl] .v4-hero-portrait img {
   grid-template-rows: auto 1fr auto auto;
   min-height: 100svh;
   padding-bottom: 28px;
-  background: var(--ink);
 }
 .v4-contact-stage {
   min-height: 18svh;
@@ -999,4 +998,37 @@ html:has(.v4) ::-webkit-scrollbar-track {
 }
 html:has(.v4) ::-webkit-scrollbar-thumb {
   background: rgb(236 233 226 / 0.28);
+}
+
+/* ---------- Stage ---------- */
+
+.v4-backdrop,
+.v4-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.v4-backdrop {
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 46%,
+    #19191b 0%,
+    var(--ink) 70%
+  );
+}
+.v4-backdrop svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(236 233 226 / 0.06);
+  stroke-width: 0.07;
+}
+.v4-backdrop path {
+  stroke: rgb(236 233 226 / 0.3);
+}
+.v4-canvas {
+  z-index: 1;
+}
+.v4-canvas canvas {
+  display: block;
 }
