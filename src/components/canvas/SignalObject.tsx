@@ -99,6 +99,9 @@ export function SignalObject({
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uPointSize: { value: 3.2 },
+      uScrollVelocity: { value: 0 },
+      uStreakHeight: { value: 0 },
+      uLockLight: { value: 0 },
       uBounds: { value: new Vector4() },
       uTrailCount: { value: 0 },
       uTrailRadius: { value: 0 },
@@ -128,6 +131,12 @@ export function SignalObject({
       scale: 0,
       drawCount: 0,
       rotationSpeed: 0.06,
+      scroll: 0,
+      spring: 0,
+      springSpeed: 0,
+      activeSection: null as Section | null,
+      locked: false,
+      pulseAge: 1,
     }),
     [],
   );
@@ -181,8 +190,29 @@ export function SignalObject({
     const object = points.current;
     const { uniforms, geometry } = resources;
     const dt = Math.min(delta, 0.05);
-    const { activeSection, introState, terrainActive } =
+    const { activeSection, introState, terrainActive, noFlash } =
       useSiteStore.getState();
+    if (placement.activeSection !== activeSection) {
+      placement.activeSection = activeSection;
+      placement.locked = false;
+      placement.pulseAge = 1;
+    }
+    placement.scroll = MathUtils.damp(
+      placement.scroll,
+      scrollSignal.velocity,
+      21,
+      dt,
+    );
+    // An underdamped return gives the trailing points a short rebound.
+    const steps = Math.max(1, Math.ceil(dt * 120));
+    const step = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      placement.springSpeed +=
+        ((placement.scroll - placement.spring) * 370 -
+          placement.springSpeed * 24) *
+        step;
+      placement.spring += placement.springSpeed * step;
+    }
     const candidate = hasShape(activeSection) ? activeSection : null;
     const allowed =
       introState === "live" &&
@@ -287,6 +317,28 @@ export function SignalObject({
       3,
       dt,
     );
+    const ready =
+      showing &&
+      opacity.current > 0.15 &&
+      Math.abs(uniforms.uMorph.value - shapeFor[current]) < 0.045;
+    if (ready && !placement.locked) {
+      placement.locked = true;
+      placement.pulseAge = 0;
+    }
+    const progress = Math.min(1, placement.pulseAge / 0.4);
+    const back = MathUtils.clamp((progress - 0.19) / 0.81, 0, 1) - 1;
+    const springOut =
+      progress < 0.19
+        ? 1 - (1 - progress / 0.19) ** 3
+        : -(2.70158 * back ** 3 + 1.70158 * back ** 2);
+    placement.pulseAge = Math.min(1, placement.pulseAge + dt);
+    uniforms.uLockLight.value = noFlash
+      ? 0
+      : Math.max(0, springOut) * (1 - progress) * 0.16;
+    uniforms.uScrollVelocity.value = MathUtils.clamp(placement.spring, -1, 1);
+    uniforms.uStreakHeight.value =
+      (0.36 * Math.min(rect.height, rect.width)) / size.height;
+
     const holdRotation =
       signalObjectState.cardOpen || signalObjectState.hotspotHover;
     placement.rotationSpeed = MathUtils.damp(
@@ -298,7 +350,9 @@ export function SignalObject({
     object.rotation.y += dt * placement.rotationSpeed;
     object.scale.setScalar(
       Math.min(placement.scale, scale * 1.07) *
-        (1 + 0.015 * Math.sin((uniforms.uTime.value * Math.PI) / 3)),
+        (1 +
+          0.015 * Math.sin((uniforms.uTime.value * Math.PI) / 3) +
+          0.08 * springOut),
     );
     uniforms.uTrailRadius.value = 0.75 * object.scale.x;
     uniforms.uPointSize.value = (reduced.current ? 5 : 3.6) * viewport.dpr;
@@ -317,10 +371,6 @@ export function SignalObject({
     signalObjectState.position.copy(object.position);
     signalObjectState.scale = object.scale.x;
     signalObjectState.rotationY = object.rotation.y;
-    const ready =
-      showing &&
-      opacity.current > 0.15 &&
-      Math.abs(uniforms.uMorph.value - shapeFor[current]) < 0.045;
     signalObjectState.visible = object.visible;
     setSignalObjectSection(current, ready);
   });

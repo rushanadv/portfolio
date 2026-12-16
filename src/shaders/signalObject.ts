@@ -3,6 +3,7 @@ export const signalObjectVertex = /* glsl */ `
   attribute float aSeed;
   uniform float uMorph, uTime, uPointSize;
   uniform vec4 uBounds;
+  uniform float uScrollVelocity, uStreakHeight, uLockLight;
   uniform int uTrailCount;
   uniform float uTrailRadius;
   uniform vec4 uTrailSamples[8];
@@ -51,12 +52,14 @@ export const signalObjectVertex = /* glsl */ `
     // Keep overlapping samples from pulling points beyond the reserved layout space.
     eye.xy += displacement * min(1.0, uTrailRadius * 0.44 / max(length(displacement), 0.00001));
     gl_Position = projectionMatrix * eye;
+    float trail = uScrollVelocity * mix(0.25, 1.0, aSeed);
+    gl_Position.y -= trail * uStreakHeight * gl_Position.w;
     vec2 ndc = gl_Position.xy / gl_Position.w;
     vec2 edge = min(ndc - uBounds.xy, uBounds.zw - ndc);
     vEdge = smoothstep(0.0, 0.055, min(edge.x, edge.y));
     gl_PointSize = clamp(uPointSize * 6.65 / -eye.z, 1.0, 10.0);
     vEnergy = (0.32 + 0.17 * aSeed) * mix(0.52, 1.45, smoothstep(-0.65, 0.65, facing.z))
-      + min(0.46, stirred * 0.27);
+      + min(0.46, stirred * 0.27) + abs(trail) * 0.13 + uLockLight;
   }
 `;
 

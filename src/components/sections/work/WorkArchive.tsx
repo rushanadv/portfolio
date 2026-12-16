@@ -399,7 +399,12 @@ export function WorkArchive({
                     height={160}
                     sizes="112px"
                   />
-                  <OriginStamp origin={project.origin} placement="thumbnail" />
+                  {project.coverImage && (
+                    <OriginStamp
+                      origin={project.origin}
+                      placement="thumbnail"
+                    />
+                  )}
                 </div>
                 <span className={styles.identity}>
                   <span className="sr-only">{project.title}</span>
@@ -463,9 +468,9 @@ export function WorkArchive({
             <span className={styles.dissolve}>{"#+=01/<>".repeat(90)}</span>
           </div>
         )}
-        {previewProject?.origin && active && (
+        {previewProject?.coverImage && previewProject.origin && active && (
           <OriginStamp
-            key={previewProject.slug}
+            key={`${previewProject.slug}-stamp`}
             origin={previewProject.origin}
             placement="cover"
             animate={!revealedStamps.current.has(previewProject.origin.label)}

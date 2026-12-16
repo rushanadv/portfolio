@@ -88,7 +88,9 @@ export default async function ProjectPage({ params }: Props) {
             fetchPriority="high"
           />
           <ChannelBackLink />
-          <OriginStamp origin={project.origin} placement="cover" />
+          {project.coverImage && (
+            <OriginStamp origin={project.origin} placement="cover" />
+          )}
           <div className="case-identity">
             <p className="identity">
               {project.year} / {project.role}
