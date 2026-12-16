@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { registerScrollTrigger } from "@/lib/gsap";
+import { startSignalIdle } from "@/lib/signalIdle";
 import { startChoreography } from "@/lib/scrollChoreography";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import type { ContributionCalendar } from "@/lib/contributionData";
@@ -42,7 +43,18 @@ export function SiteInterface({
       // The default theme remains available.
     }
     registerScrollTrigger();
-    return startChoreography();
+    const stopChoreography = startChoreography();
+    const idle = startSignalIdle(
+      () => useSiteStore.getState().introState === "live",
+    );
+    const unsubscribe = useSiteStore.subscribe((state, previous) => {
+      if (state.introState !== previous.introState) idle.restart();
+    });
+    return () => {
+      unsubscribe();
+      idle.destroy();
+      stopChoreography?.();
+    };
   }, []);
 
   return (

@@ -1,0 +1,35 @@
+html[data-negative] {
+  --negative-surface: var(--phosphor);
+  --negative-ink: #050607;
+}
+
+html[data-negative],
+html[data-negative] body {
+  background-color: var(--negative-surface);
+}
+
+html[data-negative] :is(.hud, .flow-rail, .signal-cursor, .cursor-tag) {
+  --background: var(--negative-surface);
+  --phosphor: var(--negative-ink);
+  --phosphor-glow: transparent;
+  --ink: var(--negative-ink);
+  --muted: var(--negative-ink);
+  --line: var(--negative-ink);
+  color: var(--negative-ink);
+}
+
+html[data-negative] :is(.hud-top, .hud-bottom, .flow-rail) {
+  background-color: var(--negative-surface);
+}
+
+html[data-negative] :is(.hud, .flow-rail) :focus-visible {
+  outline-color: var(--negative-ink);
+}
+
+html[data-negative] .hud .theme-dot[aria-pressed="true"] {
+  --ring: var(--negative-ink);
+}
+
+html[data-negative] .crt-overlay {
+  opacity: 0.08;
+}

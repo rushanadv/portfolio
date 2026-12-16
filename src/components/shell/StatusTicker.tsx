@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { signalIdle, subscribeSignalIdle } from "@/lib/signalIdle";
 import { useSiteStore, type Section } from "@/store/useSiteStore";
 
 // One line of character per section, typed into the bottom bar.
@@ -57,14 +58,26 @@ export function StatusTicker() {
         if (n >= text.length) window.clearInterval(typing);
       }, 26);
     };
-    type(options[0]);
+    const announceIdle = (active: boolean) => {
+      if (active) {
+        window.clearInterval(typing);
+        el.textContent = "signal idle // still here?";
+      } else {
+        el.textContent = options[index];
+      }
+    };
+    const unsubscribe = subscribeSignalIdle(announceIdle);
+    if (signalIdle.active) announceIdle(true);
+    else type(options[0]);
     const rotate = window.setInterval(() => {
+      if (signalIdle.active) return;
       index = (index + 1) % options.length;
       type(options[index]);
     }, 5200);
     return () => {
       window.clearInterval(typing);
       window.clearInterval(rotate);
+      unsubscribe();
     };
   }, [section]);
 
