@@ -68,6 +68,13 @@ export const dotsRuntime = {
   fromId: "portrait",
   toId: "portrait",
   morphT: 0,
+  debugReadRenderer: null as
+    | null
+    | (() => {
+        geometries: number;
+        textures: number;
+        programs: number;
+      }),
   debugBlast: null as null | (() => void),
   debugToggleAttract: null as null | (() => boolean),
   debugSetTier: null as null | ((tier: GpuTier) => void),

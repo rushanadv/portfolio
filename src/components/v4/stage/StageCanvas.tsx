@@ -163,6 +163,13 @@ export default function StageCanvas({
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0);
           cleanupRef.current?.();
+          if (new URLSearchParams(location.search).get("dots") === "debug") {
+            dotsRuntime.debugReadRenderer = () => ({
+              geometries: gl.info.memory.geometries,
+              textures: gl.info.memory.textures,
+              programs: gl.info.programs?.length ?? 0,
+            });
+          }
           const canvas = gl.domElement;
           let recoverTimer = 0;
           const onLost = (e: Event) => {
@@ -180,6 +187,7 @@ export default function StageCanvas({
           canvas.addEventListener("webglcontextlost", onLost);
           canvas.addEventListener("webglcontextrestored", onRestored);
           cleanupRef.current = () => {
+            dotsRuntime.debugReadRenderer = null;
             window.clearTimeout(recoverTimer);
             canvas.removeEventListener("webglcontextlost", onLost);
             canvas.removeEventListener("webglcontextrestored", onRestored);

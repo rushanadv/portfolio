@@ -69,6 +69,7 @@ export function DotsDebug() {
     fromId: string;
     toId: string;
     morphT: number;
+    renderer?: ReturnType<NonNullable<typeof dotsRuntime.debugReadRenderer>>;
   }>({
     fps: 60,
     tier: "high",
@@ -95,6 +96,7 @@ export function DotsDebug() {
         fromId: dotsRuntime.fromId,
         toId: dotsRuntime.toId,
         morphT: dotsRuntime.morphT,
+        renderer: dotsRuntime.debugReadRenderer?.(),
       });
     }, 180);
     return () => window.clearInterval(id);
@@ -143,6 +145,7 @@ export function DotsDebug() {
   return (
     <aside
       data-dots-debug
+      data-renderer={stats.renderer && JSON.stringify(stats.renderer)}
       style={{
         position: "fixed",
         right: 16,

@@ -61,7 +61,7 @@ Dates use `YYYY-MM` or `YYYY-MM-DD`. Development page loads warn for invalid dat
 - [src/lib/dots/api.ts](src/lib/dots/api.ts) — Imperative `dots` API and event bus (`morphTo`, `burst`, `attract`, `release`, `pulse`, `on`, `listFormations`, `getState`), also attached as `window.dots`.
 - [src/components/dots/DotsStage.tsx](src/components/dots/DotsStage.tsx) — R3F lifecycle, ScrollTrigger `[data-dots]` choreography, pointer/touch gesture recognizer, overlap dimmer, and imperative controller binding.
 - [src/components/dots/DotsDebug.tsx](src/components/dots/DotsDebug.tsx) — Plain HTML debug overlay in a separate, deferred client chunk. It mounts after the intro when `?dots=debug` is set.
-- [src/components/v4/Stage.tsx](src/components/v4/Stage.tsx), [src/components/v4/stage/StageCanvas.tsx](src/components/v4/stage/StageCanvas.tsx), [src/components/v4/stage/stageState.ts](src/components/v4/stage/stageState.ts) — Tier lifecycle, `onScrollFrame` driver, visibility/off-screen pausing, and `webglcontextlost`/`webglcontextrestored` recovery.
+- [src/components/v4/Stage.tsx](src/components/v4/Stage.tsx), [src/components/v4/stage/StageCanvas.tsx](src/components/v4/stage/StageCanvas.tsx), [src/components/v4/stage/stageState.ts](src/components/v4/stage/stageState.ts) — Tier lifecycle, `onScrollFrame` driver, visibility/off-screen pausing, and `webglcontextlost`/`webglcontextrestored` recovery. Touch and small viewports start on the low tier when WebGL capabilities allow it. The debug overlay's `data-renderer` attribute reports Three.js geometry, texture, and shader program counts for comparing settled routes across navigation passes.
 
 ### Imperative API (`src/lib/dots/api.ts`)
 

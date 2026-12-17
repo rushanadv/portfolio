@@ -41,7 +41,10 @@ export async function getGpuTier(): Promise<GpuTier> {
   }
 
   try {
-    const appleTier = !mobileLike ? detectAppleSiliconTier(gl) : null;
+    // Touch devices start at the low budget and can fall back on measured FPS.
+    // The bundled benchmark files cover desktop GPUs only.
+    if (mobileLike) return "low";
+    const appleTier = detectAppleSiliconTier(gl);
     const { getGPUTier } = await import("detect-gpu");
     const timeout = new Promise<null>((resolve) => {
       window.setTimeout(() => resolve(null), 750);
@@ -50,10 +53,6 @@ export async function getGpuTier(): Promise<GpuTier> {
       getGPUTier({ glContext: gl, benchmarksURL: "/gpu" }),
       timeout,
     ]);
-    if (mobileLike) {
-      if (gpu && gpu.tier === 0) return "2d";
-      return "low";
-    }
     if (appleTier && (!gpu || gpu.type === "FALLBACK" || gpu.tier < 3)) {
       return appleTier;
     }
@@ -62,7 +61,7 @@ export async function getGpuTier(): Promise<GpuTier> {
     if (gpu.tier === 1) return "low";
     return gpu.tier >= 3 ? "high" : "mid";
   } catch {
-    return mobileLike ? "low" : "mid";
+    return "mid";
   } finally {
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   }

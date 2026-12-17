@@ -42,7 +42,9 @@ export function CapabilityBoard({
   return (
     <div
       className="v4-board-wrap"
-      onPointerLeave={() => setActive(null)}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") setActive(null);
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           setActive(null);
@@ -68,11 +70,15 @@ export function CapabilityBoard({
                       className="v4-stack-item"
                       data-active={isSelected || undefined}
                       aria-pressed={isSelected}
-                      onPointerEnter={() => {
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === "touch") return;
                         setActive(item.name);
                         playTick();
                       }}
-                      onFocus={() => setActive(item.name)}
+                      onFocus={(event) => {
+                        if (event.currentTarget.matches(":focus-visible"))
+                          setActive(item.name);
+                      }}
                       onClick={() => {
                         setActive((curr) =>
                           curr === item.name ? null : item.name,

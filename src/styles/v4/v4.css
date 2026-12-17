@@ -3345,6 +3345,7 @@ html:not([data-v4-live]) .v4-talk-tab {
   .v4-chaos button,
   .v4-chip,
   .v4-cmdk,
+  .v4-stack-item,
   .v4-strip-mobile-pill {
     min-width: 44px;
     min-height: 44px;
