@@ -38,6 +38,8 @@ export interface SimStepParams {
   pinSpan: number;
   solidMix: number;
   gridSettle: number;
+  shiftX: number;
+  shiftY: number;
   ring: number;
   attractX: number;
   attractY: number;
@@ -69,6 +71,7 @@ export class DotsSim {
   private uAnchorPosB = new Vector3();
   private uAnchorScaleB = new Vector2(1, 1);
   private uTilt = new Vector2(0, 0);
+  private uAnchorShift = new Vector2();
   private uPointer = new Vector2(0, 0);
   private uPointerVel = new Vector2(0, 0);
   private uAttractPos = new Vector2(0, 0);
@@ -153,6 +156,7 @@ export class DotsSim {
       uAnchorPosB: { value: this.uAnchorPosB },
       uAnchorScaleB: { value: this.uAnchorScaleB },
       uTilt: { value: this.uTilt },
+      uAnchorShift: { value: this.uAnchorShift },
       uDt: { value: 0.016 },
       uTime: { value: 0 },
       uSpring: { value: dotsConfig.spring },
@@ -199,6 +203,7 @@ export class DotsSim {
       uAnchorPosB: { value: this.uAnchorPosB },
       uAnchorScaleB: { value: this.uAnchorScaleB },
       uTilt: { value: this.uTilt },
+      uAnchorShift: { value: this.uAnchorShift },
       uDt: { value: 0.016 },
       uGridSettle: { value: 0 },
       uReducedMotion: { value: reducedMotion ? 1 : 0 },
@@ -245,6 +250,7 @@ export class DotsSim {
     this.uAnchorPosB.set(params.anchorB.x, params.anchorB.y, 0);
     this.uAnchorScaleB.set(params.anchorB.width, params.anchorB.height);
     this.uTilt.set(params.tiltX, params.tiltY);
+    this.uAnchorShift.set(params.shiftX, params.shiftY);
     this.uPointer.set(params.pointerX, params.pointerY);
     this.uPointerVel.set(params.pointerVx, params.pointerVy);
     this.uAttractPos.set(params.attractX, params.attractY);

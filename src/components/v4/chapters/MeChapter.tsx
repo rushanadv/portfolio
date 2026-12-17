@@ -1,14 +1,16 @@
 import { aboutCopy, heroMetrics, site } from "@/content/site";
-import { ChapterCard } from "../ChapterCard";
 import { ChapterTransition } from "../ChapterTransition";
 import { HeroInteractionHint } from "../HeroInteractionHint";
 import { Line } from "../Reveal";
 
 export function MeChapter({ contributions }: { contributions: number | null }) {
   const [first, second] = site.hero.headline;
-  const split = second.lastIndexOf(" ");
-  const lead = second.slice(0, split + 1);
-  const accent = second.slice(split + 1);
+  const words = `${first} ${second}`.split(" ");
+  const lines = [
+    words.slice(0, 2).join(" "),
+    words.slice(2, 4).join(" "),
+    words.slice(4).join(" "),
+  ];
 
   return (
     <section
@@ -20,28 +22,24 @@ export function MeChapter({ contributions }: { contributions: number | null }) {
     >
       <ChapterTransition id="me">
         <div className="v4-hero">
-          <ChapterCard
-            num="01"
-            name="Me"
-            emphasis="alive"
-            chapterId="me"
-            compact
-          />
-
           <div className="v4-hero-spread">
             <div className="v4-hero-copy">
               <p className="v4-label">
                 <Line>{site.role}</Line>
               </p>
-              <h1 id="hero-title" className="v4-hero-title">
-                <span className="v4-sr">{site.name}. </span>
-                <Line delay={0.12}>{first} </Line>
-                <span className="v4-tx-type">
-                  <span className="v4-tx-type-text">
-                    {lead}
-                    <em>{accent}</em>
-                  </span>
+              <h1 id="hero-title" className="v4-hero-title v4-reel-hero-title">
+                <span className="v4-sr">
+                  {site.name}. {first} {second}
                 </span>
+                {lines.map((line, index) => (
+                  <span
+                    key={line}
+                    className={`v4-reel-hero-line v4-reel-hero-line--${index + 1}`}
+                    aria-hidden="true"
+                  >
+                    {line}
+                  </span>
+                ))}
               </h1>
               <p className="v4-hero-intro">
                 <Line delay={0.44}>

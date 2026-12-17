@@ -110,10 +110,23 @@ function fitAnchorBoxInto(
   } else {
     height = tempBox.width / Math.max(0.05, aspect);
   }
-  out.x = tempBox.x;
-  out.y = tempBox.y;
-  out.width = width;
-  out.height = height;
+  // Park the last object beside long sections instead of letting it disappear
+  // beyond the viewport. Keep the project disc on its exact physical anchor.
+  const edge = stageState.view.y * 0.34;
+  const excess = Math.max(0, Math.abs(tempBox.y) - edge);
+  const park =
+    el.dataset.dots === "spotlight"
+      ? 0
+      : Math.min(1, excess / Math.max(0.1, stageState.view.y * 0.6));
+  const capY = edge - park * stageState.view.y * 0.1;
+  out.x =
+    tempBox.x + park * stageState.view.x * (innerWidth < 768 ? 0.22 : 0.07);
+  out.y =
+    el.dataset.dots === "spotlight"
+      ? tempBox.y
+      : Math.sign(tempBox.y) * Math.min(Math.abs(tempBox.y), capY);
+  out.width = width * (1 - park * 0.46);
+  out.height = height * (1 - park * 0.46);
 }
 
 function fitCenterFallbackInto(aspect: number, out: SimAnchor) {
@@ -198,6 +211,9 @@ export function DotsStage({
     pointerVx: 0,
     pointerVy: 0,
     hasPrevPointer: false,
+    followX: 0,
+    followY: 0,
+    followReady: false,
     isDown: false,
     downAt: 0,
     downClientX: 0,
@@ -238,6 +254,8 @@ export function DotsStage({
       pinSpan: 1,
       solidMix: 0,
       gridSettle: 0,
+      shiftX: 0,
+      shiftY: 0,
       ring: 0,
       attractX: 0,
       attractY: 0,
@@ -321,6 +339,7 @@ export function DotsStage({
     motion.addEventListener("change", updateMotion);
     s.glMarked = false;
     s.reveal = 0;
+    s.followReady = false;
 
     dotsRuntime.tier = tier;
     dotsRuntime.count = tierSpec.count;
@@ -683,7 +702,7 @@ export function DotsStage({
 
       bodyBlocksRef.current = [
         ...document.querySelectorAll<HTMLElement>(
-          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid, .v4-chapter-lead, .v4-certs-grid, .v4-robotics-list, .v4-oss-list",
+          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid, .v4-chapter-lead, .v4-certs-grid, .v4-robotics-list, .v4-oss-list, .v4-reel-more .v4-work-list",
         ),
       ];
       ScrollTrigger.refresh();
@@ -1004,7 +1023,7 @@ export function DotsStage({
           const end = Math.max(start + 40, p.st.end);
           if (y <= end) {
             const raw = Math.max(0, Math.min(1, (y - start) / (end - start)));
-            morphT = Math.max(0, Math.min(1, (raw - 0.16) / 0.68));
+            morphT = Math.max(0, Math.min(1, (raw - 0.31) / 0.38));
             fromId = resolveEffectiveId(
               p.a,
               dotsConfig.workMode,
@@ -1327,6 +1346,17 @@ export function DotsStage({
     sp.pinMix = pinMix;
     sp.pinSpan = portraitA ? s.boxA.width : s.boxB.width;
     sp.solidMix = voxelMix;
+    const centerX = s.boxA.x + (s.boxB.x - s.boxA.x) * morphT;
+    const centerY = s.boxA.y + (s.boxB.y - s.boxA.y) * morphT;
+    const follow =
+      !sectionFlight && !s.override && !s.reducedMotion && s.followReady
+        ? 1 - travel * 0.58
+        : 0;
+    sp.shiftX = (centerX - s.followX) * follow;
+    sp.shiftY = (centerY - s.followY) * follow;
+    s.followX = centerX;
+    s.followY = centerY;
+    s.followReady = !sectionFlight && !s.override;
     sp.gridSettle =
       !txActiveNow && (morphT < 0.01 || morphT > 0.99) ? voxelMix : 0;
     sp.ring = ring;

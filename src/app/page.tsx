@@ -12,6 +12,7 @@ import { OpenSourceChapter } from "@/components/v4/chapters/OpenSourceChapter";
 import { TrackRecordChapter } from "@/components/v4/chapters/TrackRecordChapter";
 import { ContactChapter } from "@/components/v4/chapters/ContactChapter";
 import "@/styles/v4/v4.css";
+import "@/styles/v4/reel.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -36,7 +37,7 @@ export default async function Home() {
       .filter((href) => /^https?:\/\//.test(href)),
   };
   return (
-    <div className="v4">
+    <div className="v4 v4-reel">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

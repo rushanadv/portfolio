@@ -7,9 +7,9 @@ export function SectionCounter() {
   const index = v4Sections.indexOf(section);
   const num = String(Math.max(1, index + 1)).padStart(2, "0");
   return (
-    <p className="v4-counter v4-label" aria-hidden="true">
+    <p className="v4-counter v4-reel-counter v4-label" aria-hidden="true">
       <span key={section}>
-        {num} — {sectionLabels[section]}
+        {num} · {sectionLabels[section]}
       </span>
     </p>
   );

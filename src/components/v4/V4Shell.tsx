@@ -95,11 +95,20 @@ export function V4Shell() {
             });
         });
 
+    const guide = root.querySelector<SVGElement>(".v4-backdrop svg");
+    let guideX = 0;
+    let guideY = 0;
     let lastY = window.scrollY;
     const tick = () => {
       const y = window.scrollY;
       v4Signal.velocity += (y - lastY - v4Signal.velocity) * 0.2;
       lastY = y;
+      const { x, y: offsetY } = v4Signal.guide;
+      if (guide && !calm && (x !== guideX || offsetY !== guideY)) {
+        guide.style.transform = `translate3d(${x}px, ${offsetY}px, 0)`;
+        guideX = x;
+        guideY = offsetY;
+      }
     };
     gsap.ticker.add(tick);
 

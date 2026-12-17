@@ -1,4 +1,5 @@
 import type { Group, PerspectiveCamera } from "three";
+import { v4Signal } from "@/lib/v4/store";
 import { cameraZ, stageFov } from "./stageState";
 
 // Each station is a chapter in the same world. Match focal distance to focal
@@ -57,6 +58,8 @@ export function applyCameraRig(
     y + Math.sin(t * Math.PI * 2) * flight * 1.45,
     z + distance - b.push * flight,
   );
+  v4Signal.guide.x = flight * b.sweep * -2;
+  v4Signal.guide.y = Math.sin(t * Math.PI * 2) * flight * -7;
   camera.lookAt(x - b.sweep * flight * 0.06, y, z - flight * 0.85);
   if (camera.fov !== fov) {
     camera.fov = fov;

@@ -169,10 +169,8 @@ export function ChapterTransition({
     };
 
     const getSpanScreens = () => {
-      if (window.innerWidth < 768 || dotsRuntime.tier === "low") return 0.85;
-      if (id === "me") return 0.95;
-      if (id === "projects" || id === "contact") return 1.25;
-      return 1.1;
+      if (id === "me") return 0.38;
+      return window.innerWidth < 768 ? 0.38 : 0.58;
     };
 
     const updateEndAnchor = (end: number) => {
@@ -180,7 +178,8 @@ export function ChapterTransition({
       if (id === "me") {
         delete section.dataset.txEndY;
       } else {
-        section.dataset.txEndY = String(Math.round(end));
+        const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+        section.dataset.txEndY = String(Math.round(Math.max(sectionTop, end)));
       }
     };
 
@@ -196,12 +195,9 @@ export function ChapterTransition({
 
     const st = ScrollTrigger.create({
       trigger: track,
-      start: "top top",
+      start: id === "me" ? "top top" : "top 68%",
       end: () => `+=${Math.round(window.innerHeight * getSpanScreens())}`,
-      pin: sticky,
-      pinSpacing: true,
       scrub: true,
-      anticipatePin: 1,
       invalidateOnRefresh: true,
       onRefresh: (self) => {
         track.dataset.txStartY = String(Math.round(self.start));
@@ -250,6 +246,8 @@ export function ChapterTransition({
     return () => {
       st.kill();
       if (section) delete section.dataset.txEndY;
+      delete track.dataset.txStartY;
+      delete track.dataset.txEndY;
       if (v4Signal.transition.id === numericId) {
         v4Signal.transition.id = 0;
         v4Signal.transition.progress = 0;

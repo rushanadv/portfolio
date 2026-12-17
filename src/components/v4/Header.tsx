@@ -112,7 +112,11 @@ export function Header() {
 
   return (
     <>
-      <header className="v4-header" data-hidden={hidden || undefined}>
+      <header
+        className="v4-header"
+        data-reel-header={home || undefined}
+        data-hidden={hidden || undefined}
+      >
         <a
           className="v4-wordmark"
           href={home ? "#me" : "/"}
@@ -136,26 +140,28 @@ export function Header() {
         <div className="v4-header-end">
           <LocalTime short />
           <CommandPalette available={!home || live} />
-          <button
-            ref={soundRef}
-            type="button"
-            className="v4-sound"
-            aria-pressed={sound}
-            aria-label={sound ? "Sound on" : "Sound off"}
-            data-cursor={sound ? "Mute" : "Sound"}
-            onClick={() => {
-              setSoundEnabled(!sound);
-              useV4.getState().setSound(!sound);
-            }}
-          >
-            <span className="v4-bars" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span data-magnetic-label>{sound ? "On" : "Off"}</span>
-          </button>
+          {!home && (
+            <button
+              ref={soundRef}
+              type="button"
+              className="v4-sound"
+              aria-pressed={sound}
+              aria-label={sound ? "Sound on" : "Sound off"}
+              data-cursor={sound ? "Mute" : "Sound"}
+              onClick={() => {
+                setSoundEnabled(!sound);
+                useV4.getState().setSound(!sound);
+              }}
+            >
+              <span className="v4-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span data-magnetic-label>{sound ? "On" : "Off"}</span>
+            </button>
+          )}
           <button
             ref={menuBtnRef}
             type="button"

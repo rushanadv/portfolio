@@ -347,6 +347,14 @@ export function ensureSiteFormations() {
     }
   }
 
+  registerFormation("project-index", {
+    kind: "text",
+    voxel: true,
+    text: "WORK",
+    font: "sans",
+    weight: 700,
+  });
+
   registerFormation("certificates", {
     voxel: true,
     kind: "points",
@@ -427,6 +435,7 @@ export function getSiteFormationIds(): string[] {
     "name",
     "stats",
     ...featured.map((p) => getSpotlightFormationId(p.slug, "auto")),
+    "project-index",
     "certificates",
     "robotics",
     "opensource",

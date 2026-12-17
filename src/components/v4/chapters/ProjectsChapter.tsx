@@ -24,7 +24,7 @@ export function ProjectsChapter() {
         <ChapterCard
           num="02"
           name="Projects"
-          emphasis="selected"
+
           chapterId="projects"
           titleId="projects-title"
           meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
@@ -48,10 +48,17 @@ export function ProjectsChapter() {
       />
 
       {rest.length > 0 && (
-        <div className="v4-more">
+        <div className="v4-more v4-reel-more">
           <h3 className="v4-label" data-reveal>
             <Line>More builds</Line>
           </h3>
+          <div
+            className="v4-formation v4-reel-work-mark"
+            data-dots="project-index"
+            aria-hidden="true"
+          >
+            <span className="v4-formation-fallback">Work</span>
+          </div>
           <WorkList
             start={featured.length}
             projects={rest.map((project) => ({

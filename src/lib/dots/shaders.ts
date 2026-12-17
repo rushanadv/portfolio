@@ -72,6 +72,7 @@ uniform vec2 uAnchorScaleA;
 uniform vec3 uAnchorPosB;
 uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
+uniform vec2 uAnchorShift;
 
 uniform float uDt;
 uniform float uTime;
@@ -283,6 +284,7 @@ vec3 pinSpring(vec3 pos, vec3 velocity, vec3 home) {
 void main() {
   vec2 uv = gl_FragCoord.xy / resolution.xy;
   vec4 pos = texture2D(texturePosition, uv);
+  pos.xy += uAnchorShift;
   vec4 vel = texture2D(textureVelocity, uv);
 
   if (uReducedMotion > 0.5) {
@@ -432,6 +434,7 @@ uniform vec2 uAnchorScaleA;
 uniform vec3 uAnchorPosB;
 uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
+uniform vec2 uAnchorShift;
 uniform float uDt;
 uniform float uReducedMotion;
 uniform float uGridSettle;
@@ -441,6 +444,7 @@ ${TARGET_HELPER}
 void main() {
   vec2 uv = gl_FragCoord.xy / resolution.xy;
   vec4 pos = texture2D(texturePosition, uv);
+  pos.xy += uAnchorShift;
   vec4 vel = texture2D(textureVelocity, uv);
 
   vec3 nextPos = pos.xyz + vel.xyz * uDt;

@@ -1,6 +1,5 @@
 import { hackathonCount, site, type StackCategory } from "@/content/site";
 import type { ContributionCalendar } from "@/lib/contributionData";
-import { BuildsList } from "../BuildsList";
 import { CapabilityBoard } from "../CapabilityBoard";
 import { ChapterCard } from "../ChapterCard";
 import { ChapterTransition } from "../ChapterTransition";
@@ -27,23 +26,6 @@ export function TrackRecordChapter({
     }))
     .filter((group) => group.items.length);
 
-  const builds = site.projects
-    .filter((project) => project.origin && project.origin.kind !== "personal")
-    .map((project) => ({
-      slug: project.slug,
-      title: project.title,
-      originLabel: project.origin!.label,
-      originDetail: project.origin!.detail ?? "",
-      summary: project.summary,
-      cover: project.coverImage ?? null,
-    }));
-
-  const projects = site.projects.map((project) => ({
-    slug: project.slug,
-    title: project.title,
-    stack: project.stack,
-  }));
-
   return (
     <section
       id="track-record"
@@ -56,7 +38,7 @@ export function TrackRecordChapter({
         <ChapterCard
           num="06"
           name="Track record"
-          emphasis="proven"
+
           chapterId="track-record"
           titleId="track-record-title"
         />
@@ -84,9 +66,8 @@ export function TrackRecordChapter({
         </div>
       </div>
 
-      <CapabilityBoard groups={groups} projects={projects} />
+      <CapabilityBoard groups={groups} />
       <GitHubActivity calendar={calendar} />
-      <BuildsList builds={builds} />
     </section>
   );
 }
