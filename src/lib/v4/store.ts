@@ -3,19 +3,23 @@
 import { create } from "zustand";
 
 export const v4Sections = [
-  "hero",
-  "about",
-  "work",
-  "capabilities",
+  "me",
+  "projects",
+  "certificates",
+  "robotics",
+  "opensource",
+  "track-record",
   "contact",
 ] as const;
 export type V4Section = (typeof v4Sections)[number];
 
 export const sectionLabels: Record<V4Section, string> = {
-  hero: "Index",
-  about: "About",
-  work: "Work",
-  capabilities: "Capabilities",
+  me: "Me",
+  projects: "Projects",
+  certificates: "Certificates",
+  robotics: "Robotics",
+  opensource: "Open source",
+  "track-record": "Track record",
   contact: "Contact",
 };
 
@@ -36,7 +40,7 @@ interface V4State {
 
 export const useV4 = create<V4State>((set) => ({
   intro: "loading",
-  section: "hero",
+  section: "me",
   sound: false,
   tasks: {},
   setIntro: (intro) => set({ intro }),

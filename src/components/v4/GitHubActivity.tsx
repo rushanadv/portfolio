@@ -87,7 +87,7 @@ export function GitHubActivity({
             const row = slot % 7;
             const currentWeek = col === 51;
             const level = Math.max(0, Math.min(4, day.level));
-            const fill = currentWeek ? "#ff4f1f" : "#0b0b0c";
+            const fill = currentWeek ? "#ff4f1f" : "currentColor";
             const opacity = currentWeek
               ? ACCENT_ALPHAS[level]
               : DARK_ALPHAS[level];

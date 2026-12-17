@@ -1,32 +1,31 @@
 import Link from "next/link";
 import { site } from "@/content/site";
-import { Line } from "./Reveal";
-import { ScrambleLabel } from "./character/ScrambleLabel";
-import { FeaturedWork } from "./FeaturedWork";
-import { WorkList } from "./WorkList";
+import { ChapterCard } from "../ChapterCard";
+import { FeaturedWork } from "../FeaturedWork";
+import { Line } from "../Reveal";
+import { WorkList } from "../WorkList";
 
-export function Work() {
+export function ProjectsChapter() {
   const featured = site.projects.filter((project) => project.featured);
   const rest = site.projects.filter((project) => !project.featured);
+
   return (
     <section
-      id="work"
+      id="projects"
       className="v4-section v4-work"
-      data-section="work"
-      aria-labelledby="work-title"
+      data-section="projects"
+      aria-labelledby="projects-title"
       tabIndex={-1}
     >
-      <p className="v4-label v4-section-label" data-reveal>
-        <Line>
-          <ScrambleLabel>02 — Selected work</ScrambleLabel>
-        </Line>
-      </p>
-      <h2 id="work-title" className="v4-display" data-reveal>
-        <Line>
-          Work
-          <sup>({String(site.projects.length).padStart(2, "0")})</sup>
-        </Line>
-      </h2>
+      <ChapterCard
+        num="02"
+        name="Projects"
+        emphasis="selected"
+        chapterId="projects"
+        titleId="projects-title"
+        meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
+      />
+
       <div className="v4-featured">
         <FeaturedWork
           projects={featured.map((project) => ({
@@ -41,6 +40,7 @@ export function Work() {
           }))}
         />
       </div>
+
       {rest.length > 0 && (
         <div className="v4-more">
           <h3 className="v4-label" data-reveal>
@@ -59,8 +59,9 @@ export function Work() {
           />
         </div>
       )}
+
       <Link className="v4-link-big" href="/work" data-cursor="Open">
-        Full archive <span aria-hidden="true">→</span>
+        See all projects <span aria-hidden="true">→</span>
       </Link>
     </section>
   );

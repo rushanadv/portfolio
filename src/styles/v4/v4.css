@@ -309,7 +309,8 @@ html[data-v4-js] .v4-stack-group li {
 }
 .v4-header nav {
   display: flex;
-  gap: clamp(16px, 2.4vw, 40px);
+  gap: clamp(12px, 1.5vw, 24px);
+  white-space: nowrap;
 }
 .v4-header nav a,
 .v4-footer a,
@@ -404,7 +405,7 @@ html[data-v4-js] .v4-stack-group li {
   display: block;
   animation: v4-rise 0.8s var(--ease) both;
 }
-html:is([data-v4-section="hero"], [data-v4-section="contact"]) .v4-counter {
+html:is([data-v4-section="me"], [data-v4-section="contact"]) .v4-counter {
   opacity: 0;
   transition-delay: 0s;
 }
@@ -568,19 +569,22 @@ html[data-v4-cursor] :is(input, textarea, select, [contenteditable="true"]) {
 .v4-cursor[data-mode="label"][data-down] .v4-cursor-disc {
   transform: scale(0.85);
 }
-html[data-v4-section="capabilities"] .v4-cursor-disc {
-  color: var(--bone);
-  background: var(--ink);
-}
 
 /* ---------- Hero ---------- */
 
+.v4-me {
+  outline: none;
+}
+.v4-about {
+  padding: clamp(96px, 14vh, 180px) var(--pad);
+}
 .v4-hero {
   position: relative;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(14px, 2.5vh, 28px);
   min-height: 100svh;
-  padding: calc(72px + 2vh) var(--pad) 28px;
+  padding: calc(68px + 1.5vh) var(--pad) 24px;
   outline: none;
 }
 .v4-hero-spread {
@@ -711,6 +715,65 @@ html[data-v4-gl] .v4-hero-portrait img {
 }
 .v4-section-label {
   margin-bottom: clamp(28px, 5vh, 56px);
+}
+
+/* Chapter opener card */
+.v4-chapter-card {
+  display: grid;
+  gap: clamp(14px, 2.5vh, 28px);
+  margin-bottom: clamp(44px, 8vh, 96px);
+  padding-bottom: clamp(24px, 4vh, 48px);
+  border-bottom: 1px solid var(--line);
+}
+.v4-chapter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 24px;
+}
+.v4-chapter-meta .v4-section-label {
+  margin-bottom: 0;
+}
+.v4-chapter-num {
+  font: 500 clamp(22px, 2.8vw, 44px) / 0.9 var(--mono);
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+.v4-chapter-count {
+  margin-left: auto;
+}
+.v4-chapter-title {
+  margin: 0;
+  font-size: clamp(48px, 8vw, 144px);
+  font-weight: 500;
+  line-height: 0.88;
+  letter-spacing: -0.064em;
+}
+.v4-chapter-title em {
+  color: var(--dim);
+  padding-right: 0.04em;
+}
+.v4-chapter-card--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 0;
+  padding-bottom: 12px;
+}
+.v4-chapter-card--compact .v4-chapter-num {
+  font-size: clamp(16px, 1.5vw, 22px);
+}
+.v4-chapter-kicker {
+  margin: 0;
+  font-size: clamp(16px, 1.6vw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--dim);
+}
+.v4-chapter-kicker em {
+  color: var(--bone);
 }
 
 /* Chapter spreads position the canvas anchors alongside their DOM text. */
@@ -914,15 +977,11 @@ html[data-v4-gl] .v4-formation-fallback {
   transform: translateX(8px);
 }
 
-/* Capabilities — the light inversion */
+/* Track record (calm dark ink presentation) */
 .v4-capabilities {
-  --dim: rgb(11 11 12 / 0.64);
-  --faint: rgb(11 11 12 / 0.38);
-  --line: rgb(11 11 12 / 0.14);
-  color: var(--ink);
+  color: var(--bone);
   background: transparent;
   border-top: 1px solid var(--line);
-  border-radius: clamp(16px, 2vw, 28px) clamp(16px, 2vw, 28px) 0 0;
 }
 .v4-formation-spread--capabilities {
   margin-bottom: clamp(48px, 9vh, 112px);
@@ -1005,7 +1064,7 @@ html[data-v4-gl] .v4-formation-fallback {
   transition: background 0.25s var(--ease);
 }
 .v4-meter i[data-on] {
-  background: var(--ink);
+  background: currentColor;
 }
 .v4-stack-item[data-active] .v4-meter i[data-on] {
   background: var(--accent);
@@ -1045,7 +1104,7 @@ html[data-v4-gl] .v4-formation-fallback {
   right: 0;
   bottom: -2px;
   height: 1.5px;
-  background: var(--ink);
+  background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.35s var(--ease);
@@ -1110,8 +1169,8 @@ html[data-v4-gl] .v4-formation-fallback {
   transform: translate(-50%, calc(-100% - 10px));
   padding: 6px 10px;
   border-radius: 4px;
-  background: var(--ink);
-  color: var(--bone);
+  background: var(--bone);
+  color: var(--ink);
   font: 500 11px/1.2 var(--mono);
   white-space: nowrap;
   pointer-events: none;
@@ -1214,7 +1273,7 @@ html[data-v4-gl] .v4-formation-fallback {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 3px;
-  background: rgb(11 11 12 / 0.08);
+  background: var(--ink-2);
 }
 .v4-build-thumb img {
   width: 100%;
@@ -1223,26 +1282,27 @@ html[data-v4-gl] .v4-formation-fallback {
   display: block;
 }
 
-/* Recognition (certificates strip & lightbox) */
-.v4-certs {
-  margin-top: clamp(64px, 11vh, 130px);
+/* Certificates chapter (3 to 30+ grid & lightbox) */
+.v4-formation-spread--certificates {
+  margin-bottom: clamp(44px, 8vh, 88px);
 }
-.v4-certs-head {
-  margin-bottom: 20px;
+.v4-formation--cards {
+  height: clamp(190px, 36svh, 360px);
 }
-.v4-certs-strip {
+.v4-certs-filters {
   display: flex;
-  gap: 18px;
-  overflow-x: auto;
-  padding: 4px 2px 16px;
-  margin: 0;
-  list-style: none;
-  scroll-snap-type: x proximity;
-  scrollbar-color: rgb(11 11 12 / 0.25) transparent;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
-.v4-certs-strip li {
-  flex: 0 0 clamp(210px, 20vw, 270px);
-  scroll-snap-align: start;
+.v4-certs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: clamp(24px, 4vh, 44px) clamp(18px, 2vw, 28px);
+  margin: 0;
+  padding: clamp(24px, 4vh, 40px) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
 }
 .v4-cert-card {
   display: grid;
@@ -1262,11 +1322,11 @@ html[data-v4-gl] .v4-formation-fallback {
   overflow: hidden;
   border-radius: 4px;
   border: 1px solid var(--line);
-  background: rgb(11 11 12 / 0.06);
+  background: var(--ink-2);
   clip-path: inset(0 0 0 0 round 4px);
   transition: clip-path 1.1s var(--ease);
 }
-html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb {
+html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb {
   clip-path: inset(12% 8% 12% 8% round 4px);
 }
 .v4-cert-thumb img {
@@ -1276,7 +1336,7 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb {
   display: block;
   transition: transform 1.1s var(--ease);
 }
-html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
+html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
   transform: scale(1.1);
 }
 .v4-cert-card:is(:hover, :focus-visible) .v4-cert-thumb img {
@@ -1287,7 +1347,7 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
   gap: 3px;
 }
 .v4-cert-meta strong {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -1295,6 +1355,117 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
 .v4-cert-meta small {
   font: 500 10.5px/1.3 var(--mono);
   color: var(--dim);
+}
+
+/* Robotics & Open Source chapters */
+.v4-robotics,
+.v4-opensource {
+  border-top: 1px solid var(--line);
+}
+.v4-formation-spread--coming {
+  min-height: clamp(260px, 44svh, 420px);
+}
+.v4-formation--silhouette,
+.v4-formation--grid {
+  height: clamp(190px, 34svh, 340px);
+}
+.v4-silhouette-svg {
+  width: min(72%, 240px);
+  height: auto;
+  fill: none;
+  stroke: var(--dim);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v4-formation--grid .v4-silhouette-svg {
+  width: min(88%, 320px);
+  fill: var(--bone);
+  stroke: none;
+}
+.v4-chapter-lead {
+  display: grid;
+  gap: 20px;
+}
+.v4-coming-block {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+}
+.v4-coming-line {
+  margin: 0;
+  font-size: clamp(22px, 2.5vw, 38px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--bone);
+  max-width: 24ch;
+}
+.v4-robotics-list,
+.v4-oss-list {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.v4-robotics-item,
+.v4-oss-item {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.v4-robotics-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.v4-robotics-head h3 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.v4-robotics-item p,
+.v4-oss-summary {
+  margin: 0;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: 48ch;
+}
+.v4-robotics-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.v4-robotics-media img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--ink-2);
+}
+.v4-robotics-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v4-oss-link {
+  display: grid;
+  gap: 6px;
+}
+.v4-oss-link strong {
+  font-size: clamp(19px, 1.8vw, 26px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.v4-oss-link:hover strong {
+  color: var(--accent);
 }
 .v4-lightbox {
   max-width: min(92vw, 940px);
@@ -1583,7 +1754,7 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .v4-header nav {
     display: none;
   }
@@ -1593,6 +1764,8 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
   .v4-header {
     grid-template-columns: 1fr auto;
   }
+}
+@media (max-width: 900px) {
   .v4-header-end {
     gap: 14px;
   }
@@ -1754,7 +1927,7 @@ html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
   opacity: 0;
   transition: opacity 0.8s var(--ease);
 }
-html[data-v4-section="capabilities"] .v4-backdrop-light {
+html[data-v4-section="projects-spotlight"] .v4-backdrop-light {
   opacity: 1;
 }
 .v4-backdrop svg {
@@ -2281,12 +2454,12 @@ html[data-v4-js] .v4-case-gallery figure:not([data-shown]) .v4-case-shot img {
   .v4-case-shot,
   html[data-v4-js] .v4-case-gallery figure:not([data-shown]) .v4-case-shot,
   .v4-cert-thumb,
-  html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb {
+  html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb {
     clip-path: none;
   }
   html[data-v4-js] .v4-card:not([data-shown]) .v4-card-parallax img,
   html[data-v4-js] .v4-case-gallery figure:not([data-shown]) .v4-case-shot img,
-  html[data-v4-js] .v4-certs:not([data-shown]) .v4-cert-thumb img {
+  html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
     transform: none;
   }
   .v4-case-cover-inner {

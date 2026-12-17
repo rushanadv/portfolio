@@ -13,6 +13,7 @@ import {
 import {
   dotsConfig,
   dotsRuntime,
+  type CertsDotsMode,
   type PortraitSampleMode,
   type WorkDotsMode,
 } from "@/lib/dots/config";
@@ -119,7 +120,11 @@ function fitCenterFallbackInto(aspect: number, out: SimAnchor) {
 function resolveEffectiveId(
   anchor: AnchorEntry,
   workMode: WorkDotsMode,
+  certsMode: CertsDotsMode,
 ): string {
+  if (anchor.baseId === "certificates" && certsMode === "count") {
+    return "certificates-count";
+  }
   return workMode === "image" ? anchor.imageId : anchor.baseId;
 }
 
@@ -276,6 +281,10 @@ export function DotsStage({
     if (paramWork === "image" || paramWork === "text") {
       dotsConfig.workMode = paramWork;
     }
+    const paramCerts = search.get("certsDots");
+    if (paramCerts === "cards" || paramCerts === "count") {
+      dotsConfig.certsMode = paramCerts;
+    }
 
     ensureSiteFormations();
     exposeDotsGlobal();
@@ -354,7 +363,12 @@ export function DotsStage({
         let pendingId: string | null = null;
         const findAnchor = (id: string) =>
           anchorsRef.current.find(
-            (anchor) => resolveEffectiveId(anchor, dotsConfig.workMode) === id,
+            (anchor) =>
+              resolveEffectiveId(
+                anchor,
+                dotsConfig.workMode,
+                dotsConfig.certsMode,
+              ) === id,
           )?.el ?? null;
         const beginOverride = (id: string, opts?: DotsMorphOptions) => {
           const fromA = dotsRuntime.morphT < 0.5;
@@ -508,6 +522,12 @@ export function DotsStage({
             }
           }
         };
+        dotsRuntime.debugSetCertsMode = (mode: CertsDotsMode) => {
+          dotsConfig.certsMode = mode;
+          if (mode === "count") {
+            void resolveFormation("certificates-count", tierSpec.size);
+          }
+        };
       } catch {
         if (!disposed) {
           document.documentElement.removeAttribute("data-v4-gl");
@@ -525,6 +545,7 @@ export function DotsStage({
       dotsRuntime.debugToggleAttract = null;
       dotsRuntime.debugSetSampleMode = null;
       dotsRuntime.debugSetWorkMode = null;
+      dotsRuntime.debugSetCertsMode = null;
       dotsRuntime.attractHold = false;
       if (s.override && !s.override.done) s.override.resolve();
       s.override = null;
@@ -589,7 +610,7 @@ export function DotsStage({
 
       bodyBlocksRef.current = [
         ...document.querySelectorAll<HTMLElement>(
-          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid",
+          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid, .v4-chapter-lead, .v4-certs-grid, .v4-robotics-list, .v4-oss-list",
         ),
       ];
       ScrollTrigger.refresh();
@@ -847,7 +868,11 @@ export function DotsStage({
       const pairs = pairsRef.current;
       const y = window.scrollY;
       if (y <= pairs[0].st.start) {
-        fromId = resolveEffectiveId(pairs[0].a, dotsConfig.workMode);
+        fromId = resolveEffectiveId(
+          pairs[0].a,
+          dotsConfig.workMode,
+          dotsConfig.certsMode,
+        );
         toId = fromId;
         morphT = 0;
         elA = pairs[0].a.el;
@@ -861,8 +886,16 @@ export function DotsStage({
           if (y <= end) {
             const raw = Math.max(0, Math.min(1, (y - start) / (end - start)));
             morphT = Math.max(0, Math.min(1, (raw - 0.16) / 0.68));
-            fromId = resolveEffectiveId(p.a, dotsConfig.workMode);
-            toId = resolveEffectiveId(p.b, dotsConfig.workMode);
+            fromId = resolveEffectiveId(
+              p.a,
+              dotsConfig.workMode,
+              dotsConfig.certsMode,
+            );
+            toId = resolveEffectiveId(
+              p.b,
+              dotsConfig.workMode,
+              dotsConfig.certsMode,
+            );
             elA = p.a.el;
             elB = p.b.el;
             matched = true;
@@ -871,7 +904,11 @@ export function DotsStage({
         }
         if (!matched) {
           const last = pairs[pairs.length - 1];
-          fromId = resolveEffectiveId(last.b, dotsConfig.workMode);
+          fromId = resolveEffectiveId(
+            last.b,
+            dotsConfig.workMode,
+            dotsConfig.certsMode,
+          );
           toId = fromId;
           morphT = 0;
           elA = last.b.el;
@@ -1068,7 +1105,8 @@ export function DotsStage({
     s.tiltX += (wantTiltX - s.tiltX) * tk;
     s.tiltY += (wantTiltY - s.tiltY) * tk;
 
-    const wantTone = v4.section === "capabilities" ? 1 : 0;
+    // Dark ink canvas across chapters in G1; G2 enables light inversion on Projects.
+    const wantTone = 0;
     s.tone +=
       (wantTone - s.tone) * (1 - Math.exp(-dt * (s.reducedMotion ? 60 : 5)));
 

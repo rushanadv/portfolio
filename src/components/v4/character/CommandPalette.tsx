@@ -90,10 +90,10 @@ export function CommandPalette({ available }: { available: boolean }) {
   }
 
   const commands = useMemo<Command[]>(() => {
-    const list: Command[] = v4Sections.map((section) => ({
+    const list: Command[] = v4Sections.map((section, i) => ({
       id: section,
-      label: sectionLabels[section],
-      group: "Section",
+      label: `${String(i + 1).padStart(2, "0")} — ${sectionLabels[section]}`,
+      group: "Go to chapter",
       run: () => {
         const target = home ? document.getElementById(section) : null;
         if (!target) {
@@ -157,14 +157,16 @@ export function CommandPalette({ available }: { available: boolean }) {
             }, 1600);
           },
         },
-        ...["portrait", "hello"].map((formation) => ({
-          id: `form-${formation}`,
-          label: formation,
-          group: "Particles",
-          run: () => {
-            void dots.morphTo(formation, { holdMs: 3000 }).catch(() => {});
-          },
-        })),
+        ...["portrait", "certificates", "robotics", "opensource", "hello"].map(
+          (formation) => ({
+            id: `form-${formation}`,
+            label: formation,
+            group: "Particles",
+            run: () => {
+              void dots.morphTo(formation, { holdMs: 3000 }).catch(() => {});
+            },
+          }),
+        ),
       );
     }
 

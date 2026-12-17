@@ -3,6 +3,7 @@ import type { GpuTier } from "./tiers";
 
 export type { PortraitSampleMode };
 export type WorkDotsMode = "text" | "image";
+export type CertsDotsMode = "cards" | "count";
 
 export interface DotsConfig {
   spring: number;
@@ -24,6 +25,7 @@ export interface DotsConfig {
   depthScale: number;
   sampleMode: PortraitSampleMode;
   workMode: WorkDotsMode;
+  certsMode: CertsDotsMode;
 }
 
 export const DEFAULT_DOTS_CONFIG: DotsConfig = {
@@ -46,6 +48,7 @@ export const DEFAULT_DOTS_CONFIG: DotsConfig = {
   depthScale: 0.16,
   sampleMode: "bright",
   workMode: "text",
+  certsMode: "cards",
 };
 
 /** Mutable simulation parameters read every frame by DotsSim / DotsPoints / DotsDebug. */
@@ -66,4 +69,5 @@ export const dotsRuntime = {
   debugSetTier: null as null | ((tier: GpuTier) => void),
   debugSetSampleMode: null as null | ((mode: PortraitSampleMode) => void),
   debugSetWorkMode: null as null | ((mode: WorkDotsMode) => void),
+  debugSetCertsMode: null as null | ((mode: CertsDotsMode) => void),
 };

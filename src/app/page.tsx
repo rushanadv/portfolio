@@ -4,11 +4,13 @@ import { siteOrigin } from "@/lib/siteUrl";
 import { getGithubContributions } from "@/lib/githubContributions";
 import { getGithubStats } from "@/lib/githubStats";
 import { V4Shell } from "@/components/v4/V4Shell";
-import { Hero } from "@/components/v4/Hero";
-import { About } from "@/components/v4/About";
-import { Work } from "@/components/v4/Work";
-import { Capabilities } from "@/components/v4/Capabilities";
-import { Contact } from "@/components/v4/Contact";
+import { MeChapter } from "@/components/v4/chapters/MeChapter";
+import { ProjectsChapter } from "@/components/v4/chapters/ProjectsChapter";
+import { CertificatesChapter } from "@/components/v4/chapters/CertificatesChapter";
+import { RoboticsChapter } from "@/components/v4/chapters/RoboticsChapter";
+import { OpenSourceChapter } from "@/components/v4/chapters/OpenSourceChapter";
+import { TrackRecordChapter } from "@/components/v4/chapters/TrackRecordChapter";
+import { ContactChapter } from "@/components/v4/chapters/ContactChapter";
 import "@/styles/v4/v4.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -49,11 +51,13 @@ export default async function Home() {
       </a>
       <V4Shell />
       <main id="main" tabIndex={-1}>
-        <Hero contributions={github.contributions} />
-        <About />
-        <Work />
-        <Capabilities calendar={calendar} />
-        <Contact />
+        <MeChapter contributions={github.contributions} />
+        <ProjectsChapter />
+        <CertificatesChapter />
+        <RoboticsChapter />
+        <OpenSourceChapter />
+        <TrackRecordChapter calendar={calendar} />
+        <ContactChapter />
       </main>
     </div>
   );

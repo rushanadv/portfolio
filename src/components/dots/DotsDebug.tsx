@@ -6,13 +6,17 @@ import {
   DEFAULT_DOTS_CONFIG,
   dotsConfig,
   dotsRuntime,
+  type CertsDotsMode,
   type DotsConfig,
   type PortraitSampleMode,
   type WorkDotsMode,
 } from "@/lib/dots/config";
 import type { GpuTier } from "@/lib/dots/tiers";
 
-type NumericKey = Exclude<keyof DotsConfig, "sampleMode" | "workMode">;
+type NumericKey = Exclude<
+  keyof DotsConfig,
+  "sampleMode" | "workMode" | "certsMode"
+>;
 
 const SLIDERS: {
   key: NumericKey;
@@ -46,6 +50,9 @@ const QUICK_FORMATIONS = [
   "name",
   "stats",
   "project:docsdrive",
+  "certificates",
+  "robotics",
+  "opensource",
   "hackathons",
   "hello",
 ];
@@ -111,11 +118,18 @@ export function DotsDebug() {
     dotsRuntime.debugSetWorkMode?.(mode);
   };
 
+  const setCertsMode = (mode: CertsDotsMode) => {
+    dotsConfig.certsMode = mode;
+    setValues((prev) => ({ ...prev, certsMode: mode }));
+    dotsRuntime.debugSetCertsMode?.(mode);
+  };
+
   const reset = () => {
     Object.assign(dotsConfig, DEFAULT_DOTS_CONFIG);
     setValues({ ...DEFAULT_DOTS_CONFIG });
     dotsRuntime.debugSetSampleMode?.(DEFAULT_DOTS_CONFIG.sampleMode);
     dotsRuntime.debugSetWorkMode?.(DEFAULT_DOTS_CONFIG.workMode);
+    dotsRuntime.debugSetCertsMode?.(DEFAULT_DOTS_CONFIG.certsMode);
   };
 
   return (
@@ -249,6 +263,34 @@ export function DotsDebug() {
                 }}
               >
                 work: {wm}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", gap: 4 }}>
+            {(["cards", "count"] as const).map((cm) => (
+              <button
+                key={cm}
+                type="button"
+                onClick={() => setCertsMode(cm)}
+                style={{
+                  flex: 1,
+                  padding: "4px 0",
+                  border: "1px solid",
+                  borderColor:
+                    values.certsMode === cm
+                      ? "#ff4f1f"
+                      : "rgba(236,233,226,0.16)",
+                  background:
+                    values.certsMode === cm
+                      ? "rgba(255,79,31,0.16)"
+                      : "transparent",
+                  color: "#ece9e2",
+                  borderRadius: 3,
+                  font: "inherit",
+                }}
+              >
+                certs: {cm}
               </button>
             ))}
           </div>

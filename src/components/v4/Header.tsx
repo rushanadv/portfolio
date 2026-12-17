@@ -5,13 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { site, socialLinks } from "@/content/site";
 import { holdSmoothScroll, scrollToElement } from "@/lib/lenis";
 import { setSoundEnabled } from "@/lib/v4/sound";
-import { useV4, sectionLabels, type V4Section } from "@/lib/v4/store";
+import {
+  useV4,
+  sectionLabels,
+  v4Sections,
+  type V4Section,
+} from "@/lib/v4/store";
 import { LocalTime } from "./ContactBits";
 import { useMagnetic } from "./useMagnetic";
 import { CommandPalette } from "./character/CommandPalette";
 import { ScrambleLabel } from "./character/ScrambleLabel";
 
-const nav: V4Section[] = ["about", "work", "capabilities", "contact"];
+const nav: V4Section[] = [...v4Sections];
 
 export function Header() {
   const live = useV4((state) => state.intro === "live");
@@ -28,7 +33,7 @@ export function Header() {
 
   const pathname = usePathname();
   const home = pathname === "/";
-  const current: V4Section | null = home ? section : "work";
+  const current: V4Section | null = home ? section : "projects";
 
   // Hide on scroll down past 80px, show on scroll up, at top, or when menu is open.
   useEffect(() => {
@@ -110,7 +115,7 @@ export function Header() {
       <header className="v4-header" data-hidden={hidden || undefined}>
         <a
           className="v4-wordmark"
-          href={home ? "#hero" : "/"}
+          href={home ? "#me" : "/"}
           data-cursor={home ? "Top" : "Home"}
         >
           {site.name}

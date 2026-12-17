@@ -195,9 +195,9 @@ export function ContactFinale({
           <span className="v4-formation-fallback">hello</span>
         </div>
         <div className="v4-contact-direct" data-reveal>
-          <h2 id="contact-title" className="v4-spread-title">
+          <h3 className="v4-spread-title">
             <Line>Hello.</Line>
-          </h2>
+          </h3>
           <a className="v4-email" href={`mailto:${email}`} data-cursor="Write">
             {email}
           </a>

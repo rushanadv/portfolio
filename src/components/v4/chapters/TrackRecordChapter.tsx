@@ -1,11 +1,10 @@
 import { hackathonCount, site, type StackCategory } from "@/content/site";
 import type { ContributionCalendar } from "@/lib/contributionData";
-import { BuildsList } from "./BuildsList";
-import { CapabilityBoard } from "./CapabilityBoard";
-import { CertificatesStrip } from "./CertificatesStrip";
-import { GitHubActivity } from "./GitHubActivity";
-import { Line } from "./Reveal";
-import { ScrambleLabel } from "./character/ScrambleLabel";
+import { BuildsList } from "../BuildsList";
+import { CapabilityBoard } from "../CapabilityBoard";
+import { ChapterCard } from "../ChapterCard";
+import { GitHubActivity } from "../GitHubActivity";
+import { Line } from "../Reveal";
 
 const categoryNames: Record<StackCategory, string> = {
   frontend: "Frontend",
@@ -14,7 +13,7 @@ const categoryNames: Record<StackCategory, string> = {
   tools: "Tools",
 };
 
-export function Capabilities({
+export function TrackRecordChapter({
   calendar,
 }: {
   calendar: ContributionCalendar | null;
@@ -46,18 +45,20 @@ export function Capabilities({
 
   return (
     <section
-      id="capabilities"
-      className="v4-section v4-capabilities"
-      data-section="capabilities"
-      data-tone="light"
-      aria-labelledby="capabilities-title"
+      id="track-record"
+      className="v4-section v4-capabilities v4-track-record"
+      data-section="track-record"
+      aria-labelledby="track-record-title"
       tabIndex={-1}
     >
-      <p className="v4-label v4-section-label" data-reveal>
-        <Line>
-          <ScrambleLabel>03 — Capabilities</ScrambleLabel>
-        </Line>
-      </p>
+      <ChapterCard
+        num="06"
+        name="Track record"
+        emphasis="proven"
+        chapterId="track-record"
+        titleId="track-record-title"
+      />
+
       <div className="v4-formation-spread v4-formation-spread--capabilities">
         <div
           className="v4-formation v4-formation--count"
@@ -68,11 +69,11 @@ export function Capabilities({
           <span className="v4-formation-fallback">{hackathonCount}</span>
         </div>
         <div className="v4-capabilities-copy" data-reveal>
-          <h2 id="capabilities-title" className="v4-spread-title">
+          <h3 className="v4-spread-title">
             <Line>
               What I work <em>with</em>
             </Line>
-          </h2>
+          </h3>
           <p className="v4-label">
             {hackathonCount}{" "}
             {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
@@ -83,7 +84,6 @@ export function Capabilities({
       <CapabilityBoard groups={groups} projects={projects} />
       <GitHubActivity calendar={calendar} />
       <BuildsList builds={builds} />
-      <CertificatesStrip />
     </section>
   );
 }
