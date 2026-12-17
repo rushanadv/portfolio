@@ -428,8 +428,21 @@ export function getSiteFormationIds(): string[] {
   ];
 }
 
-/** Pre-resolve the main page formations for the current tier so scroll morphs never stall. */
+const yieldFrame = () =>
+  new Promise<void>((resolve) => {
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      window.requestIdleCallback(() => resolve(), { timeout: 60 });
+    } else {
+      setTimeout(resolve, 16);
+    }
+  });
+
+/** Pre-resolve page formations gently across idle frames so startup TBT stays low. */
 export async function preloadSiteFormations(size: number): Promise<void> {
   const ids = getSiteFormationIds();
-  await Promise.all(ids.map((id) => resolveFormation(id, size)));
+  await new Promise<void>((resolve) => setTimeout(resolve, 120));
+  for (const id of ids) {
+    await resolveFormation(id, size);
+    await yieldFrame();
+  }
 }

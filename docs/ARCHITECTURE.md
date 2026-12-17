@@ -4,27 +4,29 @@ Portfolio web application for Rushan Advani, built with Next.js App Router, Reac
 
 ## Visual & Layout Model
 
-- **Dark editorial canvas + single light band:** Ink `#0b0b0c` and bone `#ece9e2` with `#ff4f1f` accent; `Capabilities` switches to a fixed bone backdrop (`.v4-backdrop-light`) paired with `uTone` inversion (`NormalBlending` ink dots) on the particle stage.
+- **Dark editorial canvas + single spotlight inversion:** Ink `#0b0b0c` and bone `#ece9e2` with `#ff4f1f` accent. All seven chapters run on ink `#0b0b0c`, except `02 Projects`'s `ProjectsSpotlight` stage where a bone spotlight disc (`.v4-spotlight-disc`) expands from the center behind `.v4-canvas` and inverts particles inside it to `#0b0b0c` ink (`uTone` + `NormalBlending`).
 - **Typography:** `Inter Tight` sans body & display (`--font-sans-v4`), `Instrument Serif` italic emphasis (`--font-serif-v4`), and `JetBrains Mono` labels & metadata (`--font-jetbrains`), loaded in [src/app/layout.tsx](src/app/layout.tsx).
 - **Persistent particle stage:** Behind the scrolled home DOM, a single full-viewport `<Canvas>` runs a GPGPU particle simulation (up to `512² = 262,144` particles) that starts as Rushan's portrait and morphs smoothly across declarative `[data-dots]` anchors from top to bottom.
 
 ## Directory Layout
 
 - `src/app/` — App Router routes, metadata, error boundaries, and API handlers:
-  - `page.tsx` — Home page composing Hero, About, Work, Capabilities, and Contact inside `V4Shell`
+  - `page.tsx` — Home page composing the 7 numbered chapters (`MeChapter` → `ContactChapter`) inside `V4Shell`
   - `work/page.tsx` — Full archive (`/work`) with category filters and view switcher
   - `work/[slug]/page.tsx` — Case study pages with sticky cover and next-project footer
   - `api/contact/route.ts` — Zod/field-validated contact form endpoint sending via Resend
   - `opengraph-image.tsx`, `icon.svg`, `sitemap.ts`, `robots.ts` — Metadata, OG card, and crawl configuration
   - `not-found.tsx`, `error.tsx`, `global-error.tsx` — Editorial fallback views
 - `src/components/dots/` — Particle stage UI & R3F integration:
-  - `DotsStage.tsx`, `DotsDebug.tsx` — GPGPU simulation orchestration, ScrollTrigger anchor scrubbing, pointer/touch gestures, overlap dimming, and `?dots=debug` HTML overlay
-- `src/components/v4/` — UI sections, shared navigation, and stage shell:
+  - `DotsStage.tsx`, `DotsDebug.tsx` — GPGPU simulation orchestration, ScrollTrigger anchor scrubbing, chapter transition & spotlight uniform syncing, pointer/touch gestures, overlap dimming, and `?dots=debug` HTML overlay
+- `src/components/v4/` — UI sections, chapters, transitions, shared navigation, and stage shell:
   - `V4Chrome.tsx`, `Header.tsx`, `Cursor.tsx`, `PageTransition.tsx` — Shared persistent navigation, custom cursor disc, scroll-hide header, mobile focus-trapped menu, and shutter transitions across `/` and `/work*`
   - `V4Shell.tsx`, `V4Page.tsx`, `Preloader.tsx`, `Reveal.tsx`, `SectionCounter.tsx`, `useMagnetic.ts` — Preloader modal (font/portrait/scene gating + sound preference), Lenis + GSAP ScrollTrigger orchestration, `IntersectionObserver` reveal system, and magnetic buttons
-  - `Hero.tsx`, `About.tsx`, `Work.tsx`, `FeaturedWork.tsx`, `WorkList.tsx` — Editorial hero, scrubbed statement, featured showcase cards, and numbered work index
-  - `Capabilities.tsx`, `CapabilityBoard.tsx`, `GitHubActivity.tsx`, `GitHubTooltip.tsx`, `BuildsList.tsx`, `CertificatesStrip.tsx` — Stack/project matrix, 52-week SVG contribution map, accordion build rows, and horizontal drag-scroll certificates with `<dialog>` lightbox
-  - `Contact.tsx`, `ContactBits.tsx`, `ContactFinale.tsx` — Contact links, form validation, magnetic send control, live IST footer clock, and cropped oversized wordmark
+  - `ChapterCard.tsx`, `ChapterTransition.tsx` — Numbered chapter opener chrome and scrubbed pinned transition timelines
+  - `chapters/` (`MeChapter.tsx`, `ProjectsChapter.tsx`, `CertificatesChapter.tsx`, `RoboticsChapter.tsx`, `OpenSourceChapter.tsx`, `TrackRecordChapter.tsx`, `ContactChapter.tsx`) — Seven sequential portfolio chapters (`01 Me` through `07 Contact`)
+  - `ProjectsSpotlight.tsx`, `WorkList.tsx` — Spotlight exhibition disc (hotspots, brief drawer, phone snap chip rail + bottom sheet) and archive work list
+  - `CapabilityBoard.tsx`, `GitHubActivity.tsx`, `GitHubTooltip.tsx`, `BuildsList.tsx` — Stack/project matrix, 52-week SVG contribution map, and accordion build rows
+  - `ContactBits.tsx`, `ContactFinale.tsx` — Contact links, form validation, magnetic send control, live IST footer clock, and cropped oversized wordmark
   - `stage/` (`Stage.tsx`, `StageCanvas.tsx`, `stageState.ts`) — GPU tier detection (`2d` / `low` / `mid` / `high`), `IntersectionObserver` + visibility pause, WebGL context loss/restore, and adaptive FPS downgrade
   - `work/` (`Archive.tsx`, `CaseCover.tsx`, `PageFooter.tsx`, `TypeCover.tsx`) — Archive filters, typography fallback cover, and sticky case-study media
 - `src/content/` — Static portfolio data, future chapter slots, and development validation.
@@ -144,11 +146,41 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
 - Between consecutive anchors `i` and `i + 1`, `DotsStage` scrubs `t` from `0` to `1` across the middle 68% (`[0.16, 0.84]`) of the scroll span between `center 50%` of trigger `i` and `center 50%` of trigger `i + 1`.
 - **Body copy overlap dimming:** If a formation's screen box overlaps `.v4-hero-intro`, `.v4-about-body`, `.v4-card-summary`, `.v4-board-wrap`, or `.v4-contact-grid` by `> 14%` of its area, particle opacity smoothly dims to `0.38`.
 
-### Homepage composition
+### Chapters (`src/components/v4/chapters/`)
 
-The v4 homepage puts each anchor next to its semantic content in a responsive spread. About uses separate name and metrics anchors, Work uses one per featured card, and the capabilities spread shares its hackathon count with the formation registry. The `.v4-formation-fallback` visuals disappear only when `html[data-v4-gl]` confirms the stage is drawing. Case studies use the editorial layout without a particle canvas.
+The home page is organized as 7 numbered editorial chapters registered in `v4Sections` (`src/lib/v4/store.ts`):
 
-Featured cards call `dots.pulse()` when entered by pointer or focus while their formation is active. The contact form only calls `dots.burst()` after a successful HTTP response, once its `hello` anchor is visible. Reduced motion suppresses imperative bursts and pulses.
+| #    | Chapter id     | Component             | Formation(s)                                                                                                |
+| ---- | -------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `01` | `me`           | `MeChapter`           | `portrait` → `name` → `stats`                                                                               |
+| `02` | `projects`     | `ProjectsChapter`     | `spotlight` (`project-image:docsdrive`, `project-image:vaani`, `project:nyaylink`, `project:sword-history`) |
+| `03` | `certificates` | `CertificatesChapter` | `certificates` (stacked cards; `certificates-count` behind `?certsDots=count`)                              |
+| `04` | `robotics`     | `RoboticsChapter`     | `robotics` (procedural robot arm silhouette; coming-soon / live via `src/content/robotics.ts`)              |
+| `05` | `opensource`   | `OpenSourceChapter`   | `opensource` (contribution grid silhouette; coming-soon / live via `src/content/openSource.ts`)             |
+| `06` | `track-record` | `TrackRecordChapter`  | `hackathons`                                                                                                |
+| `07` | `contact`      | `ContactChapter`      | `hello`                                                                                                     |
+
+Each chapter opens with a `<ChapterCard>` wrapped inside `<ChapterTransition>`, keeping `Stage` particle fallback elements intact until `html[data-v4-gl]` marks WebGL active. `SectionCounter` displays `NN — <Chapter>` (`03 — Certificates`), and `CommandPalette` exposes a **"Go to chapter"** group alongside particle and audio controls.
+
+### ChapterTransition (`src/components/v4/ChapterTransition.tsx`) & adding one
+
+Every chapter opener is driven by a scrubbed, pinned GSAP `ScrollTrigger` (`0.85`–`1.25` screens; max `<= 1.5` screens, `0.85` screens on mobile/low tier) that runs cleanly in both directions once `intro === "live"`:
+
+- `ChapterTransition` writes normalized progress (`0..1`) into `v4Signal.transition` (`id`, `progress`, `variant`, `simple`) and synchronously updates CSS custom properties (`--tx-p`, `--tx-card`, `--tx-env`, `--tx-beat-p`, `--tx-bh-*`) with zero React re-renders.
+- `DotsSim` / `DotsPoints` read `uTxId`, `uTxProgress`, `uTxVariant` (`?transition=b` variants on `02` and `03`), and `uTxSimple` (disables heavy z-flight and fragment streaks on phones and `low` tier).
+- Anchor navigation (`Header`, ⌘K, `/#section` arrival) reads `section.dataset.txEndY` inside `scrollToElement()` (`src/lib/lenis.ts`) so programmatic jumps land cleanly on the settled chapter card with zero stuck transition state.
+- `prefers-reduced-motion: reduce` disables pinning and particle flight, replacing each transition with a `300ms` CSS opacity cross-fade (`data-tx-phase="reduced"`).
+
+To add a new chapter transition:
+
+1. Add the section id to `v4Sections` / `sectionLabels` (`src/lib/v4/store.ts`) and assign the next numeric index in `TX_NUMERIC_ID` (`ChapterTransition.tsx`).
+2. Add its GPU displacement branch to `computeTransitionTarget()` in `src/lib/dots/shaders.ts` and any highlight tint to `pointsVertexShader`.
+3. Render its synchronized DOM overlay inside `ChapterTransition.tsx` reading `--tx-p` / `--tx-env` and wrap the section's `<ChapterCard>` in `<ChapterTransition id="...">`.
+
+### Spotlight stage (`src/components/v4/ProjectsSpotlight.tsx`)
+
+- **Disc & sync:** `ProjectsSpotlight` tracks `.v4-spotlight-circle`'s viewport bounds to sync `.v4-spotlight-disc` CSS variables (`--spot-x`, `--spot-y`, `--spot-size`, `--spot-scale`) on `.v4-backdrop-light` (`z-index: 0`) alongside `v4Signal.spotlight` (`cx`, `cy`, `radiusWorld`, `tone`, `lens`). Leaving to `/work` or `/work/[slug]` triggers `dispatchSpotlightExit()` to collapse the disc smoothly into the pointer/click coordinates.
+- **Hotspots, keyboard & mobile:** Desktop pairs sticky scroll-stepping (`230svh` track, `>= 768px`) with 4 flanking hotspot buttons (`ArrowUp/Down/Left/Right`, `Home`, `End`, `Enter` to toggle brief, `Esc` restoring focus). When open, the hotspots dock onto the left rail (`01`–`04`) so the brief drawer sits beside the disc without overlap. Under `768px`, the spotlight renders at full width above a horizontal snap chip strip (swipe switches project, tap opens the bottom sheet).
 
 ### Character controls
 

@@ -16,7 +16,7 @@ import { dotsConfig } from "@/lib/dots/config";
 import { getSpotlightFormationId } from "@/lib/dots/siteFormations";
 import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { playTick } from "@/lib/v4/sound";
-import { v4Signal } from "@/lib/v4/store";
+import { useV4, v4Signal } from "@/lib/v4/store";
 import { stageState } from "./stage/stageState";
 
 export interface SpotlightProject {
@@ -57,6 +57,7 @@ export function ProjectsSpotlight({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
+  const intro = useV4((state) => state.intro);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -123,13 +124,8 @@ export function ProjectsSpotlight({
     rail.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [activeIndex]);
 
-  // Sync light spotlight disc CSS vars and WebGL spotlight coordinates.
+  // Sync light spotlight disc CSS vars and WebGL spotlight coordinates once live.
   useEffect(() => {
-    registerScrollTrigger();
-    const track = trackRef.current;
-    const circle = circleRef.current;
-    if (!track || !circle) return;
-
     const first = projects[0];
     if (first) {
       v4Signal.spotlight.formationId = getSpotlightFormationId(
@@ -137,6 +133,11 @@ export function ProjectsSpotlight({
         dotsConfig.workMode,
       );
     }
+    if (intro !== "live") return;
+    registerScrollTrigger();
+    const track = trackRef.current;
+    const circle = circleRef.current;
+    if (!track || !circle) return;
 
     const backdropLight =
       document.querySelector<HTMLElement>(".v4-backdrop-light");
@@ -251,7 +252,7 @@ export function ProjectsSpotlight({
 
     let raf = 0;
     const pumpSync = () => {
-      syncDisc();
+      if (!document.hidden) syncDisc();
       raf = requestAnimationFrame(pumpSync);
     };
 
@@ -308,7 +309,7 @@ export function ProjectsSpotlight({
       v4Signal.spotlight.radiusWorld = 0;
       v4Signal.spotlight.lens = 0;
     };
-  }, [projects, selectProject]);
+  }, [intro, projects, selectProject]);
 
   // Esc closes the detail panel and returns focus to the active hotspot.
   useEffect(() => {

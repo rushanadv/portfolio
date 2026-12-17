@@ -3030,7 +3030,9 @@ html[data-v4-idle] .v4 :is(main, .v4-header, .v4-counter) {
     margin-top: 20px;
   }
   .v4-spotlight-sentinel {
-    display: none;
+    top: 40%;
+    bottom: auto;
+    visibility: hidden;
   }
   .v4-spotlight-stage {
     position: relative;
@@ -3109,6 +3111,11 @@ html[data-v4-idle] .v4 :is(main, .v4-header, .v4-counter) {
 @media (prefers-reduced-motion: reduce) {
   .v4-spotlight-track {
     min-height: auto;
+  }
+  .v4-spotlight-sentinel {
+    top: 40%;
+    bottom: auto;
+    visibility: hidden;
   }
   .v4-spotlight-stage {
     position: relative;

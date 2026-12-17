@@ -8,7 +8,7 @@ import { dots } from "@/lib/dots/api";
 import { dotsRuntime } from "@/lib/dots/config";
 import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { playBlip, playWhoosh } from "@/lib/v4/sound";
-import { v4Signal, type V4Section } from "@/lib/v4/store";
+import { useV4, v4Signal, type V4Section } from "@/lib/v4/store";
 
 const TX_NUMERIC_ID: Record<V4Section, number> = {
   me: 1,
@@ -34,6 +34,7 @@ export function ChapterTransition({
   const countNumRef = useRef<HTMLSpanElement>(null);
   const [variant, setVariant] = useState<"a" | "b">("a");
   const [simple, setSimple] = useState(false);
+  const intro = useV4((state) => state.intro);
 
   const numericId = TX_NUMERIC_ID[id];
   const certCards = useMemo(() => certificates.slice(0, 5), []);
@@ -62,6 +63,14 @@ export function ChapterTransition({
 
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const section = track.closest<HTMLElement>("[data-section]");
+
+    if (intro !== "live" && !calm) {
+      track.setAttribute("data-tx-phase", id === "me" ? "idle" : "settled");
+      track.style.setProperty("--tx-p", id === "me" ? "0" : "1");
+      track.style.setProperty("--tx-card", "1");
+      if (section) delete section.dataset.txEndY;
+      return;
+    }
 
     if (calm) {
       track.setAttribute("data-tx-phase", "reduced");
@@ -246,7 +255,7 @@ export function ChapterTransition({
         v4Signal.transition.progress = 0;
       }
     };
-  }, [id, numericId, variant]);
+  }, [id, intro, numericId, variant]);
 
   const streakCount = simple ? 8 : 16;
 

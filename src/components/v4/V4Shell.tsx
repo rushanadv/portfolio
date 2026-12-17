@@ -126,7 +126,14 @@ export function V4Shell() {
     const unbindSound = bindSoundVisibility();
     const unbindParticles = bindParticleSound();
 
+    // Refresh once on next frame so V4Shell section bounds reflect newly attached ChapterTransition pins.
+    const refreshRaf = requestAnimationFrame(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
+
     return () => {
+      cancelAnimationFrame(refreshRaf);
       scrubCtx?.revert();
       triggers.forEach((trigger) => trigger.kill());
       page.kill();
