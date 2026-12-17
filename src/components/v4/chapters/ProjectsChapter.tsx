@@ -75,6 +75,7 @@ export function ProjectsChapter() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="v4-spotlight-ext"
+                      data-cursor="Open"
                     >
                       Live site <span aria-hidden="true">↗</span>
                     </a>
@@ -150,6 +151,7 @@ export function ProjectsChapter() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="v4-spotlight-ext"
+                        data-cursor="Open"
                       >
                         Live <span aria-hidden="true">↗</span>
                       </a>
@@ -160,6 +162,7 @@ export function ProjectsChapter() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="v4-spotlight-ext"
+                        data-cursor="Open"
                       >
                         Source <span aria-hidden="true">↗</span>
                       </a>

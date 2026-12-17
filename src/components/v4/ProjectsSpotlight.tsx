@@ -564,6 +564,7 @@ export function ProjectsSpotlight({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="v4-spotlight-ext"
+                    data-cursor="Open"
                   >
                     Live site <span aria-hidden="true">↗</span>
                   </a>
@@ -571,6 +572,7 @@ export function ProjectsSpotlight({
                 <button
                   type="button"
                   className="v4-spotlight-inspect"
+                  data-cursor={panelOpen ? "Hide" : "Brief"}
                   onClick={() => {
                     if (panelOpen) {
                       setPanelOpen(false);
@@ -613,6 +615,7 @@ export function ProjectsSpotlight({
                     type="button"
                     className="v4-spotlight-close"
                     aria-label="Close project brief"
+                    data-cursor="Close"
                     onClick={() => {
                       setPanelOpen(false);
                       expandRef.current.scrollLockedByUser = false;
@@ -664,6 +667,7 @@ export function ProjectsSpotlight({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="v4-spotlight-ext"
+                      data-cursor="Open"
                     >
                       Live site <span aria-hidden="true">↗</span>
                     </a>
@@ -674,6 +678,7 @@ export function ProjectsSpotlight({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="v4-spotlight-ext"
+                      data-cursor="Open"
                     >
                       Source <span aria-hidden="true">↗</span>
                     </a>
