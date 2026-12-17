@@ -64,4 +64,11 @@ export const certificates: Certificate[] = [
     image: "/img/certs/google.webp",
     note: "Built an original game concept with Gemini and Nano Banana.",
   },
+  {
+    slug: "nsut",
+    title: "REDLINE - ARES x Google Developer Groups NSUT, Shunya 2026",
+    host: "Netaji Subhas University of Technology (NSUT), Delhi",
+    team: "rushan.a26300",
+    image: "/img/certs/nsut.webp",
+  },
 ];
