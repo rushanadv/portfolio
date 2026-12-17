@@ -99,6 +99,7 @@ uniform float uOrbitForce;
 uniform float uScrollVel;
 uniform float uScrollForce;
 uniform float uReducedMotion;
+uniform float uSettled;
 uniform float uLens;
 uniform float uViewHeight;
 uniform float uTxId;
@@ -281,6 +282,10 @@ void main() {
     uTxAnchor
   );
 
+  // Subtle breathing only once settled, keeping crisp form silhouette.
+  float breath = sin(uTime * 1.15 + seed * 6.2831853) * 0.008 * uSettled;
+  home.xy *= (1.0 + breath);
+
   vec3 toHome = home - pos.xyz;
   float distHome = length(toHome);
 
@@ -305,7 +310,7 @@ void main() {
     float angle = atan(aDir.y, aDir.x);
     float spin = uTime * 1.72 + band * 5.9 + arm * 3.14159 + (fract(seed * 37.8) - 0.5) * 0.77;
     float error = atan(sin(spin - angle), cos(spin - angle));
-    float orbitR = uAttractRadius * (0.018 + 0.29 * pow(band, 0.86));
+    float orbitR = uAttractRadius * (0.045 + 0.36 * pow(band, 0.86));
 
     vec2 radial = aDir * (orbitR - aDist) * uAttractForce;
     vec2 orbital = aTang * (orbitR * (error * uOrbitForce * 1.65 + 1.72 * uDamping));
@@ -316,15 +321,16 @@ void main() {
 
   float effectiveSpring = springK * mix(1.0, 0.05, attractSuppression);
   float nearRest = (1.0 - smoothstep(0.0, 0.045, distHome)) * (1.0 - smoothstep(0.15, 0.45, length(vel.xyz)));
-  float restBoost = 1.0 + 0.9 * nearRest * (1.0 - uAttract);
+  float restBoost = 1.0 + (0.9 + 0.6 * uSettled) * nearRest * (1.0 - uAttract);
   vec3 acc = toHome * effectiveSpring - vel.xyz * (damp * restBoost);
   acc += attractForceVec;
 
-  // Curl noise breathing + scroll turbulence + mid-morph swarm detour.
+  // Curl noise fades cleanly once formed so settled images stay sharp; bursts/scroll/morph still swirl.
   float mt = staggeredMorph(uMorph, seed);
   float pMid = sin(mt * 3.14159265);
   float scrollTurb = min(abs(uScrollVel), 80.0) * 0.08 * uScrollForce;
-  float totalCurl = uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5;
+  float settledCurl = mix(1.0, 0.03, uSettled);
+  float totalCurl = uCurlAmp * settledCurl * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5;
   if (totalCurl > 0.001) {
     vec3 curl = curlField(pos.xyz * uCurlFreq + vec3(0.0, uTime * 0.16, seed * 0.7));
     acc += curl * totalCurl;
@@ -444,6 +450,7 @@ uniform vec3 uAccent;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vStreak;
+varying float vPointSize;
 varying vec2 vVelDir;
 
 void main() {
@@ -463,20 +470,24 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(posData.xyz, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 
-  float sizeJitter = 0.72 + 0.54 * fract(seed * 13.73);
+  float lum = dot(colData.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float sizeJitter = 0.84 + 0.32 * fract(seed * 13.73);
   float isSpark = step(0.968, seed);
   float highlight = max(isSpark, step(0.83, fract(seed * 53.31)));
   float pointContrast = uPointContrast * (1.0 - smoothstep(0.48, 0.85, boneMix));
-  float speedScale = 1.0 + 0.45 * speed;
-  float textScale = mix(1.0, 0.90, smoothstep(0.6, 1.0, boneMix));
+  float lumScale = mix(0.82 + 0.44 * lum, 1.0, smoothstep(0.55, 0.90, boneMix));
+  float speedScale = 1.0 + 0.25 * min(speed, 1.4);
+  float textScale = mix(1.0, 0.88, smoothstep(0.6, 1.0, boneMix));
   float lensDist = length(posData.xy - uPointerWorld);
   float lensRim = exp(-pow(lensDist / 0.85, 2.0)) * uLens * uPointerActive;
-  float worldSize = uPointSize * 0.032 * textScale * sizeJitter * speedScale * (1.0 + lensRim * 0.36) * (1.0 + isSpark * 0.25) * mix(1.0, mix(0.72, 1.15, highlight), pointContrast);
+  float worldSize = uPointSize * 0.022 * lumScale * textScale * sizeJitter * speedScale * (1.0 + lensRim * 0.32) * (1.0 + isSpark * 0.18) * mix(1.0, mix(0.82, 1.12, highlight), pointContrast);
   float isWarp = step(1.5, uTxId) * (1.0 - step(2.5, uTxId)) * (1.0 - uTxSimple);
   float warpMask = isWarp * sin(clamp(uTxProgress, 0.0, 1.0) * 3.14159265);
   float streakAmt = warpMask * clamp(speed * 1.15, 0.0, 1.0);
   worldSize *= (1.0 + streakAmt * 1.85);
-  gl_PointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.5, uMaxPointSize);
+  float computedPointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.35, uMaxPointSize);
+  gl_PointSize = computedPointSize;
+  vPointSize = computedPointSize;
 
   float hasDisc = step(0.01, uSpotDisc.z);
   float discDist = length(posData.xy - uSpotDisc.xy);
@@ -484,8 +495,8 @@ void main() {
   float localTone = uTone * mix(1.0, discMask, hasDisc);
 
   vec3 baseCol = mix(colData.rgb, uBone, boneMix);
-  vec3 col = mix(baseCol, uAccent, isSpark * (0.86 + 0.14 * speed));
-  col = mix(col, mix(uBone, uAccent, isSpark), speed * 0.38);
+  vec3 col = mix(baseCol, uAccent, isSpark * (0.78 + 0.18 * speed));
+  col = mix(col, mix(uBone, uAccent, isSpark), speed * 0.22);
 
   // Transition visual highlights (04 scanner laser, 05 contribution wave, 07 black-hole rim).
   float txScanBand = step(3.5, uTxId) * (1.0 - step(4.5, uTxId)) * exp(-pow((posData.y - mix(3.8, -3.8, uTxProgress)) / 0.42, 2.0));
@@ -499,16 +510,18 @@ void main() {
 
   float fade = uReducedMotion > 0.5 ? abs(uMorph * 2.0 - 1.0) : 1.0;
   float formMask = smoothstep(0.12, 0.35, colData.a);
-  float toneAlphaBoost = mix(1.0, mix(0.32, 2.35, formMask), localTone);
+  float toneAlphaBoost = mix(1.0, mix(0.25, 1.38, formMask), localTone);
   float waveDim = mix(0.24, 1.0, waveLit);
 
   vec2 vxy = length(velData.xy) > 0.001 ? normalize(velData.xy) : normalize(posData.xy + vec2(0.001, 0.0));
   vVelDir = vxy;
   vStreak = streakAmt;
   vColor = col;
-  float grain = (0.64 + 0.50 * fract(seed * 92.31)) * mix(1.0, mix(0.39, 2.0, highlight), pointContrast);
-  float vortexDim = mix(1.0, 0.34 + 0.28 * speed, uAttractBlend);
-  vAlpha = colData.a * uAlphaScale * grain * vortexDim * toneAlphaBoost * waveDim * uOpacity * uReveal * fade * (0.86 + 0.34 * speed) * (1.0 + isSpark * 0.89);
+  float grain = (0.72 + 0.36 * fract(seed * 92.31)) * mix(1.0, mix(0.55, 1.45, highlight), pointContrast);
+  float vortexDim = mix(1.0, 0.42 + 0.24 * speed, uAttractBlend);
+  float rawAlpha = colData.a * uAlphaScale * grain * vortexDim * toneAlphaBoost * waveDim * uOpacity * uReveal * fade * (0.90 + 0.18 * min(speed, 1.0)) * (1.0 + isSpark * 0.28);
+  // Soft shoulder cap so stacked NormalBlending dots saturate cleanly without blowing out.
+  vAlpha = 1.0 - exp(-rawAlpha * 1.15);
 }
 `;
 
@@ -516,6 +529,7 @@ export const pointsFragmentShader = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 varying float vStreak;
+varying float vPointSize;
 varying vec2 vVelDir;
 
 void main() {
@@ -528,13 +542,12 @@ void main() {
     float across = dot(p, n) * (1.0 + vStreak * 3.8);
     p = vec2(along, across);
   }
-  float r2 = dot(p, p);
-  if (r2 > 0.25) discard;
+  float r = length(p);
+  if (r > 0.5) discard;
 
-  float d = sqrt(r2) * 2.0;
-  float core = 1.0 - smoothstep(0.14, 0.48, d);
-  float glow = exp(-d * d * 6.0) * 0.28;
-  float alpha = clamp((core * 0.78 + glow) * vAlpha, 0.0, 1.0);
+  float aa = max(1.0 / max(vPointSize, 1.5), 0.12);
+  float disc = 1.0 - smoothstep(0.5 - aa, 0.5, r);
+  float alpha = clamp(disc * vAlpha, 0.0, 0.94);
 
   gl_FragColor = vec4(vColor, alpha);
 }
@@ -556,15 +569,15 @@ uniform float uSpeed, uOpacity;
 varying vec2 vClip;
 
 float ring(vec4 impact, vec2 position) {
-  if (impact.z < 0.0 || impact.z > 0.62) return 0.0;
+  if (impact.z < 0.0 || impact.z > 0.56) return 0.0;
   vec2 delta = position - impact.xy;
   float angle = atan(delta.y, delta.x + 0.0001);
   float front = impact.z * uSpeed;
   float offset = length(delta) - front;
-  float fade = smoothstep(0.0, 0.044, impact.z) * (1.0 - smoothstep(0.11, 0.62, impact.z));
-  float broken = 0.76 + 0.24 * sin(angle * 34.0 - impact.z * 11.0);
+  float fade = smoothstep(0.0, 0.032, impact.z) * (1.0 - smoothstep(0.09, 0.56, impact.z));
+  float broken = 0.72 + 0.28 * sin(angle * 36.0 - impact.z * 12.0);
   float strength = smoothstep(0.0, 15.0, impact.w);
-  return (0.25 * exp(-abs(offset) * 17.0) + 0.78 * exp(-abs(offset) * 83.0)) * fade * broken * strength;
+  return (0.14 * exp(-abs(offset) * 30.0) + 0.72 * exp(-abs(offset) * 120.0)) * fade * broken * strength;
 }
 
 void main() {

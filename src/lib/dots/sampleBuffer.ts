@@ -105,18 +105,26 @@ export function sampleRgbaBuffer(
         } else {
           const xm = Math.max(0, x - 1);
           const xp = Math.min(width - 1, x + 1);
-          const gx = lumaGrid[yc + xp] - lumaGrid[yc + xm];
-          const gy = lumaGrid[yp + x] - lumaGrid[ym + x];
-          const edge = Math.min(1, Math.hypot(gx, gy) * 2.2);
+          const tl = lumaGrid[ym + xm];
+          const tc = lumaGrid[ym + x];
+          const tr = lumaGrid[ym + xp];
+          const ml = lumaGrid[yc + xm];
+          const mr = lumaGrid[yc + xp];
+          const bl = lumaGrid[yp + xm];
+          const bc = lumaGrid[yp + x];
+          const br = lumaGrid[yp + xp];
+          const gx = tr + 2 * mr + br - (tl + 2 * ml + bl);
+          const gy = bl + 2 * bc + br - (tl + 2 * tc + tr);
+          const edge = Math.min(1, Math.hypot(gx, gy) * 1.45);
 
           if (mode === "bright") {
-            const lit = Math.max(0, luma - 0.105) / 0.895;
-            const detailGate = smoothstep(0.04, 0.22, luma + edge * 0.45);
+            const lit = Math.max(0, luma - 0.115) / 0.885;
+            const detailGate = smoothstep(0.06, 0.22, luma + edge * 0.55);
             weight =
-              vignette * (Math.pow(lit, 1.15) + edge * 0.45 * detailGate);
+              vignette * (Math.pow(lit, 1.85) + edge * 0.95 * detailGate);
           } else {
             const dark = Math.max(0, 1 - luma);
-            weight = vignette * (Math.pow(dark, 1.35) + edge * 0.28);
+            weight = vignette * (Math.pow(dark, 1.5) + edge * 0.45);
           }
         }
       }
@@ -135,12 +143,12 @@ export function sampleRgbaBuffer(
 
   const coverage = litPixels / totalPixels;
   const minForm =
-    options.minFormFraction ?? (colorMode === "solid" ? 0.34 : 0.88);
-  const maxForm = colorMode === "solid" ? 0.62 : 0.96;
+    options.minFormFraction ?? (colorMode === "solid" ? 0.64 : 0.9);
+  const maxForm = colorMode === "solid" ? 0.84 : 0.96;
   const formFraction =
     colorMode === "solid"
-      ? Math.min(maxForm, Math.max(minForm, coverage * 1.9))
-      : Math.min(maxForm, Math.max(minForm, coverage * 1.45));
+      ? Math.min(maxForm, Math.max(minForm, coverage * 2.2))
+      : Math.min(maxForm, Math.max(minForm, coverage * 1.55));
   const formCount = Math.floor(count * formFraction);
 
   const posData = new Float32Array(count * 4);
@@ -167,7 +175,7 @@ export function sampleRgbaBuffer(
       posData[p4 + 1] = jy;
       posData[p4 + 2] =
         colorMode === "solid"
-          ? (rng() - 0.5) * depthScale * 0.35
+          ? (rng() - 0.5) * depthScale * 0.25
           : (luma - 0.3) * depthScale;
       posData[p4 + 3] = seed;
 
@@ -175,16 +183,17 @@ export function sampleRgbaBuffer(
         colData[p4] = 236;
         colData[p4 + 1] = 233;
         colData[p4 + 2] = 226;
-        colData[p4 + 3] = Math.round(Math.min(1, 0.38 + luma * 0.44) * 255);
+        colData[p4 + 3] = Math.round(Math.min(1, 0.64 + luma * 0.36) * 255);
       } else {
         const srcP = pixelIdx * 4;
         const dist = Math.hypot(jx, jy + 0.02);
         const vig = useVignette ? 1 - smoothstep(0.28, 0.49, dist) : 1;
-        const lowerFade = useVignette ? 1 - smoothstep(0.22, 0.49, -jy) : 1;
+        const lowerFade = useVignette ? 1 - smoothstep(0.24, 0.49, -jy) : 1;
+        const contrastLuma = smoothstep(0.08, 0.88, luma);
         const alphaF =
           mode === "bright"
-            ? Math.min(1, (0.38 + luma * 0.62) * (0.25 + 0.75 * vig))
-            : Math.min(1, (0.45 + (1 - luma) * 0.55) * (0.25 + 0.75 * vig));
+            ? Math.min(1, (0.48 + contrastLuma * 0.52) * (0.2 + 0.8 * vig))
+            : Math.min(1, (0.5 + (1 - luma) * 0.5) * (0.2 + 0.8 * vig));
         colData[p4] = pixels[srcP];
         colData[p4 + 1] = pixels[srcP + 1];
         colData[p4 + 2] = pixels[srcP + 2];
@@ -193,16 +202,16 @@ export function sampleRgbaBuffer(
     } else {
       // Excess particles become faint drifting ambient dust around the form.
       const angle = rng() * Math.PI * 2;
-      const rad = 0.25 + Math.pow(rng(), 0.7) * 0.68;
+      const rad = 0.28 + Math.pow(rng(), 0.7) * 0.68;
       posData[p4] = Math.cos(angle) * rad * 0.85;
       posData[p4 + 1] = Math.sin(angle) * rad * 0.72;
-      posData[p4 + 2] = (rng() - 0.5) * 0.45;
+      posData[p4 + 2] = (rng() - 0.5) * 0.42;
       posData[p4 + 3] = seed;
 
       colData[p4] = 236;
       colData[p4 + 1] = 233;
       colData[p4 + 2] = 226;
-      colData[p4 + 3] = Math.round((0.03 + rng() * 0.06) * 255);
+      colData[p4 + 3] = Math.round((0.02 + rng() * 0.04) * 255);
     }
   }
 
@@ -210,6 +219,6 @@ export function sampleRgbaBuffer(
     posData,
     colData,
     aspect: options.aspect,
-    boneMix: colorMode === "solid" ? 1.0 : 0.26,
+    boneMix: colorMode === "solid" ? 1.0 : 0.38,
   };
 }

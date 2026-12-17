@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -74,7 +73,7 @@ export class DotsPoints {
       transparent: true,
       depthWrite: false,
       depthTest: false,
-      blending: AdditiveBlending,
+      blending: NormalBlending,
       uniforms: {
         uPosTex: { value: null },
         uVelTex: { value: null },
@@ -136,13 +135,14 @@ export class DotsPoints {
     this.material.uniforms.uColTexB.value = colB;
   }
 
-  /** Switch between dark-ground additive glow and light-ground normal-blended ink rendering. */
+  /** Track dark vs light mode (both use crisp NormalBlending to prevent additive white blowout). */
   setRenderMode(mode: "dark" | "light") {
     if (this.renderMode === mode) return;
     this.renderMode = mode;
-    this.material.blending =
-      mode === "light" ? NormalBlending : AdditiveBlending;
-    this.material.needsUpdate = true;
+    if (this.material.blending !== NormalBlending) {
+      this.material.blending = NormalBlending;
+      this.material.needsUpdate = true;
+    }
   }
 
   update(params: {

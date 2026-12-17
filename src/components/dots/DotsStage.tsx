@@ -177,6 +177,7 @@ export function DotsStage({
     tiltX: 0,
     tiltY: 0,
     tone: 0,
+    settled: 0,
     opacity: 1,
     prevPointerX: 0,
     prevPointerY: 0,
@@ -233,6 +234,7 @@ export function DotsStage({
       txAnchorX: 0,
       txAnchorY: 0,
       reducedMotion: false,
+      settled: 0,
     } as SimStepParams,
     pointsParams: {
       renderer: null as unknown as Parameters<
@@ -1218,6 +1220,20 @@ export function DotsStage({
     sp.txAnchorX = s.boxA.x + (s.boxB.x - s.boxA.x) * morphT;
     sp.txAnchorY = s.boxA.y + (s.boxB.y - s.boxA.y) * morphT;
     sp.reducedMotion = s.reducedMotion;
+    const isMovingBetween = morphT > 0.02 && morphT < 0.98;
+    const txInFlight = txId > 0.5 && txProgress > 0.01 && txProgress < 0.98;
+    const wantSettled =
+      s.reveal > 0.85 &&
+      !isMovingBetween &&
+      !txInFlight &&
+      s.attractBlend < 0.05 &&
+      Math.abs(v4Signal.velocity) < 12
+        ? 1
+        : 0;
+    s.settled +=
+      (wantSettled - s.settled) *
+      (1 - Math.exp(-dt * (wantSettled ? 4.5 : 14)));
+    sp.settled = s.settled;
     eng.sim.step(sp);
 
     const pp = s.pointsParams;

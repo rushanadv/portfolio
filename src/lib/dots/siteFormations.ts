@@ -68,7 +68,7 @@ function buildStackedCardsPoints(count: number) {
     { cx: 0.18, cy: -0.04, z: 0.12, angle: 0.14, w: 0.34, h: 0.24, alpha: 1.0 },
   ];
 
-  const formCount = Math.floor(count * 0.78);
+  const formCount = Math.floor(count * 0.86);
   const mask = count - 1;
 
   for (let i = 0; i < count; i++) {
@@ -78,13 +78,13 @@ function buildStackedCardsPoints(count: number) {
 
     if (i < formCount) {
       const card = cards[i % cards.length];
-      const onBorder = rng() < 0.72;
+      const onBorder = rng() < 0.76;
       let lx = 0;
       let ly = 0;
       if (onBorder) {
         const edge = Math.floor(rng() * 4);
         const u = rng() - 0.5;
-        const thickness = (rng() - 0.5) * 0.016;
+        const thickness = (rng() - 0.5) * 0.009;
         if (edge === 0) {
           lx = u * card.w;
           ly = card.h * 0.5 + thickness;
@@ -171,7 +171,7 @@ function buildRoboticsArmPoints(count: number) {
     { x: wrist.x, y: wrist.y, r: 0.045, z: 0.04 },
   ];
 
-  const formCount = Math.floor(count * 0.78);
+  const formCount = Math.floor(count * 0.86);
   const mask = count - 1;
 
   for (let i = 0; i < count; i++) {
@@ -243,12 +243,13 @@ function buildContributionGridPoints(count: number) {
     levels[c] = r < 0.24 ? 0.22 : r < 0.55 ? 0.48 : r < 0.82 ? 0.76 : 1.0;
   }
 
-  const formCount = Math.floor(count * 0.74);
-  const mask = count - 1;
   const gridW = 0.88;
   const gridH = 0.64;
   const cellW = gridW / cols;
   const cellH = gridH / rows;
+
+  const formCount = Math.floor(count * 0.84);
+  const mask = count - 1;
 
   for (let i = 0; i < count; i++) {
     const slot = Math.imul(i, 2654435761) & mask;

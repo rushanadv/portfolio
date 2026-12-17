@@ -41,6 +41,7 @@ export interface SimStepParams {
   viewHeight: number;
   morph: number;
   lens: number;
+  settled: number;
   txId: number;
   txProgress: number;
   txVariant: number;
@@ -172,6 +173,7 @@ export class DotsSim {
       uScrollVel: { value: 0 },
       uScrollForce: { value: dotsConfig.scrollForce },
       uLens: { value: 0 },
+      uSettled: { value: 0 },
       uViewHeight: { value: 10 },
       uTxId: { value: 0 },
       uTxProgress: { value: 0 },
@@ -269,6 +271,7 @@ export class DotsSim {
     vu.uScrollVel.value = params.scrollVel;
     vu.uScrollForce.value = dotsConfig.scrollForce;
     vu.uLens.value = params.lens;
+    vu.uSettled.value = params.settled;
     vu.uViewHeight.value = params.viewHeight;
     vu.uTxId.value = params.txId;
     vu.uTxProgress.value = params.txProgress;
