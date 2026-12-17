@@ -67,16 +67,6 @@ export function setSoundEnabled(on: boolean) {
   }
 }
 
-/** Tap the master bus for metering without adding a second output path. */
-export function createSoundAnalyser() {
-  if (!Howler.usingWebAudio || !Howler.ctx || !Howler.masterGain) return null;
-  const master = Howler.masterGain;
-  const analyser = Howler.ctx.createAnalyser();
-  analyser.fftSize = 256;
-  master.connect(analyser);
-  return { analyser, disconnect: () => master.disconnect(analyser) };
-}
-
 export function storedSound(): boolean | null {
   try {
     const value = localStorage.getItem("v4-sound");

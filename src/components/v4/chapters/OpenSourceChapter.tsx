@@ -27,7 +27,7 @@ export function OpenSourceChapter() {
         <ChapterCard
           num="05"
           name="Open source"
-
+          emphasis="shared"
           chapterId="opensource"
           titleId="opensource-title"
           meta={

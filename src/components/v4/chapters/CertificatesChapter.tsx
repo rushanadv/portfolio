@@ -75,7 +75,7 @@ export function CertificatesChapter() {
         <ChapterCard
           num="03"
           name="Certificates"
-
+          emphasis="earned"
           chapterId="certificates"
           titleId="certificates-title"
           meta={`${String(certificates.length).padStart(2, "0")} verified`}

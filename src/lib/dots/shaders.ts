@@ -1,5 +1,3 @@
-import { slabRingTarget } from "./slabShaders";
-
 // Each component depends only on the other two axes: a bounded, divergence-free flow.
 const FLOW_FIELD = /* glsl */ `
 vec3 curlField(vec3 p) {
@@ -72,7 +70,6 @@ uniform vec2 uAnchorScaleA;
 uniform vec3 uAnchorPosB;
 uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
-uniform vec2 uAnchorShift;
 
 uniform float uDt;
 uniform float uTime;
@@ -84,10 +81,6 @@ uniform float uCurlFreq;
 uniform vec2 uPointer;
 uniform vec2 uPointerVel;
 uniform float uPointerActive;
-uniform float uPinMix;
-uniform float uPinSpan;
-uniform float uSolidMix;
-uniform float uRing;
 uniform float uRepelRadius;
 uniform float uRepelForce;
 uniform float uSwirlForce;
@@ -116,7 +109,6 @@ uniform vec2 uTxAnchor;
 
 ${FLOW_FIELD}
 ${TARGET_HELPER}
-${slabRingTarget}
 
 vec3 computeTransitionTarget(
   vec3 home,
@@ -252,39 +244,9 @@ vec3 applyShockwave(vec4 shock, vec3 pos, float seed) {
     * ((ring * decay * 6.4 + core * 2.15) * strength);
 }
 
-float pinShock(vec4 hit, vec2 home) {
-  if (hit.z < 0.0 || hit.z > 0.9) return 0.0;
-  float offset = length(home - hit.xy) - hit.z * uShockSpeed;
-  float edge = max(0.04, uShockWidth * 0.55);
-  float band = 1.0 - smoothstep(0.0, edge, abs(offset));
-  return band * (1.0 - hit.z) * hit.w * 9.0;
-}
-
-vec3 pinSpring(vec3 pos, vec3 velocity, vec3 home) {
-  float span = max(0.1, uPinSpan);
-  vec2 d = home.xy - uPointer;
-  float radius = length(d) / span;
-  float press = (1.0 - smoothstep(0.015, 0.22, radius)) * uPointerActive;
-  float ripple = sin(radius * 94.0 - uTime * 11.0) *
-    smoothstep(0.045, 0.14, radius) * (1.0 - smoothstep(0.14, 0.31, radius));
-  home.z -= press * span * 0.22 * uRepelForce / 20.0 * (1.0 - uAttract);
-  home.z += ripple * span * 0.032 * uPointerActive * (1.0 - uAttract);
-
-  vec2 pullDelta = home.xy - uAttractPos;
-  float cone = 1.0 - smoothstep(0.0, 0.32, length(pullDelta) / span);
-  home.xy -= pullDelta * cone * uAttract * 0.34;
-  home.z += cone * uAttract * span * 0.54 * uAttractForce / 22.0;
-  vec3 acceleration = (home - pos) * uSpring * 2.25 - velocity * uDamping * 2.35;
-
-  acceleration.z += pinShock(uShock0, home.xy);
-  acceleration.z += pinShock(uShock1, home.xy);
-  return acceleration;
-}
-
 void main() {
   vec2 uv = gl_FragCoord.xy / resolution.xy;
   vec4 pos = texture2D(texturePosition, uv);
-  pos.xy += uAnchorShift;
   vec4 vel = texture2D(textureVelocity, uv);
 
   if (uReducedMotion > 0.5) {
@@ -319,31 +281,12 @@ void main() {
     uTxAnchor
   );
 
-  if (uSolidMix > 0.001) {
-    float arc = sin(staggeredMorph(uMorph, seed) * 3.14159265) * uSolidMix;
-    float phase = seed * 6.2831853;
-    home += vec3(cos(phase) * 0.65, sin(phase) * 0.58, 0.9 + seed * 1.5) * arc;
-  }
-  if (uRing > 0.001) {
-    vec3 ringHome = slabRing(seed, uTxProgress, uViewHeight);
-    home = mix(home, ringHome, uRing);
-  }
-
-  vec3 pinAcceleration = vec3(0.0);
-  if (uPinMix > 0.001) pinAcceleration = pinSpring(pos.xyz, vel.xyz, home);
-  if (uPinMix >= 0.999) {
-    vec3 pinVelocity = clamp(vel.xyz + pinAcceleration * uDt, vec3(-18.0), vec3(18.0));
-    float pinEnergy = mix(vel.w, min(length(pinVelocity) / 4.0, 1.0), min(uDt * 12.0, 1.0));
-    gl_FragColor = vec4(pinVelocity, pinEnergy);
-    return;
-  }
-
   vec3 toHome = home - pos.xyz;
   float distHome = length(toHome);
 
   float txSpringBoost = (uTxId > 0.5 && uTxProgress > 0.001 && uTxProgress < 0.999) ? 2.4 : 1.0;
-  float springK = uSpring * txSpringBoost * mix(1.0, 2.7, uSolidMix) * (0.76 + 0.48 * seed);
-  float damp = uDamping * mix(1.0, 2.2, uSolidMix) * (0.88 + 0.24 * fract(seed * 17.31));
+  float springK = uSpring * txSpringBoost * (0.76 + 0.48 * seed);
+  float damp = uDamping * (0.88 + 0.24 * fract(seed * 17.31));
 
   // Suppress spring inside the attract vortex so particles stream smoothly to the cursor.
   float attractSuppression = 0.0;
@@ -381,8 +324,7 @@ void main() {
   float mt = staggeredMorph(uMorph, seed);
   float pMid = sin(mt * 3.14159265);
   float scrollTurb = min(abs(uScrollVel), 80.0) * 0.08 * uScrollForce;
-  float totalCurl = (uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5)
-    * (1.0 - max(uSolidMix, uRing));
+  float totalCurl = uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5;
   if (totalCurl > 0.001) {
     vec3 curl = curlField(pos.xyz * uCurlFreq + vec3(0.0, uTime * 0.16, seed * 0.7));
     acc += curl * totalCurl;
@@ -411,12 +353,11 @@ void main() {
   acc += applyShockwave(uShock0, pos.xyz, seed);
   acc += applyShockwave(uShock1, pos.xyz, seed);
 
-  vec3 nextVel = vel.xyz + mix(acc, pinAcceleration, uPinMix) * uDt;
+  vec3 nextVel = vel.xyz + acc * uDt;
   float mag = length(nextVel);
-  float speedLimit = mix(18.0, 48.0, max(uSolidMix, uRing));
-  if (mag > speedLimit) {
-    nextVel = nextVel * (speedLimit / mag);
-    mag = speedLimit;
+  if (mag > 18.0) {
+    nextVel = nextVel * (18.0 / mag);
+    mag = 18.0;
   }
 
   float speedNorm = clamp(mag / 6.0, 0.0, 1.0);
@@ -434,21 +375,17 @@ uniform vec2 uAnchorScaleA;
 uniform vec3 uAnchorPosB;
 uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
-uniform vec2 uAnchorShift;
 uniform float uDt;
 uniform float uReducedMotion;
-uniform float uGridSettle;
 
 ${TARGET_HELPER}
 
 void main() {
   vec2 uv = gl_FragCoord.xy / resolution.xy;
   vec4 pos = texture2D(texturePosition, uv);
-  pos.xy += uAnchorShift;
   vec4 vel = texture2D(textureVelocity, uv);
 
-  vec3 nextPos = pos.xyz + vel.xyz * uDt;
-  if (uReducedMotion > 0.5 || uGridSettle > 0.0) {
+  if (uReducedMotion > 0.5) {
     vec4 tA = texture2D(uTargetPosA, uv);
     vec4 tB = texture2D(uTargetPosB, uv);
     vec3 home = computeHomeTarget(
@@ -463,14 +400,11 @@ void main() {
       uTilt,
       uReducedMotion
     );
-    // Recenter long anchor jumps promptly. At rest only correct slow pins,
-    // so pointer forces and the spring's overshoot still show.
-    float relax = (1.0 - exp(-uDt * 6.5)) * uGridSettle;
-    float nearRest = 1.0 - smoothstep(0.3, 2.1, length(vel.xyz));
-    float longJump = smoothstep(8.0, 30.0, length(home - pos.xyz));
-    nextPos = uReducedMotion > 0.5 ? home : mix(nextPos, home, relax * max(nearRest, longJump));
+    gl_FragColor = vec4(home, pos.w);
+    return;
   }
 
+  vec3 nextPos = pos.xyz + vel.xyz * uDt;
   gl_FragColor = vec4(nextPos, pos.w);
 }
 `;

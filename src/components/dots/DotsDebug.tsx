@@ -42,15 +42,6 @@ const SLIDERS: {
   { key: "attractForce", label: "Attract", min: 1, max: 40, step: 0.5 },
   { key: "orbitForce", label: "Orbit", min: 0, max: 30, step: 0.5 },
   { key: "scrollForce", label: "Scroll turb", min: 0, max: 5, step: 0.05 },
-  { key: "pinWidth", label: "Pin width", min: 0.45, max: 0.98, step: 0.02 },
-  { key: "pinDepth", label: "Pin length", min: 0.3, max: 2.5, step: 0.05 },
-  {
-    key: "pinDotSpacing",
-    label: "Pin dot spacing",
-    min: 2,
-    max: 7,
-    step: 0.25,
-  },
   { key: "pointSize", label: "Dot size", min: 0.4, max: 2.8, step: 0.05 },
   { key: "boneMix", label: "Bone mix", min: 0, max: 1, step: 0.02 },
 ];
@@ -74,7 +65,6 @@ export function DotsDebug() {
     fps: number;
     tier: GpuTier;
     count: number;
-    slabs: number;
     attract: boolean;
     fromId: string;
     toId: string;
@@ -83,7 +73,6 @@ export function DotsDebug() {
     fps: 60,
     tier: "high",
     count: 0,
-    slabs: 0,
     attract: false,
     fromId: "portrait",
     toId: "portrait",
@@ -102,7 +91,6 @@ export function DotsDebug() {
         fps: dotsRuntime.fps,
         tier: dotsRuntime.tier,
         count: dotsRuntime.count,
-        slabs: dotsRuntime.slabCount,
         attract: dotsRuntime.attractHold,
         fromId: dotsRuntime.fromId,
         toId: dotsRuntime.toId,
@@ -183,7 +171,6 @@ export function DotsDebug() {
       >
         <span>
           DOTS · {stats.fps} fps · {stats.tier} ({stats.count.toLocaleString()})
-          {stats.slabs > 0 && ` · ${stats.slabs.toLocaleString()} pins`}
         </span>
         <button
           type="button"

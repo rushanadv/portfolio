@@ -302,12 +302,11 @@ export function ensureSiteFormations() {
     kind: "image",
     src: site.avatar.image,
     fit: "contain",
-    pinGrid: true,
+    vignette: true,
   });
 
   const formattedName = site.name.toUpperCase().split(/\s+/).join("\n");
   registerFormation("name", {
-    voxel: true,
     kind: "text",
     text: formattedName,
     font: "sans",
@@ -316,7 +315,6 @@ export function ensureSiteFormations() {
   });
 
   registerFormation("stats", {
-    voxel: true,
     kind: "text",
     text: heroMetrics.map(({ value }) => value).join(" / "),
     font: "sans",
@@ -347,22 +345,12 @@ export function ensureSiteFormations() {
     }
   }
 
-  registerFormation("project-index", {
-    kind: "text",
-    voxel: true,
-    text: "WORK",
-    font: "sans",
-    weight: 700,
-  });
-
   registerFormation("certificates", {
-    voxel: true,
     kind: "points",
     build: buildStackedCardsPoints,
   });
 
   registerFormation("certificates-count", {
-    voxel: true,
     kind: "text",
     text: String(certificates.length),
     font: "sans",
@@ -371,19 +359,16 @@ export function ensureSiteFormations() {
   });
 
   registerFormation("robotics", {
-    voxel: true,
     kind: "points",
     build: buildRoboticsArmPoints,
   });
 
   registerFormation("opensource", {
-    voxel: true,
     kind: "points",
     build: buildContributionGridPoints,
   });
 
   registerFormation("hackathons", {
-    voxel: true,
     kind: "text",
     text: String(hackathonCount),
     font: "sans",
@@ -392,11 +377,11 @@ export function ensureSiteFormations() {
   });
 
   registerFormation("hello", {
-    voxel: true,
     kind: "text",
     text: "hello",
-    font: "sans",
-    weight: 700,
+    font: "serif",
+    weight: 400,
+    italic: true,
     tracking: -0.03,
   });
 
@@ -435,7 +420,6 @@ export function getSiteFormationIds(): string[] {
     "name",
     "stats",
     ...featured.map((p) => getSpotlightFormationId(p.slug, "auto")),
-    "project-index",
     "certificates",
     "robotics",
     "opensource",

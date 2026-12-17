@@ -18,7 +18,7 @@ export function ContactChapter() {
         <ChapterCard
           num="07"
           name="Contact"
-
+          emphasis="together"
           chapterId="contact"
           titleId="contact-title"
         />

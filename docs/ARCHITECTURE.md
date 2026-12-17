@@ -22,7 +22,7 @@ Portfolio web application for Rushan Advani, built with Next.js App Router, Reac
 - `src/components/v4/` — UI sections, chapters, transitions, shared navigation, and stage shell:
   - `V4Chrome.tsx`, `Header.tsx`, `Cursor.tsx`, `PageTransition.tsx` — Shared persistent navigation, custom cursor disc, scroll-hide header, mobile focus-trapped menu, and shutter transitions across `/` and `/work*`
   - `V4Shell.tsx`, `V4Page.tsx`, `Preloader.tsx`, `Reveal.tsx`, `SectionCounter.tsx`, `useMagnetic.ts` — Preloader modal (font/portrait/scene gating + sound preference), Lenis + GSAP ScrollTrigger orchestration, `IntersectionObserver` reveal system, and magnetic buttons
-  - `ChapterCard.tsx`, `ChapterTransition.tsx` — Layered chapter titles and scrubbed transition timelines
+  - `ChapterCard.tsx`, `ChapterTransition.tsx` — Numbered chapter opener chrome and scrubbed pinned transition timelines
   - `chapters/` (`MeChapter.tsx`, `ProjectsChapter.tsx`, `CertificatesChapter.tsx`, `RoboticsChapter.tsx`, `OpenSourceChapter.tsx`, `TrackRecordChapter.tsx`, `ContactChapter.tsx`) — Seven sequential portfolio chapters (`01 Me` through `07 Contact`)
   - `ProjectsSpotlight.tsx`, `WorkList.tsx` — Spotlight exhibition disc (hotspots, brief drawer, phone snap chip rail + bottom sheet) and archive work list
   - `CapabilityBoard.tsx`, `GitHubActivity.tsx`, `GitHubTooltip.tsx`, `BuildsList.tsx` — Stack/project matrix, 52-week SVG contribution map, and accordion build rows
@@ -54,8 +54,6 @@ Dates use `YYYY-MM` or `YYYY-MM-DD`. Development page loads warn for invalid dat
 - [src/lib/dots/shaders.ts](src/lib/dots/shaders.ts) — GLSL for `velocityFragmentShader`, `positionFragmentShader`, `pointsVertexShader`, and `pointsFragmentShader`.
 - [src/lib/dots/DotsSim.ts](src/lib/dots/DotsSim.ts) — Wraps `GPUComputationRenderer` ping-pong `FloatType` (with `HalfFloatType` fallback) position & velocity textures, 2-slot shockwave rings, per-seed spring/damping, analytic curl field, repel, attract, and scroll turbulence.
 - [src/lib/dots/DotsPoints.ts](src/lib/dots/DotsPoints.ts) — `THREE.Points` renderer reading `uPosTex`/`uVelTex`/`uColTexA`/`uColTexB`, handling size attenuation, brightness, high-tier dot contrast, accent sparks, and `AdditiveBlending` ↔ `NormalBlending` switching via `uTone`. Owns the transient impact-ring mesh driven by the same two shockwave slots.
-- [src/lib/dots/DotsSlabs.ts](src/lib/dots/DotsSlabs.ts) and [src/lib/dots/slabShaders.ts](src/lib/dots/slabShaders.ts) — Instanced pin-art renderer. Its box geometry reads the existing position and velocity textures using `gl_InstanceID`, so it needs neither a second sim nor per-pin CPU transforms.
-- [src/lib/dots/pinPortrait.ts](src/lib/dots/pinPortrait.ts) — Worker-safe regular-grid sampling of the portrait with edge-aware luminance relief.
 - [src/lib/dots/sampleBuffer.ts](src/lib/dots/sampleBuffer.ts) — Worker-safe RGBA importance sampler using a bijective `Z_{2^k}` stride permutation; turns excess particles (when shapes cover smaller areas) into faint drifting ambient dust.
 - [src/lib/dots/sampler.worker.ts](src/lib/dots/sampler.worker.ts) — Module Web Worker running `OffscreenCanvas` image decode/sampling and transferred `ImageData` buffer sampling off the main thread.
 - [src/lib/dots/formations.ts](src/lib/dots/formations.ts) — Formation registry (`registerFormation`, `resolveFormation`, `getCachedFormation`, `clearFormationCache`, `listFormations`).
@@ -145,8 +143,8 @@ Formations resolve lazily on first use, cache their `DataTexture` pair per tier 
 - Place `data-dots="<formationId>"` on any non-zero-sized layout container in DOM order (e.g. `<div data-dots="portrait" />`).
 - On both desktop and mobile viewports, `DotsStage` fits the formation inside that element's on-screen `getBoundingClientRect()` while preserving the formation's natural `aspect`. Do **not** hide `[data-dots]` elements with `display: none` on mobile if you want particles to land there.
 - **Sticky anchors:** If a visual `[data-dots]` element uses `position: sticky`, add `data-dots-trigger="<cssSelector>"` pointing to its non-sticky row wrapper so GSAP `ScrollTrigger` measures true document scroll bounds.
-- Between consecutive anchors `i` and `i + 1`, `DotsStage` scrubs `t` from `0` to `1` across the middle 38% (`[0.31, 0.69]`) of the scroll span between `center 50%` of trigger `i` and `center 50%` of trigger `i + 1`.
-- **Body copy overlap dimming:** If a formation's screen box overlaps `.v4-hero-intro`, `.v4-about-body`, `.v4-card-summary`, `.v4-board-wrap`, `.v4-work-list`, or `.v4-contact-grid` by `> 14%` of its area, particle opacity smoothly dims to `0.38`.
+- Between consecutive anchors `i` and `i + 1`, `DotsStage` scrubs `t` from `0` to `1` across the middle 68% (`[0.16, 0.84]`) of the scroll span between `center 50%` of trigger `i` and `center 50%` of trigger `i + 1`.
+- **Body copy overlap dimming:** If a formation's screen box overlaps `.v4-hero-intro`, `.v4-about-body`, `.v4-card-summary`, `.v4-board-wrap`, or `.v4-contact-grid` by `> 14%` of its area, particle opacity smoothly dims to `0.38`.
 
 ### Chapters (`src/components/v4/chapters/`)
 
@@ -162,19 +160,11 @@ The home page is organized as 7 numbered editorial chapters registered in `v4Sec
 | `06` | `track-record` | `TrackRecordChapter`  | `hackathons`                                                                                                |
 | `07` | `contact`      | `ContactChapter`      | `hello`                                                                                                     |
 
-Each chapter opens with a `<ChapterCard>` wrapped inside `<ChapterTransition>`, keeping `Stage` particle fallback elements intact until `html[data-v4-gl]` marks WebGL active. `SectionCounter` displays `NN · <Chapter>` (`03 · Certificates`), and `CommandPalette` exposes a **"Go to chapter"** group alongside particle and audio controls.
-
-### Compressed home reel
-
-`reel.css` shares one fixed canvas between the outline layers of the editorial layout. The base title crosses behind the canvas. A clipped, aria-hidden copy draws the upper edge in front. The hero uses the same depth split across its three staggered lines. Body copy and controls sit above both layers, and short-lived slabs can cross between the letters without intercepting clicks. Space Grotesk is self-hosted through `next/font/local`; the OFL is bundled with the font. [Space Grotesk source and license](https://github.com/floriankarsten/space-grotesk)
-
-Outside chapter flights the sim carries the change in anchor position into both ping-pong passes. When an anchor leaves the viewport, its formation shrinks and stays near the visible edge while the reader moves through longer content. The Projects spotlight stays aligned to its actual disc. More builds has its own Work formation. The track record covers technologies and GitHub activity, with project cards in Projects.
-
-`ReelChrome` connects an analyser to Howler's master gain while sound is enabled and updates the DOM meter through the existing frame ticker. The contact tab moves into the phone's bottom controls. The current camera move offsets the guide rings through the same frame driver, and the guide remains fixed for reduced motion.
+Each chapter opens with a `<ChapterCard>` wrapped inside `<ChapterTransition>`, keeping `Stage` particle fallback elements intact until `html[data-v4-gl]` marks WebGL active. `SectionCounter` displays `NN — <Chapter>` (`03 — Certificates`), and `CommandPalette` exposes a **"Go to chapter"** group alongside particle and audio controls.
 
 ### ChapterTransition (`src/components/v4/ChapterTransition.tsx`) & adding one
 
-Every chapter opener is driven by a scrubbed GSAP `ScrollTrigger` running over existing content (0.58 viewport heights on desktop and 0.38 on phones) that runs cleanly in both directions once `intro === "live"`:
+Every chapter opener is driven by a scrubbed, pinned GSAP `ScrollTrigger` (`0.85`–`1.25` screens; max `<= 1.5` screens, `0.85` screens on mobile/low tier) that runs cleanly in both directions once `intro === "live"`:
 
 - `ChapterTransition` writes normalized progress (`0..1`) into `v4Signal.transition` (`id`, `progress`, `variant`, `simple`) and synchronously updates CSS custom properties (`--tx-p`, `--tx-card`, `--tx-env`, `--tx-beat-p`, `--tx-bh-*`) with zero React re-renders.
 - `DotsSim` / `DotsPoints` read `uTxId`, `uTxProgress`, `uTxVariant` (`?transition=b` variants on `02` and `03`), and `uTxSimple` (disables heavy z-flight and fragment streaks on phones and `low` tier).
@@ -190,27 +180,13 @@ To add a new chapter transition:
 ### Spotlight stage (`src/components/v4/ProjectsSpotlight.tsx`)
 
 - **Disc & sync:** `ProjectsSpotlight` tracks `.v4-spotlight-circle`'s viewport bounds to sync `.v4-spotlight-disc` CSS variables (`--spot-x`, `--spot-y`, `--spot-size`, `--spot-scale`) on `.v4-backdrop-light` (`z-index: 0`) alongside `v4Signal.spotlight` (`cx`, `cy`, `radiusWorld`, `tone`, `lens`). Leaving to `/work` or `/work/[slug]` triggers `dispatchSpotlightExit()` to collapse the disc smoothly into the pointer/click coordinates.
-- **Hotspots, keyboard & mobile:** Desktop pairs sticky scroll-stepping (`143svh` track, `>= 768px`) with 4 flanking hotspot buttons (`ArrowUp/Down/Left/Right`, `Home`, `End`, `Enter` to toggle brief, `Esc` restoring focus). When open, the hotspots dock onto the left rail (`01`–`04`) so the brief drawer sits beside the disc without overlap. Under `768px`, the spotlight renders at full width above a horizontal snap chip strip (swipe switches project, tap opens the bottom sheet).
+- **Hotspots, keyboard & mobile:** Desktop pairs sticky scroll-stepping (`230svh` track, `>= 768px`) with 4 flanking hotspot buttons (`ArrowUp/Down/Left/Right`, `Home`, `End`, `Enter` to toggle brief, `Esc` restoring focus). When open, the hotspots dock onto the left rail (`01`–`04`) so the brief drawer sits beside the disc without overlap. Under `768px`, the spotlight renders at full width above a horizontal snap chip strip (swipe switches project, tap opens the bottom sheet).
 
 ### Character controls
 
 `src/components/v4/character/` owns the native command dialog, visual-only label scrambling, pointer eye favicon, type-anywhere, the contact button, and the 45-second idle field. Particle commands are available when the homepage canvas is running. The archive and case pages offer navigation, sound and email through the same palette. Focus returns to the opener when the dialog closes. Typing effects ignore editable controls and modal dialogs.
 
 `showText` resolves a transient texture pair without registering or persisting the visitor's text. The stage keeps only the two transient formations currently referenced and disposes them on release, tier change or unmount. `DotsEmission` draws falling letter dots from a fixed GPU buffer in the existing R3F canvas, using the stage clock. The idle field releases back to the current scroll formation on input, tab visibility changes or reduced-motion preference.
-
-### Pin-art portrait
-
-The portrait reserves the first 156², 96², or 59² sim texels as a regular grid on high, mid, and low. Luminance sets tip depth and bone shading. The shader lights front and side faces separately, filters the face dots by projected pixel size, and applies a narrow red/cyan edge split. Simulated velocity extends and twists disturbed pins while steady pins keep their alignment. The mouse gives the portrait a local orbit around its DOM anchor. Touch uses device orientation only where the browser supplies it without a permission dialog.
-
-Over the portrait, the sim springs along the pin axes. Hover presses the field with a travelling ripple, taps send a wave, and a hold pulls nearby pins into a cone. The portrait shares its slots with voxel formations. Points still draw project formations, burst dust, and typed effects. If an unlocked low tier falls below 55 FPS while drawing slabs, it keeps the point renderer before considering a 2D downgrade. Reduced motion keeps the relief static and crossfades it. The debug panel reports the active pin count and exposes width, length, and dot spacing.
-
-### Voxel formations and the scroll camera
-
-`voxelFormation.ts` samples rasterized glyph coverage on a tier-sized lattice and voxelizes the existing procedural card, robotics, and contribution-grid silhouettes in three axes. Its targets carry a slab pitch and an occupancy mask in the color texture's alpha. To add a shape, set `voxel: true` on a registered text or procedural-points source and add the usual `data-dots` anchor. Settled voxel targets have no curl drift. The sim increases spring strength and applies a small correction near rest so large anchor jumps still resolve to the grid. Projects keep their existing image and text spotlight modes, and typed phrases still use the Points renderer.
-
-The stage reads each chapter's refreshed scroll bounds and gives `cameraRig.ts` its progress in the existing R3F frame. This also resolves direct jumps that cross several ScrollTrigger boundaries in one frame. Chapter stations include world position and focal settings. Camera pushes go through a ring assembled from the same instance slots, and Robotics uses a wider side arc. As slabs leave the ring, staggered turns and z offsets make some pass the camera. Reduced-motion mode uses the fixed camera and a formation crossfade.
-
-The simulation and `elementToWorld` remain in the stage's local z = 0 plane. The render group translates to the current station. At a settled chapter the camera-to-station distance compensates for FOV, preserving the size and position of DOM anchors. During a camera push, the existing chapter transition uses a stage-centred anchor. Pointer forces are suspended during that move. Screen-space impact rings, typed particles, and DOM controls stay outside the translated group.
 
 ### Sound and resource lifecycle
 

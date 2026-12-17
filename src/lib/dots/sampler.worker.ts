@@ -1,4 +1,3 @@
-import { samplePinPortrait } from "./pinPortrait";
 import { sampleRgbaBuffer, type SampleBufferOptions } from "./sampleBuffer";
 
 type WorkerRequest =
@@ -20,7 +19,6 @@ type WorkerRequest =
       mode: "bright" | "dark";
       depthScale: number;
       vignette: boolean;
-      pinGrid?: boolean;
     };
 
 async function handleImage(msg: Extract<WorkerRequest, { kind: "image" }>) {
@@ -45,8 +43,6 @@ async function handleImage(msg: Extract<WorkerRequest, { kind: "image" }>) {
   bitmap.close();
 
   const imgData = ctx.getImageData(0, 0, w, h);
-  if (msg.pinGrid)
-    return samplePinPortrait(imgData.data, w, h, msg.count, msg.mode, aspect);
   return sampleRgbaBuffer(imgData.data, w, h, msg.count, {
     mode: msg.mode,
     depthScale: msg.depthScale,

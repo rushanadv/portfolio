@@ -17,7 +17,7 @@ export function RoboticsChapter() {
         <ChapterCard
           num="04"
           name="Robotics"
-
+          emphasis="embodied"
           chapterId="robotics"
           titleId="robotics-title"
           meta={

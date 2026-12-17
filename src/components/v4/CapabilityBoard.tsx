@@ -29,16 +29,15 @@ export function CapabilityBoard({
   projects,
 }: {
   groups: CapabilityGroup[];
-  projects?: CapabilityProject[];
+  projects: CapabilityProject[];
 }) {
   const [active, setActive] = useState<string | null>(null);
   const needle = active?.toLowerCase() ?? null;
-  const matchCount =
-    needle && projects
-      ? projects.filter((p) =>
-          p.stack.some((entry) => entry.toLowerCase() === needle),
-        ).length
-      : 0;
+  const matchCount = needle
+    ? projects.filter((p) =>
+        p.stack.some((entry) => entry.toLowerCase() === needle),
+      ).length
+    : 0;
 
   return (
     <div
@@ -60,13 +59,6 @@ export function CapabilityBoard({
             </div>
             <ul>
               {group.items.map((item) => {
-                if (!projects)
-                  return (
-                    <li key={item.name} className="v4-stack-static">
-                      <span>{item.name}</span>
-                      <span className="v4-label">{item.level}</span>
-                    </li>
-                  );
                 const ticks = levelTicks[item.level];
                 const isSelected = active === item.name;
                 return (
@@ -111,35 +103,33 @@ export function CapabilityBoard({
         ))}
       </div>
 
-      {projects && (
-        <div className="v4-used-in" data-active={Boolean(needle) || undefined}>
-          <span className="v4-label">
-            {needle
-              ? matchCount > 0
-                ? `Used in (${matchCount})`
-                : "Core foundation"
-              : "Used in"}
-          </span>
-          <ul className="v4-used-list">
-            {projects.map((project) => {
-              const matched = needle
-                ? project.stack.some((entry) => entry.toLowerCase() === needle)
-                : false;
-              return (
-                <li
-                  key={project.slug}
-                  data-matched={matched || undefined}
-                  data-dimmed={needle !== null && !matched ? "true" : undefined}
-                >
-                  <Link href={`/work/${project.slug}`} data-cursor="View">
-                    {project.title}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+      <div className="v4-used-in" data-active={Boolean(needle) || undefined}>
+        <span className="v4-label">
+          {needle
+            ? matchCount > 0
+              ? `Used in (${matchCount})`
+              : "Core foundation"
+            : "Used in"}
+        </span>
+        <ul className="v4-used-list">
+          {projects.map((project) => {
+            const matched = needle
+              ? project.stack.some((entry) => entry.toLowerCase() === needle)
+              : false;
+            return (
+              <li
+                key={project.slug}
+                data-matched={matched || undefined}
+                data-dimmed={needle !== null && !matched ? "true" : undefined}
+              >
+                <Link href={`/work/${project.slug}`} data-cursor="View">
+                  {project.title}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -8,7 +8,9 @@ import { dotsRuntime } from "@/lib/dots/config";
 import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { onScrollFrame } from "@/lib/lenis";
 import { useV4 } from "@/lib/v4/store";
-import { cameraZ, stageFov, stageState } from "./stageState";
+import { cameraZ, stageState } from "./stageState";
+
+const fov = 30;
 
 /** Drives R3F once per Lenis/GSAP frame and monitors FPS for adaptive tier downgrade. */
 function Driver({
@@ -35,11 +37,10 @@ function Driver({
     perf.current.frames = 0;
     perf.current.windowStart = performance.now();
     perf.current.downgraded = false;
-    dotsRuntime.renderPins = true;
   }, [tier]);
 
   useEffect(() => {
-    const height = 2 * Math.tan(MathUtils.degToRad(stageFov / 2)) * cameraZ;
+    const height = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * cameraZ;
     stageState.view.set(height * (size.width / size.height), height);
     stageState.unit = height / size.height;
   }, [camera, size]);
@@ -87,17 +88,6 @@ function Driver({
         if (elapsed >= 2000) {
           const fps = (p.frames * 1000) / elapsed;
           dotsRuntime.fps = Math.round(fps);
-          if (
-            !tierLocked &&
-            tier === "low" &&
-            fps < 55 &&
-            dotsRuntime.slabCount > 0
-          ) {
-            dotsRuntime.renderPins = false;
-            p.frames = 0;
-            p.windowStart = now;
-            return;
-          }
           if (!tierLocked && fps < 45) {
             p.downgraded = true;
             onDowngrade();
@@ -107,7 +97,7 @@ function Driver({
           p.windowStart = now;
         }
       }),
-    [tier, tierLocked, contextLost, onDowngrade],
+    [tierLocked, contextLost, onDowngrade],
   );
 
   return null;
@@ -155,12 +145,7 @@ export default function StageCanvas({
       <Canvas
         frameloop="never"
         dpr={tierSpec.dpr}
-        camera={{
-          fov: stageFov,
-          position: [0, 0, cameraZ],
-          near: 0.1,
-          far: 120,
-        }}
+        camera={{ fov, position: [0, 0, cameraZ], near: 0.1, far: 120 }}
         gl={{
           alpha: true,
           antialias: false,

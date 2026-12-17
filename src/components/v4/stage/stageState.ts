@@ -1,7 +1,6 @@
 import { Vector2 } from "three";
 
 export const cameraZ = 20;
-export const stageFov = 30;
 
 export interface WorldBox {
   x: number;

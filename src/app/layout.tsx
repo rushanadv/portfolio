@@ -20,12 +20,6 @@ const serif = Instrument_Serif({
   variable: "--font-serif-v4",
   display: "swap",
 });
-const display = localFont({
-  src: "../../public/fonts/SpaceGrotesk-Latin.woff2",
-  weight: "300 700",
-  variable: "--font-reel",
-  display: "swap",
-});
 const mono = localFont({
   src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
   weight: "100 800",
@@ -73,7 +67,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${mono.variable} ${sans.variable} ${serif.variable} ${display.variable}`}
+      className={`${mono.variable} ${sans.variable} ${serif.variable}`}
     >
       <head>
         <link rel="preload" as="image" href={site.avatar.image} />

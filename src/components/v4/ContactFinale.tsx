@@ -359,7 +359,7 @@ export function ContactFinale({
                 {link.label}
               </a>
             ))}
-            <a href="#me" data-cursor="Top">
+            <a href="#hero" data-cursor="Top">
               Back to top ↑
             </a>
           </div>
