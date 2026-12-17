@@ -3,6 +3,7 @@ import type { ContributionCalendar } from "@/lib/contributionData";
 import { BuildsList } from "../BuildsList";
 import { CapabilityBoard } from "../CapabilityBoard";
 import { ChapterCard } from "../ChapterCard";
+import { ChapterTransition } from "../ChapterTransition";
 import { GitHubActivity } from "../GitHubActivity";
 import { Line } from "../Reveal";
 
@@ -51,13 +52,15 @@ export function TrackRecordChapter({
       aria-labelledby="track-record-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="06"
-        name="Track record"
-        emphasis="proven"
-        chapterId="track-record"
-        titleId="track-record-title"
-      />
+      <ChapterTransition id="track-record">
+        <ChapterCard
+          num="06"
+          name="Track record"
+          emphasis="proven"
+          chapterId="track-record"
+          titleId="track-record-title"
+        />
+      </ChapterTransition>
 
       <div className="v4-formation-spread v4-formation-spread--capabilities">
         <div

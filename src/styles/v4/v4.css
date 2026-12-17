@@ -3120,6 +3120,383 @@ html[data-v4-idle] .v4 :is(main, .v4-header, .v4-counter) {
   }
 }
 
+/* ---------- Chapter Transitions (G3) ---------- */
+
+.v4-section:has(> .v4-tx-track) {
+  padding-top: 0;
+}
+.v4-tx-track {
+  position: relative;
+  --tx-p: 0;
+  --tx-card: 0;
+  --tx-beat: 1;
+}
+.v4-tx-sticky {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.v4-tx-track[data-transition="me"] .v4-tx-slot {
+  padding-top: 0;
+  opacity: 1;
+}
+.v4-tx-slot {
+  position: relative;
+  z-index: 2;
+  padding-top: clamp(72px, 11vh, 116px);
+  opacity: var(--tx-card, 1);
+  transform: translate3d(0, calc((1 - var(--tx-card, 1)) * 18px), 0);
+  will-change: transform, opacity;
+}
+.v4-tx-slot > .v4-chapter-card[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+.v4-tx-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.v4-tx-track[data-tx-phase="settled"] .v4-tx-overlay,
+.v4-tx-track[data-tx-phase="idle"]:not([data-transition="me"]) .v4-tx-overlay {
+  opacity: 0;
+}
+
+/* 01 Me: Hourglass + typing headline */
+.v4-tx-hourglass {
+  position: relative;
+  width: min(260px, 46vmin);
+  opacity: clamp(0, calc((1 - var(--tx-p)) * 0.55), 0.55);
+  transform: scale(calc(0.92 + var(--tx-p) * 0.08));
+}
+.v4-tx-hg-svg {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: rgb(236 233 226 / 0.16);
+  stroke-width: 1;
+}
+.v4-tx-hg-svg line {
+  stroke: rgb(255 79 31 / 0.35);
+  stroke-dasharray: 4 6;
+}
+.v4-tx-type {
+  position: relative;
+  display: inline-block;
+  vertical-align: bottom;
+}
+.v4-tx-type-text {
+  display: inline-block;
+  clip-path: inset(
+    -8px calc((1 - min(1, var(--tx-p, 1) * 1.18)) * 100%) -10px 0
+  );
+}
+.v4-tx-track[data-tx-phase="settled"] .v4-tx-type-text,
+.v4-tx-track[data-tx-phase="reduced"] .v4-tx-type-text {
+  clip-path: none;
+}
+
+/* 02 Projects: Warp tunnel -> focal spotlight point */
+.v4-tx-warp {
+  position: relative;
+  width: min(640px, 86vmin);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  opacity: calc(var(--tx-env, 0) * 1.1);
+}
+.v4-tx-streaks {
+  position: absolute;
+  inset: 0;
+  transform: rotate(calc(var(--tx-p) * 18deg));
+}
+.v4-tx-track[data-transition="projects"][data-variant="b"] .v4-tx-streaks {
+  transform: rotate(calc(var(--tx-p) * 180deg))
+    scale(calc(1.2 - var(--tx-p) * 0.72));
+}
+.v4-tx-streak {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(36px + var(--tx-p) * 160px);
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(236 233 226 / 0.8) 65%,
+    var(--accent) 100%
+  );
+  transform-origin: left center;
+  transform: rotate(var(--a))
+    translate3d(calc((1 - var(--tx-p)) * 22vmin + var(--d, 0) * 60px), 0, 0);
+}
+.v4-tx-track[data-simple="1"] .v4-tx-streak {
+  width: calc(24px + var(--tx-p) * 90px);
+}
+.v4-tx-pinpoint {
+  width: clamp(18px, 4vmin, 32px);
+  height: clamp(18px, 4vmin, 32px);
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--bone) 0%, var(--accent) 70%);
+  transform: scale(calc(var(--tx-pin, 0) * 4.5));
+  opacity: var(--tx-pin-op, 0);
+}
+
+/* 03 Certificates: Equator collapse -> card rain & flip */
+.v4-tx-certs {
+  position: relative;
+  width: min(860px, 92vw);
+  height: min(420px, 56vh);
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+}
+.v4-tx-equator {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 16%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bone),
+    var(--accent),
+    var(--bone),
+    transparent
+  );
+  transform: scaleX(calc(min(1, var(--tx-p) * 2.5)))
+    rotate(var(--variant-tilt, 0deg));
+  opacity: var(--tx-eq-op, 0);
+}
+.v4-tx-track[data-variant="b"] .v4-tx-equator {
+  --variant-tilt: -14deg;
+}
+.v4-tx-card-wall {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 18px);
+  width: 100%;
+  padding-top: 40px;
+}
+.v4-tx-flip-card {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  transform-style: preserve-3d;
+  --delay: calc(var(--i, 0) * 0.09);
+  --card-t: clamp(0, (var(--tx-p) - 0.18 - var(--delay)) / 0.42, 1);
+  transform: translate3d(0, calc((1 - var(--card-t)) * -22vh), 0)
+    rotateX(calc((1 - var(--card-t)) * 84deg));
+  opacity: calc(var(--card-t) * var(--tx-wall-fade, 1));
+}
+.v4-tx-track[data-variant="b"] .v4-tx-flip-card {
+  transform: translate3d(
+      calc(var(--offset, 0) * (1 - var(--card-t)) * -44px),
+      calc((1 - var(--card-t)) * -14vh + var(--abs-off, 0) * 12px),
+      0
+    )
+    rotateY(calc((1 - var(--card-t)) * 75deg))
+    rotate(calc(var(--offset, 0) * 5deg));
+}
+.v4-tx-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgb(255 79 31 / 0.45);
+  box-shadow: 0 12px 32px rgb(255 79 31 / 0.12);
+  background: var(--ink-2);
+}
+.v4-tx-flip-inner img {
+  object-fit: cover;
+}
+
+/* 04 Robotics: Horizontal accent scanner + wireframe + joint checklist */
+.v4-tx-scanner {
+  position: relative;
+  width: min(760px, 90vw);
+  height: min(440px, 58vh);
+}
+.v4-tx-wireframe {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(236 233 226 / 0.12);
+  background-image:
+    linear-gradient(to right, rgb(236 233 226 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(236 233 226 / 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+  clip-path: inset(0 0 calc((1 - var(--tx-p)) * 100%) 0);
+  opacity: var(--tx-scan-op, 0);
+}
+.v4-tx-laser {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: calc(var(--tx-p) * 100%);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent),
+    #fff4ef,
+    var(--accent),
+    transparent
+  );
+  box-shadow: 0 0 24px 3px rgb(255 79 31 / 0.65);
+  opacity: var(--tx-env, 0);
+}
+.v4-tx-joints {
+  position: absolute;
+  right: 16px;
+  top: 24px;
+  display: grid;
+  gap: 8px;
+}
+.v4-tx-joint {
+  padding: 5px 10px;
+  border: 1px solid rgb(236 233 226 / 0.18);
+  border-radius: 999px;
+  background: rgb(11 11 12 / 0.85);
+  --jt: clamp(0, (var(--tx-p) - (0.18 + var(--j) * 0.17)) * 8, 1);
+  color: var(--bone);
+  border-color: rgb(255 79 31 / calc(0.15 + var(--jt) * 0.75));
+  opacity: calc(var(--jt) * var(--tx-wall-fade, 1));
+}
+
+/* 05 Open source: Contribution grid wave */
+.v4-tx-oss {
+  opacity: var(--tx-env, 0);
+}
+.v4-tx-contrib-hud {
+  display: grid;
+  grid-template-rows: repeat(5, 14px);
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 6px;
+}
+.v4-tx-cell {
+  border-radius: 2px;
+  --lit: clamp(0, (var(--tx-p) * 1.35 - var(--col, 0)) * 5, 1);
+  background: rgb(255 79 31 / calc(0.12 + var(--lit) * 0.82));
+  transform: scale(calc(0.65 + var(--lit) * 0.35));
+}
+
+/* 06 Track record: Count-up numeral + impact rings */
+.v4-tx-counter {
+  position: relative;
+  width: min(300px, 52vmin);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  opacity: var(--tx-env, 0);
+}
+.v4-tx-digit {
+  font: 600 clamp(72px, 14vmin, 136px) / 0.9 var(--sans);
+  letter-spacing: -0.06em;
+  color: rgb(236 233 226 / 0.24);
+  transform: scale(calc(0.88 + var(--tx-p) * 0.18));
+}
+.v4-tx-ring {
+  position: absolute;
+  inset: 14%;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  opacity: calc(var(--tx-beat-op, 0) * 0.75);
+  transform: scale(calc(0.4 + var(--tx-beat-p, 0) * 1.25));
+}
+.v4-tx-ring--2 {
+  inset: 6%;
+  border-color: rgb(236 233 226 / 0.45);
+  transform: scale(calc(0.55 + var(--tx-beat-p, 0) * 1.1));
+}
+
+/* 07 Contact: Black hole event horizon + soft flash */
+.v4-tx-blackhole {
+  position: relative;
+  width: min(520px, 84vmin);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+.v4-tx-horizon {
+  position: absolute;
+  width: 72%;
+  aspect-ratio: 1 / 1;
+  border-radius: 999px;
+  border: 1.5px solid rgb(255 79 31 / 0.65);
+  box-shadow: 0 0 60px rgb(255 79 31 / 0.16) inset;
+  transform: scale(
+    calc(1.35 - var(--tx-bh-pull, 0) * 1.18 + var(--tx-bh-rel, 0) * 1.6)
+  );
+  opacity: var(--tx-env, 0);
+}
+.v4-tx-horizon--inner {
+  width: 34%;
+  border-color: var(--bone);
+  box-shadow: none;
+}
+.v4-tx-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(236 233 226 / 0.45) 0%,
+    transparent 68%
+  );
+  opacity: var(--tx-bh-flash, 0);
+}
+
+@media (max-width: 767px) {
+  .v4-tx-sticky {
+    min-height: 92svh;
+  }
+  .v4-tx-card-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .v4-tx-flip-card:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+/* Reduced motion: 300ms cross-fade of chapter card, zero pinning or flight. */
+.v4-tx-track[data-tx-phase="reduced"] .v4-tx-overlay {
+  display: none;
+}
+.v4-tx-track[data-tx-phase="reduced"] .v4-tx-sticky {
+  min-height: auto;
+}
+.v4-tx-track[data-tx-phase="reduced"] .v4-tx-slot {
+  opacity: 0;
+  transform: none;
+  transition: opacity 0.3s ease;
+}
+.v4-tx-track[data-tx-phase="reduced"][data-tx-visible="1"] .v4-tx-slot {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4-tx-overlay {
+    display: none;
+  }
+  .v4-tx-sticky {
+    min-height: auto;
+  }
+  .v4-tx-slot {
+    opacity: 0;
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
+  .v4-tx-track[data-tx-visible="1"] .v4-tx-slot {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 500px) {
   .v4-header-end {
     gap: 6px;

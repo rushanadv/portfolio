@@ -94,6 +94,9 @@ export class DotsPoints {
         uPointerWorld: { value: this.pointerWorld },
         uPointerActive: { value: 0 },
         uLens: { value: 0 },
+        uTxId: { value: 0 },
+        uTxProgress: { value: 0 },
+        uTxSimple: { value: 0 },
         uReducedMotion: { value: 0 },
         uReveal: { value: 0 },
         uOpacity: { value: 1 },
@@ -162,6 +165,9 @@ export class DotsPoints {
     pointerY: number;
     pointerActive: boolean;
     lens: number;
+    txId: number;
+    txProgress: number;
+    txSimple: number;
     reducedMotion: boolean;
     opacity?: number;
   }) {
@@ -185,6 +191,9 @@ export class DotsPoints {
       pointerY,
       pointerActive,
       lens,
+      txId,
+      txProgress,
+      txSimple,
       reducedMotion,
       opacity = 1,
     } = params;
@@ -209,6 +218,9 @@ export class DotsPoints {
     u.uTone.value = tone;
     u.uPointerActive.value = pointerActive ? 1 : 0;
     u.uLens.value = lens;
+    u.uTxId.value = txId;
+    u.uTxProgress.value = txProgress;
+    u.uTxSimple.value = txSimple;
     u.uReducedMotion.value = reducedMotion ? 1 : 0;
     u.uReveal.value = reveal;
     u.uOpacity.value = opacity;

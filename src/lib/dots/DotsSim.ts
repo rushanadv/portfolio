@@ -41,6 +41,12 @@ export interface SimStepParams {
   viewHeight: number;
   morph: number;
   lens: number;
+  txId: number;
+  txProgress: number;
+  txVariant: number;
+  txSimple: number;
+  txAnchorX: number;
+  txAnchorY: number;
   reducedMotion: boolean;
 }
 
@@ -61,6 +67,7 @@ export class DotsSim {
   private uPointer = new Vector2(0, 0);
   private uPointerVel = new Vector2(0, 0);
   private uAttractPos = new Vector2(0, 0);
+  private uTxAnchor = new Vector2(0, 0);
   readonly impactA = new Vector4(0, 0, -1, 0);
   readonly impactB = new Vector4(0, 0, -1, 0);
 
@@ -165,6 +172,12 @@ export class DotsSim {
       uScrollVel: { value: 0 },
       uScrollForce: { value: dotsConfig.scrollForce },
       uLens: { value: 0 },
+      uViewHeight: { value: 10 },
+      uTxId: { value: 0 },
+      uTxProgress: { value: 0 },
+      uTxVariant: { value: 0 },
+      uTxSimple: { value: 0 },
+      uTxAnchor: { value: this.uTxAnchor },
       uReducedMotion: { value: reducedMotion ? 1 : 0 },
     };
 
@@ -256,6 +269,12 @@ export class DotsSim {
     vu.uScrollVel.value = params.scrollVel;
     vu.uScrollForce.value = dotsConfig.scrollForce;
     vu.uLens.value = params.lens;
+    vu.uViewHeight.value = params.viewHeight;
+    vu.uTxId.value = params.txId;
+    vu.uTxProgress.value = params.txProgress;
+    vu.uTxVariant.value = params.txVariant;
+    vu.uTxSimple.value = params.txSimple;
+    this.uTxAnchor.set(params.txAnchorX, params.txAnchorY);
     vu.uReducedMotion.value = params.reducedMotion ? 1 : 0;
 
     const pu = this.posVar.material.uniforms;

@@ -1,5 +1,6 @@
 import { robotics, roboticsStatus } from "@/content/robotics";
 import { ChapterCard } from "../ChapterCard";
+import { ChapterTransition } from "../ChapterTransition";
 
 export function RoboticsChapter() {
   const isLive = roboticsStatus === "live" && robotics.length > 0;
@@ -12,18 +13,20 @@ export function RoboticsChapter() {
       aria-labelledby="robotics-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="04"
-        name="Robotics"
-        emphasis="embodied"
-        chapterId="robotics"
-        titleId="robotics-title"
-        meta={
-          isLive
-            ? `${String(robotics.length).padStart(2, "0")} builds`
-            : undefined
-        }
-      />
+      <ChapterTransition id="robotics">
+        <ChapterCard
+          num="04"
+          name="Robotics"
+          emphasis="embodied"
+          chapterId="robotics"
+          titleId="robotics-title"
+          meta={
+            isLive
+              ? `${String(robotics.length).padStart(2, "0")} builds`
+              : undefined
+          }
+        />
+      </ChapterTransition>
 
       <div className="v4-formation-spread v4-formation-spread--coming">
         <div

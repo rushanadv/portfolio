@@ -54,6 +54,19 @@ export function scrollToElement(
   offset = 0,
   immediate = false,
 ) {
+  const txEnd =
+    offset === 0 && target.dataset?.txEndY
+      ? Number(target.dataset.txEndY)
+      : NaN;
+  if (Number.isFinite(txEnd)) {
+    if (lenis) lenis.scrollTo(txEnd, { immediate, force: immediate });
+    else
+      window.scrollTo({
+        top: txEnd,
+        behavior: immediate ? "instant" : "smooth",
+      });
+    return;
+  }
   if (lenis) lenis.scrollTo(target, { offset, immediate, force: immediate });
   else target.scrollIntoView({ behavior: immediate ? "instant" : "smooth" });
 }

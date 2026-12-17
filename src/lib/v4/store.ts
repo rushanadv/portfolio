@@ -76,4 +76,13 @@ export const v4Signal = {
     lens: 0,
     formationId: "project-image:docsdrive",
   },
+  /** Scrubbed chapter transition state (driven synchronously by ChapterTransition). */
+  transition: {
+    id: 0,
+    progress: 0,
+    variant: 0,
+    simple: 0,
+    anchorX: 0,
+    anchorY: 0,
+  },
 };

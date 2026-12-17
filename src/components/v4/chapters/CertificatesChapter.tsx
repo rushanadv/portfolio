@@ -6,6 +6,7 @@ import { certificates, type Certificate } from "@/content/certificates";
 import { holdSmoothScroll } from "@/lib/lenis";
 import { playTick } from "@/lib/v4/sound";
 import { ChapterCard } from "../ChapterCard";
+import { ChapterTransition } from "../ChapterTransition";
 
 type CertKind = NonNullable<Certificate["kind"]>;
 
@@ -70,14 +71,16 @@ export function CertificatesChapter() {
       aria-labelledby="certificates-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="03"
-        name="Certificates"
-        emphasis="earned"
-        chapterId="certificates"
-        titleId="certificates-title"
-        meta={`${String(certificates.length).padStart(2, "0")} verified`}
-      />
+      <ChapterTransition id="certificates">
+        <ChapterCard
+          num="03"
+          name="Certificates"
+          emphasis="earned"
+          chapterId="certificates"
+          titleId="certificates-title"
+          meta={`${String(certificates.length).padStart(2, "0")} verified`}
+        />
+      </ChapterTransition>
 
       <div className="v4-formation-spread v4-formation-spread--certificates">
         <div

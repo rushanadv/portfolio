@@ -1,6 +1,7 @@
 import { openSource, openSourceStatus } from "@/content/openSource";
 import { site } from "@/content/site";
 import { ChapterCard } from "../ChapterCard";
+import { ChapterTransition } from "../ChapterTransition";
 
 const KIND_LABELS = {
   pr: "Pull request",
@@ -22,18 +23,20 @@ export function OpenSourceChapter() {
       aria-labelledby="opensource-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="05"
-        name="Open source"
-        emphasis="shared"
-        chapterId="opensource"
-        titleId="opensource-title"
-        meta={
-          isLive
-            ? `${String(openSource.length).padStart(2, "0")} entries`
-            : undefined
-        }
-      />
+      <ChapterTransition id="opensource">
+        <ChapterCard
+          num="05"
+          name="Open source"
+          emphasis="shared"
+          chapterId="opensource"
+          titleId="opensource-title"
+          meta={
+            isLive
+              ? `${String(openSource.length).padStart(2, "0")} entries`
+              : undefined
+          }
+        />
+      </ChapterTransition>
 
       <div className="v4-formation-spread v4-formation-spread--coming">
         <div

@@ -226,6 +226,12 @@ export function DotsStage({
       viewHeight: 10,
       morph: 0,
       lens: 0,
+      txId: 0,
+      txProgress: 0,
+      txVariant: 0,
+      txSimple: 0,
+      txAnchorX: 0,
+      txAnchorY: 0,
       reducedMotion: false,
     } as SimStepParams,
     pointsParams: {
@@ -250,6 +256,9 @@ export function DotsStage({
       pointerY: 0,
       pointerActive: false,
       lens: 0,
+      txId: 0,
+      txProgress: 0,
+      txSimple: 0,
       reducedMotion: false,
       opacity: 1,
     },
@@ -1007,6 +1016,13 @@ export function DotsStage({
     dotsRuntime.toId = toId;
     dotsRuntime.morphT = morphT;
 
+    const txActiveNow =
+      !s.reducedMotion &&
+      v4.intro === "live" &&
+      v4Signal.transition.id > 0 &&
+      v4Signal.transition.progress > 0.002 &&
+      v4Signal.transition.progress < 0.998;
+
     if (s.override) {
       if (elA && elementToWorldInto(elA, s.tempBox).onScreen) {
         fitAnchorBoxInto(elA, formA.aspect, s.lastAnchorA, s.tempBox, s.boxA);
@@ -1018,6 +1034,11 @@ export function DotsStage({
       } else {
         fitCenterFallbackInto(formB.aspect, s.boxB);
       }
+    } else if (txActiveNow && v4Signal.transition.id >= 2) {
+      // Center incoming transitions cleanly in the stage viewport while destination anchors sit below the pin.
+      fitCenterFallbackInto(formA.aspect, s.boxA);
+      fitCenterFallbackInto(formB.aspect, s.boxB);
+      morphT = v4Signal.transition.progress;
     } else {
       if (elA) {
         fitAnchorBoxInto(elA, formA.aspect, s.lastAnchorA, s.tempBox, s.boxA);
@@ -1186,6 +1207,16 @@ export function DotsStage({
     sp.viewHeight = stageState.view.y;
     sp.morph = morphT;
     sp.lens = spotLens;
+    const txActive = !s.reducedMotion && v4.intro === "live";
+    const txId = txActive ? v4Signal.transition.id : 0;
+    const txProgress = txActive ? v4Signal.transition.progress : 0;
+    const txSimple = tier === "low" || v4Signal.transition.simple > 0.5 ? 1 : 0;
+    sp.txId = txId;
+    sp.txProgress = txProgress;
+    sp.txVariant = v4Signal.transition.variant;
+    sp.txSimple = txSimple;
+    sp.txAnchorX = s.boxA.x + (s.boxB.x - s.boxA.x) * morphT;
+    sp.txAnchorY = s.boxA.y + (s.boxB.y - s.boxA.y) * morphT;
     sp.reducedMotion = s.reducedMotion;
     eng.sim.step(sp);
 
@@ -1210,6 +1241,9 @@ export function DotsStage({
     pp.pointerY = pointerWorldY;
     pp.pointerActive = p.active && !s.reducedMotion;
     pp.lens = spotLens;
+    pp.txId = txId;
+    pp.txProgress = txProgress;
+    pp.txSimple = txSimple;
     pp.reducedMotion = s.reducedMotion;
     pp.opacity = s.opacity;
     eng.points.update(pp);

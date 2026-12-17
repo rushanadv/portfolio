@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { site } from "@/content/site";
 import { ChapterCard } from "../ChapterCard";
+import { ChapterTransition } from "../ChapterTransition";
 import { ProjectsSpotlight, dispatchSpotlightExit } from "../ProjectsSpotlight";
 import { Line } from "../Reveal";
 import { WorkList } from "../WorkList";
@@ -19,14 +20,16 @@ export function ProjectsChapter() {
       aria-labelledby="projects-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="02"
-        name="Projects"
-        emphasis="selected"
-        chapterId="projects"
-        titleId="projects-title"
-        meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
-      />
+      <ChapterTransition id="projects">
+        <ChapterCard
+          num="02"
+          name="Projects"
+          emphasis="selected"
+          chapterId="projects"
+          titleId="projects-title"
+          meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
+        />
+      </ChapterTransition>
 
       <ProjectsSpotlight
         projects={featured.map((project) => ({

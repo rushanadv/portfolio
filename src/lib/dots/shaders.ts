@@ -100,9 +100,129 @@ uniform float uScrollVel;
 uniform float uScrollForce;
 uniform float uReducedMotion;
 uniform float uLens;
+uniform float uViewHeight;
+uniform float uTxId;
+uniform float uTxProgress;
+uniform float uTxVariant;
+uniform float uTxSimple;
+uniform vec2 uTxAnchor;
 
 ${FLOW_FIELD}
 ${TARGET_HELPER}
+
+vec3 computeTransitionTarget(
+  vec3 home,
+  float seed,
+  float viewH,
+  float txId,
+  float p,
+  float variant,
+  float simple,
+  vec2 txAnchor
+) {
+  if (txId < 0.5 || p <= 0.001 || p >= 0.999) return home;
+  float h1 = fract(seed * 41.31);
+  float h2 = fract(seed * 93.71);
+  float ang = h1 * 6.2831853;
+  vec2 dir = vec2(cos(ang), sin(ang));
+
+  // 01 Me: Hourglass sand stream pouring from upper funnel down through waist into portrait.
+  if (txId < 1.5) {
+    float settle = clamp(p / 0.86, 0.0, 1.0);
+    float order = clamp((home.y - (txAnchor.y - 2.4)) * 0.14 + (h2 - 0.5) * 0.16, 0.0, 0.58);
+    float fall = smoothstep(order, min(0.99, order + 0.34), settle);
+    float waistY = txAnchor.y + viewH * 0.08;
+    float topY = txAnchor.y + viewH * 0.32;
+    float bulbH = mix(waistY + 0.25, topY, h1);
+    float funnelW = mix(0.10, 1.45, clamp((bulbH - waistY) / max(0.4, topY - waistY), 0.0, 1.0));
+    vec3 bulbPos = vec3(txAnchor.x + (h2 - 0.5) * funnelW * 1.5, bulbH, (seed - 0.5) * 0.22);
+    float midPinch = sin(fall * 3.14159265);
+    vec3 midPos = mix(bulbPos, home, fall);
+    midPos.x = mix(midPos.x, txAnchor.x + (h2 - 0.5) * 0.18, midPinch * 0.88);
+    return midPos;
+  }
+
+  // 02 Projects: Warp tunnel into the spotlight point (Variant A: Z-streaks, B: Helix funnel).
+  if (txId < 2.5) {
+    vec2 radialVec = home.xy - txAnchor;
+    float rLen = length(radialVec);
+    vec2 rDir = rLen > 0.01 ? radialVec / rLen : dir;
+    if (variant < 0.5) {
+      float explode = smoothstep(0.0, 0.45, p) * (1.0 - smoothstep(0.52, 0.92, p));
+      float pinch = smoothstep(0.45, 0.82, p) * (1.0 - smoothstep(0.86, 1.0, p));
+      float bloom = smoothstep(0.72, 1.0, p);
+      float zFlight = simple > 0.5 ? 0.0 : sin(smoothstep(0.04, 0.58, p) * 3.14159) * (6.5 + h1 * 8.5);
+      vec2 streakPos = mix(home.xy, rDir * (2.6 + h2 * 7.5), explode);
+      vec2 converge = mix(streakPos, rDir * 0.14, pinch);
+      vec3 target = vec3(converge, home.z + zFlight);
+      return mix(target, home, bloom);
+    } else {
+      float env = sin(p * 3.14159265);
+      float spin = ang + p * 11.0 * (0.65 + h1 * 0.7);
+      float rad = mix(rLen + 2.8, 0.18, smoothstep(0.25, 0.78, p));
+      float zH = simple > 0.5 ? 0.0 : (1.0 - p) * 7.0 * h2 * env;
+      vec3 helix = vec3(vec2(cos(spin), sin(spin)) * rad * env, home.z + zH);
+      return mix(home, helix, env * 0.92);
+    }
+  }
+
+  // 03 Certificates: Spotlight collapses to horizontal equator, rains down into card wall.
+  if (txId < 3.5) {
+    float flatten = smoothstep(0.02, 0.28, p) * (1.0 - smoothstep(0.45, 0.88, p));
+    float rain = smoothstep(0.24, 0.92, p);
+    float lineY = 1.65;
+    if (variant < 0.5) {
+      float col = floor(h1 * 5.0) - 2.0;
+      float beamX = mix((h2 - 0.5) * 8.2, col * 1.45 + (h2 - 0.5) * 0.5, smoothstep(0.2, 0.65, p));
+      vec3 linePos = vec3(beamX, lineY + (seed - 0.5) * 0.08, 0.0);
+      vec3 dropTarget = mix(linePos, home, smoothstep(0.25 + h1 * 0.35, 0.96, p));
+      return mix(home, mix(linePos, dropTarget, rain), flatten);
+    } else {
+      float tilt = -0.32;
+      float bx = (h2 - 0.5) * 8.0;
+      vec3 fanLine = vec3(bx * cos(tilt), lineY + bx * sin(tilt) * 0.55, (h1 - 0.5) * 0.5);
+      return mix(home, fanLine, flatten * (1.0 - rain * 0.65));
+    }
+  }
+
+  // 04 Robotics: Accent scanline sweeps top->bottom; wireframe snap -> joint-by-joint arm lock.
+  if (txId < 4.5) {
+    float scanY = mix(3.8, -3.8, p);
+    float passed = smoothstep(scanY + 0.55, scanY - 0.55, home.y);
+    float snapBand = exp(-pow((home.y - scanY) / 0.65, 2.0));
+    vec3 quantized = vec3(floor(home.x * 3.5 + 0.5) / 3.5, floor(home.y * 3.5 + 0.5) / 3.5, 0.0);
+    vec3 preScan = vec3(txAnchor.x + (h1 - 0.5) * 6.0, mix(3.2, scanY, h2), (seed - 0.5) * 0.3);
+    vec3 state = mix(preScan, mix(home, quantized, snapBand * 0.72), passed);
+    return mix(state, home, smoothstep(0.84, 1.0, p));
+  }
+
+  // 05 Open source: Contribution grid forms early and ripples cleanly left-to-right.
+  if (txId < 5.5) {
+    float settleGrid = smoothstep(0.0, 0.32, p);
+    vec3 scatter = vec3(txAnchor.x + (h1 - 0.5) * 9.0, txAnchor.y + (h2 - 0.5) * 4.5, (seed - 0.5) * 0.4);
+    float rippleLift = exp(-pow(((home.x - txAnchor.x) * 0.22 + 0.5 - p * 1.15) * 5.0, 2.0));
+    vec3 target = mix(scatter, home, settleGrid);
+    target.z += rippleLift * (1.0 - simple * 0.7) * 0.45;
+    return mix(target, home, smoothstep(0.82, 1.0, p));
+  }
+
+  // 06 Track record: Count-up pours dots downward in discrete rhythmic beats.
+  if (txId < 6.5) {
+    float stepBeat = fract(p * 5.0);
+    float cascade = (1.0 - smoothstep(0.0, 0.85, p));
+    vec3 funnel = vec3(home.x * (0.45 + 0.55 * p) + (h1 - 0.5) * 0.5 * cascade, home.y + cascade * (2.6 * h2 + stepBeat * 0.35), home.z);
+    return mix(funnel, home, smoothstep(0.76, 1.0, p));
+  }
+
+  // 07 Contact: Black-hole singularity collapse (0..0.48), hold (0.48..0.68), release flash -> hello.
+  float collapse = smoothstep(0.0, 0.44, p);
+  float release = smoothstep(0.68, 0.98, p);
+  float pull = collapse * (1.0 - release);
+  float spinAng = atan(home.y, home.x + 0.0001) + pull * 10.5 + uTime * 0.4 * pull;
+  float coreR = mix(length(home.xy), 0.10 + h1 * 0.16, pull);
+  vec3 blackHole = vec3(cos(spinAng) * coreR, sin(spinAng) * coreR, (seed - 0.5) * 0.15);
+  return mix(home, blackHole, pull);
+}
 
 vec3 applyShockwave(vec4 shock, vec3 pos, float seed) {
   float age = shock.z;
@@ -150,10 +270,22 @@ void main() {
     uReducedMotion
   );
 
+  home = computeTransitionTarget(
+    home,
+    seed,
+    uViewHeight,
+    uTxId,
+    uTxProgress,
+    uTxVariant,
+    uTxSimple,
+    uTxAnchor
+  );
+
   vec3 toHome = home - pos.xyz;
   float distHome = length(toHome);
 
-  float springK = uSpring * (0.76 + 0.48 * seed);
+  float txSpringBoost = (uTxId > 0.5 && uTxProgress > 0.001 && uTxProgress < 0.999) ? 2.4 : 1.0;
+  float springK = uSpring * txSpringBoost * (0.76 + 0.48 * seed);
   float damp = uDamping * (0.88 + 0.24 * fract(seed * 17.31));
 
   // Suppress spring inside the attract vortex so particles stream smoothly to the cursor.
@@ -299,6 +431,9 @@ uniform vec3 uSpotDisc;
 uniform vec2 uPointerWorld;
 uniform float uPointerActive;
 uniform float uLens;
+uniform float uTxId;
+uniform float uTxProgress;
+uniform float uTxSimple;
 uniform float uReducedMotion;
 uniform float uReveal;
 uniform float uOpacity;
@@ -308,6 +443,8 @@ uniform vec3 uAccent;
 
 varying vec3 vColor;
 varying float vAlpha;
+varying float vStreak;
+varying vec2 vVelDir;
 
 void main() {
   vec4 posData = texture2D(uPosTex, aSimUv);
@@ -335,6 +472,10 @@ void main() {
   float lensDist = length(posData.xy - uPointerWorld);
   float lensRim = exp(-pow(lensDist / 0.85, 2.0)) * uLens * uPointerActive;
   float worldSize = uPointSize * 0.032 * textScale * sizeJitter * speedScale * (1.0 + lensRim * 0.36) * (1.0 + isSpark * 0.25) * mix(1.0, mix(0.72, 1.15, highlight), pointContrast);
+  float isWarp = step(1.5, uTxId) * (1.0 - step(2.5, uTxId)) * (1.0 - uTxSimple);
+  float warpMask = isWarp * sin(clamp(uTxProgress, 0.0, 1.0) * 3.14159265);
+  float streakAmt = warpMask * clamp(speed * 1.15, 0.0, 1.0);
+  worldSize *= (1.0 + streakAmt * 1.85);
   gl_PointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.5, uMaxPointSize);
 
   float hasDisc = step(0.01, uSpotDisc.z);
@@ -345,27 +486,48 @@ void main() {
   vec3 baseCol = mix(colData.rgb, uBone, boneMix);
   vec3 col = mix(baseCol, uAccent, isSpark * (0.86 + 0.14 * speed));
   col = mix(col, mix(uBone, uAccent, isSpark), speed * 0.38);
+
+  // Transition visual highlights (04 scanner laser, 05 contribution wave, 07 black-hole rim).
+  float txScanBand = step(3.5, uTxId) * (1.0 - step(4.5, uTxId)) * exp(-pow((posData.y - mix(3.8, -3.8, uTxProgress)) / 0.42, 2.0));
+  float txWaveCell = step(4.5, uTxId) * (1.0 - step(5.5, uTxId));
+  float waveLit = txWaveCell > 0.5 ? smoothstep(-0.18, 0.14, uTxProgress * 1.25 - (posData.x * 0.09 + 0.45)) : 1.0;
+  float waveCrest = txWaveCell * exp(-pow((posData.x * 0.09 + 0.45 - uTxProgress * 1.15) * 6.0, 2.0));
+  float txBlackHoleRim = step(6.5, uTxId) * smoothstep(0.2, 0.55, uTxProgress) * (1.0 - smoothstep(0.68, 0.92, uTxProgress)) * step(0.75, fract(seed * 29.3));
+
+  col = mix(col, uAccent, clamp(txScanBand * 0.85 + waveCrest * 0.9 + txBlackHoleRim * 0.7, 0.0, 1.0));
   col = mix(col, uInk, localTone * (1.0 - isSpark * 0.90));
 
   float fade = uReducedMotion > 0.5 ? abs(uMorph * 2.0 - 1.0) : 1.0;
   float formMask = smoothstep(0.12, 0.35, colData.a);
   float toneAlphaBoost = mix(1.0, mix(0.32, 2.35, formMask), localTone);
+  float waveDim = mix(0.24, 1.0, waveLit);
 
+  vec2 vxy = length(velData.xy) > 0.001 ? normalize(velData.xy) : normalize(posData.xy + vec2(0.001, 0.0));
+  vVelDir = vxy;
+  vStreak = streakAmt;
   vColor = col;
   float grain = (0.64 + 0.50 * fract(seed * 92.31)) * mix(1.0, mix(0.39, 2.0, highlight), pointContrast);
   float vortexDim = mix(1.0, 0.34 + 0.28 * speed, uAttractBlend);
-  vAlpha = colData.a * uAlphaScale * grain * vortexDim * toneAlphaBoost * uOpacity * uReveal * fade * (0.86 + 0.34 * speed) * (1.0 + isSpark * 0.89);
+  vAlpha = colData.a * uAlphaScale * grain * vortexDim * toneAlphaBoost * waveDim * uOpacity * uReveal * fade * (0.86 + 0.34 * speed) * (1.0 + isSpark * 0.89);
 }
 `;
 
 export const pointsFragmentShader = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
+varying float vStreak;
+varying vec2 vVelDir;
 
 void main() {
   if (vAlpha <= 0.002) discard;
 
   vec2 p = gl_PointCoord - vec2(0.5);
+  if (vStreak > 0.02) {
+    vec2 n = vec2(-vVelDir.y, vVelDir.x);
+    float along = dot(p, vVelDir);
+    float across = dot(p, n) * (1.0 + vStreak * 3.8);
+    p = vec2(along, across);
+  }
   float r2 = dot(p, p);
   if (r2 > 0.25) discard;
 
