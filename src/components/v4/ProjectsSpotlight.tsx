@@ -57,6 +57,7 @@ export function ProjectsSpotlight({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [morphing, setMorphing] = useState(false);
   const intro = useV4((state) => state.intro);
 
   const trackRef = useRef<HTMLDivElement>(null);
@@ -78,8 +79,16 @@ export function ProjectsSpotlight({
     pointerX: 0,
     pointerY: 0,
     chipScrollTimer: 0,
+    morphTimer: 0,
     scrollLockedByUser: false,
   });
+
+  useEffect(() => {
+    const st = expandRef.current;
+    return () => {
+      window.clearTimeout(st.morphTimer);
+    };
+  }, []);
 
   const panelId = useId();
   const activeProject = projects[activeIndex] ?? projects[0];
@@ -109,7 +118,16 @@ export function ProjectsSpotlight({
       if (clamped !== activeIndexRef.current) {
         activeIndexRef.current = clamped;
         setActiveIndex(clamped);
-        void dots.morphTo(formationId, { duration: 640, holdMs: 800 });
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!calm) {
+          window.clearTimeout(expandRef.current.morphTimer);
+          setMorphing(true);
+          expandRef.current.morphTimer = window.setTimeout(
+            () => setMorphing(false),
+            340,
+          );
+        }
+        void dots.morphTo(formationId, { duration: 520, holdMs: 800 });
       }
     },
     [projects],
@@ -196,8 +214,8 @@ export function ProjectsSpotlight({
 
     const enterTrigger = ScrollTrigger.create({
       trigger: track,
-      start: () => (isDesktop() ? "top 86%" : "top 88%"),
-      end: () => (isDesktop() ? "top 16%" : "top 34%"),
+      start: () => (isDesktop() ? "top 95%" : "top 92%"),
+      end: () => (isDesktop() ? "top 58%" : "top 54%"),
       scrub: true,
       onUpdate: (self) => {
         st.enter = self.progress;
@@ -480,34 +498,90 @@ export function ProjectsSpotlight({
                 data-dots-trigger="#projects-spotlight-entry"
                 data-dots-end-trigger="#projects-spotlight-exit"
                 aria-hidden="true"
+              />
+              <div
+                className="v4-spotlight-cover"
+                data-morphing={morphing ? "1" : "0"}
               >
-                <div className="v4-formation-fallback v4-spotlight-fallback">
-                  {activeProject.cover ? (
-                    <Image
-                      src={activeProject.cover}
-                      alt=""
-                      fill
-                      sizes="(max-width: 767px) 85vw, 480px"
-                    />
-                  ) : (
-                    <span>{activeProject.title}</span>
-                  )}
-                </div>
+                {projects.map((project, i) => {
+                  const isCurrent = i === activeIndex;
+                  return (
+                    <div
+                      key={project.slug}
+                      className="v4-spotlight-frame"
+                      data-active={isCurrent ? "1" : "0"}
+                      aria-hidden={!isCurrent || undefined}
+                    >
+                      {project.cover ? (
+                        <Image
+                          src={project.cover}
+                          alt={`${project.title} — ${project.summary}`}
+                          fill
+                          priority={i === 0}
+                          sizes="(max-width: 767px) 84vw, 440px"
+                        />
+                      ) : (
+                        <div className="v4-spotlight-typo">
+                          <span className="v4-label">
+                            {pad(i + 1)} · {project.role}
+                          </span>
+                          <strong>{project.title}</strong>
+                          <span className="v4-label">
+                            {project.stack.slice(0, 3).join(" · ")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div className="v4-spotlight-caption" aria-hidden="true">
+            </div>
+            <div className="v4-spotlight-readout">
+              <div className="v4-spotlight-readout-head">
+                <strong>
+                  <span className="v4-hotspot-idx">{pad(activeIndex + 1)}</span>{" "}
+                  {activeProject.title}
+                </strong>
                 <span className="v4-label">
-                  {pad(activeIndex + 1)} · {activeProject.title}
+                  {activeProject.origin} · {activeProject.year}
                 </span>
+              </div>
+              <p className="v4-spotlight-readout-line">
+                {activeProject.summary}
+              </p>
+              <div className="v4-spotlight-readout-actions">
+                <Link
+                  href={`/work/${activeProject.slug}`}
+                  className="v4-card-cta"
+                  data-cursor="Open"
+                  onClick={handleLeaveToRoute}
+                >
+                  Case study <span aria-hidden="true">→</span>
+                </Link>
+                {activeProject.liveUrl && (
+                  <a
+                    href={activeProject.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="v4-spotlight-ext"
+                  >
+                    Live site <span aria-hidden="true">↗</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   className="v4-spotlight-inspect"
-                  tabIndex={-1}
                   onClick={() => {
-                    expandRef.current.scrollLockedByUser = true;
-                    setPanelOpen(true);
+                    if (panelOpen) {
+                      setPanelOpen(false);
+                      expandRef.current.scrollLockedByUser = false;
+                    } else {
+                      expandRef.current.scrollLockedByUser = true;
+                      setPanelOpen(true);
+                    }
                   }}
                 >
-                  {panelOpen ? "Brief open" : "Open brief"}
+                  {panelOpen ? "Hide brief" : "Open brief"}
                 </button>
               </div>
             </div>
