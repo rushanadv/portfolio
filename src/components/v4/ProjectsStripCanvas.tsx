@@ -75,7 +75,7 @@ const STRIP_FRAGMENT = /* glsl */ `
     vec2 uv = vUv;
     float imgA = max(0.01, uMapAspect.x);
     float boxA = max(0.01, uMapAspect.y);
-    vec2 coverScale = vec2(min(1.0, boxA / imgA), min(1.0, imgA / boxA));
+    vec2 coverScale = vec2(max(1.0, boxA / imgA), max(1.0, imgA / boxA));
     vec2 fitScale = mix(coverScale, 1.0 / uTargetFit, uExpand);
     uv = (vUv - 0.5) * fitScale + 0.5;
     float inside = step(max(abs(uv.x - 0.5), abs(uv.y - 0.5)), 0.5);
@@ -301,8 +301,8 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     const compactBanner = size.width <= 767;
     const bannerH = viewH * (compactBanner ? 0.44 : 1);
 
-    const panelW = isPhone ? viewW * 0.76 : Math.min(viewW * 0.4, 6.45);
-    const panelH = panelW / 1.6;
+    const panelW = viewW * (isPhone ? 0.79 : 0.59);
+    const panelH = panelW / 1.76;
     const gap = isPhone ? panelW * 0.12 : panelW * 0.14;
     const stride = panelW + gap;
     if (strip.stride !== stride) {
@@ -321,11 +321,13 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     st.velEase += (rawVel - st.velEase) * (1 - Math.exp(-dt * 9.5));
 
     const signedVel = calm ? 0 : Math.max(-1, Math.min(1, strip.velocity / 14));
-    const restRadius = isPhone ? Math.max(8.5, viewW * 1.65) : 16.5;
+    const restRadius = isPhone
+      ? Math.max(9, viewW * 1.85)
+      : Math.max(13, viewW * 0.92);
     const activeRadius = restRadius * (1.0 - st.velEase * 0.24);
     const skewAmount = signedVel * st.velEase * 0.022;
     const rgbAmount = calm ? 0 : 0.002 + st.velEase * 0.011;
-    const offsetY = isPhone ? viewH * 0.02 : viewH * 0.015;
+    const offsetY = isPhone ? viewH * 0.045 : viewH * 0.06;
 
     const ptr = v4Signal.pointer;
     let nextHover = -1;

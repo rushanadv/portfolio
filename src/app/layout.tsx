@@ -2,15 +2,26 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import localFont from "next/font/local";
-import { Inter_Tight, Instrument_Serif } from "next/font/google";
+import {
+  Barlow_Condensed,
+  Inter_Tight,
+  Instrument_Serif,
+} from "next/font/google";
 import { V4Chrome } from "@/components/v4/V4Chrome";
 import { site } from "@/content/site";
 import "./globals.css";
 import "@/styles/v4/v4.css";
+import "@/styles/v4/compositions.css";
 
 const sans = Inter_Tight({
   subsets: ["latin"],
   variable: "--font-sans-v4",
+  display: "swap",
+});
+const display = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: "600",
+  variable: "--font-chapter",
   display: "swap",
 });
 const serif = Instrument_Serif({
@@ -67,7 +78,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${mono.variable} ${sans.variable} ${serif.variable}`}
+      className={`${mono.variable} ${sans.variable} ${serif.variable} ${display.variable}`}
     >
       <head>
         <link rel="preload" as="image" href={site.avatar.image} />

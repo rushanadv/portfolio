@@ -11,6 +11,7 @@ import {
   pullConfig,
   pullLockExpired,
   scrollStrip,
+  scrollCertificates,
   wheelPixels,
   type PullDirection,
 } from "@/lib/v4/pageScroll";
@@ -23,6 +24,7 @@ import {
   v4Sections,
   v4Signal,
 } from "@/lib/v4/store";
+import { setPullSound, playPullCommit } from "@/lib/v4/sound";
 import { navigateWithTransition } from "./PageTransition";
 
 type Destination = {
@@ -129,6 +131,7 @@ export function PageScroll() {
       hint.current?.removeAttribute("data-pulling");
       hint.current?.style.removeProperty("--pull-progress");
       dots.previewMorph(null);
+      setPullSound(0);
       main = null;
       target = undefined;
       progress.value = 0;
@@ -152,6 +155,7 @@ export function PageScroll() {
       hint.current?.setAttribute("data-pulling", "");
       hint.current?.style.setProperty("--pull-progress", value);
       dots.previewMorph(target.formation, p * 0.54);
+      if (!lock) setPullSound(p);
     };
 
     const release = () => {
@@ -177,6 +181,7 @@ export function PageScroll() {
       tween?.kill();
       if (touch) touch.committed = true;
       lock = { href: incoming.href, settledAt: 0 };
+      playPullCommit();
       const push = () => {
         if (
           incoming.href === "/projects" &&
@@ -308,6 +313,9 @@ export function PageScroll() {
         )
       )
         return false;
+
+      if (path === "/certificates" && scrollCertificates(delta, key))
+        return true;
 
       if (returning && direction !== sign) clear();
       direction = sign;

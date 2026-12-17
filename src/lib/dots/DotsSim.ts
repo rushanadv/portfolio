@@ -29,6 +29,10 @@ export interface SimStepParams {
   anchorB: SimAnchor;
   tiltX: number;
   tiltY: number;
+  armX: number;
+  armY: number;
+  armA: number;
+  armB: number;
   pointerX: number;
   pointerY: number;
   pointerVx: number;
@@ -64,6 +68,7 @@ export class DotsSim {
   private uAnchorScaleA = new Vector2(1, 1);
   private uAnchorPosB = new Vector3();
   private uAnchorScaleB = new Vector2(1, 1);
+  private uArm = new Vector4();
   private uTilt = new Vector2(0, 0);
   private uPointer = new Vector2(0, 0);
   private uPointerVel = new Vector2(0, 0);
@@ -143,6 +148,7 @@ export class DotsSim {
     this.velVar.material.uniforms = {
       uTargetPosA: { value: targetPosTex },
       uTargetPosB: { value: targetPosTex },
+      uArm: { value: this.uArm },
       uMorph: { value: 0 },
       uAnchorPosA: { value: this.uAnchorPosA },
       uAnchorScaleA: { value: this.uAnchorScaleA },
@@ -237,6 +243,7 @@ export class DotsSim {
     this.uAnchorPosB.set(params.anchorB.x, params.anchorB.y, 0);
     this.uAnchorScaleB.set(params.anchorB.width, params.anchorB.height);
     this.uTilt.set(params.tiltX, params.tiltY);
+    this.uArm.set(params.armX, params.armY, params.armA, params.armB);
     this.uPointer.set(params.pointerX, params.pointerY);
     this.uPointerVel.set(params.pointerVx, params.pointerVy);
     this.uAttractPos.set(params.attractX, params.attractY);

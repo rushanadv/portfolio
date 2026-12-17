@@ -231,7 +231,13 @@ export function DotsStage({
     } as WorldBox,
     tempWorld: { x: 0, y: 0 },
     attractPos: { x: 0, y: 0 },
+    armX: 0,
+    armY: 0,
     simStepParams: {
+      armX: 0,
+      armY: 0,
+      armA: 0,
+      armB: 0,
       dt: 0.016,
       time: 0,
       anchorA: { x: 0, y: 0, width: 6, height: 6 },
@@ -1345,6 +1351,27 @@ export function DotsStage({
     sp.anchorB = s.boxB;
     sp.tiltX = s.tiltX;
     sp.tiltY = s.tiltY;
+    sp.armA = !s.reducedMotion && fromId === "robotics" ? 1 : 0;
+    sp.armB = !s.reducedMotion && toId === "robotics" ? 1 : 0;
+    if (sp.armA || sp.armB) {
+      const focus = sp.armB ? s.boxB : s.boxA;
+      const within =
+        p.active &&
+        Math.abs(pointerWorldX - focus.x) < focus.width * 0.64 &&
+        Math.abs(pointerWorldY - focus.y) < focus.height * 0.62;
+      const dx = within
+        ? ((pointerWorldX - focus.x) / Math.max(1, focus.width)) * 0.28
+        : Math.sin(s.time * 0.68) * 0.042;
+      const dy = within
+        ? ((pointerWorldY - focus.y) / Math.max(1, focus.height)) * 0.24
+        : Math.cos(s.time * 0.52) * 0.035;
+      s.armX += (dx - s.armX) * tk;
+      s.armY += (dy - s.armY) * tk;
+    } else {
+      s.armX = s.armY = 0;
+    }
+    sp.armX = s.armX;
+    sp.armY = s.armY;
     sp.pointerX = pointerWorldX;
     sp.pointerY = pointerWorldY;
     sp.pointerVx = s.pointerVx;
@@ -1409,7 +1436,12 @@ export function DotsStage({
     pp.txProgress = txProgress;
     pp.txSimple = txSimple;
     pp.reducedMotion = s.reducedMotion;
-    pp.opacity = s.opacity;
+    const heroFormation =
+      v4.section === "robotics" ||
+      v4.section === "opensource" ||
+      v4.section === "track-record" ||
+      v4.section === "contact";
+    pp.opacity = s.opacity * (tier === "low" && heroFormation ? 1.42 : 1);
     eng.points.update(pp);
     eng.points.updateImpact(stageState.view, s.opacity, s.reducedMotion);
     eng.emission?.update(s.time, gl.getPixelRatio());

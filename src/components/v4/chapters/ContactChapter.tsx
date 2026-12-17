@@ -1,5 +1,4 @@
 import { site, socialLinks } from "@/content/site";
-import { ChapterCard } from "../ChapterCard";
 import { ContactFinale } from "../ContactFinale";
 
 export function ContactChapter() {
@@ -18,15 +17,6 @@ export function ContactChapter() {
         email={site.email}
         socials={socialLinks}
         year={year}
-        opener={
-          <ChapterCard
-            num="07"
-            name="Contact"
-            emphasis="together"
-            chapterId="contact"
-            titleId="contact-title"
-          />
-        }
       />
     </section>
   );

@@ -1,9 +1,7 @@
 import { hackathonCount, site, type StackCategory } from "@/content/site";
 import type { ContributionCalendar } from "@/lib/contributionData";
 import { CapabilityBoard } from "../CapabilityBoard";
-import { ChapterCard } from "../ChapterCard";
 import { GitHubActivity } from "../GitHubActivity";
-import { Line } from "../Reveal";
 
 const categoryNames: Record<StackCategory, string> = {
   frontend: "Frontend",
@@ -39,39 +37,28 @@ export function TrackRecordChapter({
       aria-labelledby="track-record-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="06"
-        name="Track record"
-        emphasis="proven"
-        chapterId="track-record"
-        titleId="track-record-title"
-        meta={`${String(hackathonCount).padStart(2, "0")} hackathon builds`}
-      />
-
-      <div className="v4-formation-spread v4-formation-spread--capabilities">
-        <div
-          className="v4-formation v4-formation--count"
-          data-dots="hackathons"
-          data-stage="capabilities"
-          aria-hidden="true"
-        >
-          <span className="v4-formation-fallback">{hackathonCount}</span>
-        </div>
-        <div className="v4-capabilities-copy" data-reveal>
-          <h3 className="v4-spread-title">
-            <Line>
-              What I work <em>with</em>
-            </Line>
-          </h3>
-          <p className="v4-label">
-            {hackathonCount}{" "}
-            {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
+      <div className="v4-record-scene">
+        <div className="v4-record-number">
+          <h1 id="track-record-title" className="v4-scene-title">
+            Track record
+          </h1>
+          <div
+            className="v4-formation v4-formation--count"
+            data-dots="hackathons"
+            aria-hidden="true"
+          >
+            <span className="v4-formation-fallback">{hackathonCount}</span>
+          </div>
+          <p>
+            <span className="v4-sr">{hackathonCount} </span>
+            {hackathonCount === 1 ? "Hackathon build" : "Hackathon builds"}
           </p>
         </div>
+        <div className="v4-record-evidence">
+          <CapabilityBoard groups={groups} projects={projects} />
+          <GitHubActivity calendar={calendar} />
+        </div>
       </div>
-
-      <CapabilityBoard groups={groups} projects={projects} />
-      <GitHubActivity calendar={calendar} />
     </section>
   );
 }

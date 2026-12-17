@@ -228,70 +228,71 @@ function buildRoboticsArmPoints(count: number) {
   return { positions, colors, aspect: 1.15, boneMix: 1 };
 }
 
-function buildContributionGridPoints(count: number) {
+function buildContributionGraphPoints(count: number) {
   const positions = new Float32Array(count * 4);
   const colors = new Uint8Array(count * 4);
   const rng = mulberry32(0x4f535347);
-
-  const cols = 16;
-  const rows = 7;
-  const totalCells = cols * rows;
-  // Deterministic abstract activity levels (pure geometric shape, no fake data).
-  const levels = new Float32Array(totalCells);
-  for (let c = 0; c < totalCells; c++) {
-    const r = rng();
-    levels[c] = r < 0.24 ? 0.22 : r < 0.55 ? 0.48 : r < 0.82 ? 0.76 : 1.0;
-  }
-
-  const gridW = 0.88;
-  const gridH = 0.64;
-  const cellW = gridW / cols;
-  const cellH = gridH / rows;
-
-  const formCount = Math.floor(count * 0.84);
+  // A schematic git graph. Actual activity counts live in Track record.
+  const polylines = [
+    [
+      [-0.48, 0],
+      [0.48, 0],
+    ],
+    [
+      [-0.39, 0],
+      [-0.21, 0.32],
+      [0.16, 0.32],
+      [0.33, 0],
+    ],
+    [
+      [-0.29, 0],
+      [-0.11, -0.32],
+      [0.19, -0.32],
+      [0.36, 0],
+    ],
+    [
+      [-0.05, 0],
+      [0.11, 0.18],
+      [0.36, 0.18],
+    ],
+    [
+      [0.04, 0],
+      [0.23, -0.21],
+      [0.47, -0.21],
+    ],
+    [
+      [-0.47, -0.26],
+      [-0.38, -0.26],
+      [-0.25, 0],
+    ],
+  ];
+  const segments = polylines.flatMap((line, branch) =>
+    line.slice(1).map((b, i) => ({ a: line[i], b, branch })),
+  );
+  const nodes = polylines.flat();
   const mask = count - 1;
-
   for (let i = 0; i < count; i++) {
-    const slot = Math.imul(i, 2654435761) & mask;
-    const p4 = slot * 4;
-    const seed = 0.001 + rng() * 0.998;
-
-    if (i < formCount) {
-      const cell = i % totalCells;
-      const col = (cell / rows) | 0;
-      const row = cell % rows;
-      const level = levels[cell];
-
-      const cx = -gridW * 0.5 + (col + 0.5) * cellW;
-      const cy = gridH * 0.5 - (row + 0.5) * cellH;
-      const lx = (rng() - 0.5) * cellW * 0.68;
-      const ly = (rng() - 0.5) * cellH * 0.68;
-
-      positions[p4] = cx + lx;
-      positions[p4 + 1] = cy + ly;
-      positions[p4 + 2] = (level - 0.4) * 0.14 + (rng() - 0.5) * 0.02;
-      positions[p4 + 3] = seed;
-
-      colors[p4] = 236;
-      colors[p4 + 1] = 233;
-      colors[p4 + 2] = 226;
-      colors[p4 + 3] = Math.round(level * 245);
-    } else {
-      const angle = rng() * Math.PI * 2;
-      const rad = 0.32 + Math.pow(rng(), 0.7) * 0.66;
-      positions[p4] = Math.cos(angle) * rad * 0.88;
-      positions[p4 + 1] = Math.sin(angle) * rad * 0.62;
-      positions[p4 + 2] = (rng() - 0.5) * 0.4;
-      positions[p4 + 3] = seed;
-
-      colors[p4] = 236;
-      colors[p4 + 1] = 233;
-      colors[p4 + 2] = 226;
-      colors[p4 + 3] = Math.round((0.03 + rng() * 0.06) * 255);
-    }
+    const offset = (Math.imul(i, 2654435761) & mask) * 4;
+    const segment = segments[i % segments.length];
+    const node = nodes[i % nodes.length];
+    const t = rng();
+    const isNode = i % 4 === 0;
+    const angle = rng() * Math.PI * 2;
+    const r = isNode ? 0.011 + rng() * 0.027 : rng() * 0.008;
+    positions[offset] =
+      (isNode ? node[0] : segment.a[0] + (segment.b[0] - segment.a[0]) * t) +
+      Math.cos(angle) * r;
+    positions[offset + 1] =
+      (isNode ? node[1] : segment.a[1] + (segment.b[1] - segment.a[1]) * t) +
+      Math.sin(angle) * r;
+    positions[offset + 2] = (rng() - 0.5) * 0.047;
+    positions[offset + 3] = 0.001 + rng() * 0.998;
+    colors[offset] = isNode ? 255 : 236;
+    colors[offset + 1] = isNode ? 91 : 233;
+    colors[offset + 2] = isNode ? 52 : 226;
+    colors[offset + 3] = Math.round(160 + rng() * 94);
   }
-
-  return { positions, colors, aspect: 2.0, boneMix: 1 };
+  return { positions, colors, aspect: 1.6, boneMix: 0.52 };
 }
 
 /** Register all portfolio formations derived from src/content/site.ts and certificates. */
@@ -365,7 +366,7 @@ export function ensureSiteFormations() {
 
   registerFormation("opensource", {
     kind: "points",
-    build: buildContributionGridPoints,
+    build: buildContributionGraphPoints,
   });
 
   registerFormation("hackathons", {

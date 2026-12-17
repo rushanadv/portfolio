@@ -111,17 +111,7 @@ export function Stage() {
           <circle r="17" />
           <circle r="29" />
           <circle r="44" />
-          {[
-            [-29, 0],
-            [29, 0],
-            [0, -29],
-            [0, 29],
-          ].map(([x, y]) => (
-            <path
-              key={`${x}${y}`}
-              d={`M${x - 1.1} ${y}h2.2M${x} ${y - 1.1}v2.2`}
-            />
-          ))}
+          <path d="M-46 0h4m-2-2v4M42 0h4m-2-2v4" />
         </svg>
       </div>
       <div className="v4-backdrop-light" aria-hidden="true">

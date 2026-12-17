@@ -65,3 +65,18 @@ export function bindStripInput(input: StripInput) {
 export function scrollStrip(delta: number, vertical: boolean, key = false) {
   return currentStrip?.(delta, vertical, key) ?? vertical;
 }
+
+let certificateInput: ((delta: number, key: boolean) => boolean) | null = null;
+
+export function bindCertificateInput(
+  input: (delta: number, key: boolean) => boolean,
+) {
+  certificateInput = input;
+  return () => {
+    if (certificateInput === input) certificateInput = null;
+  };
+}
+
+export function scrollCertificates(delta: number, key: boolean) {
+  return certificateInput?.(delta, key) ?? false;
+}

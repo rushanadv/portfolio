@@ -120,7 +120,6 @@ export function Header() {
           ))}
         </nav>
         <div className="v4-header-end">
-          <LocalTime short />
           <CommandPalette available={live} />
           <button
             ref={soundRef}
@@ -179,7 +178,7 @@ export function Header() {
             </button>
           </div>
 
-          <nav className="v4-menu-links" aria-label="Mobile chapters">
+          <nav className="v4-menu-links" aria-label="Chapters">
             {nav.map((id, i) => (
               <TransitionLink
                 key={id}
@@ -192,7 +191,9 @@ export function Header() {
                   <span
                     style={{ "--d": `${i * 0.025}s` } as React.CSSProperties}
                   >
-                    <ScrambleLabel>{sectionLabels[id]}</ScrambleLabel>
+                    <ScrambleLabel>
+                      {id === "contact" ? "Let’s talk" : sectionLabels[id]}
+                    </ScrambleLabel>
                   </span>
                 </span>
               </TransitionLink>

@@ -674,12 +674,12 @@ export function ProjectsShowcase() {
               </span>
             </div>
           </div>
-
-          <h1 id="projects-title" className="v4-strip-title">
-            Selected <em>work</em>
-          </h1>
         </div>
       </div>
+
+      <h1 id="projects-title" className="v4-strip-title">
+        Selected work
+      </h1>
 
       {/* Thin progress line along the very bottom */}
       <div className="v4-strip-progress" aria-hidden="true">

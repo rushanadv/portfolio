@@ -24,7 +24,6 @@ import { PageScroll } from "./PageScroll";
 import { Preloader } from "./Preloader";
 import { SectionCounter } from "./SectionCounter";
 import { Stage } from "./Stage";
-import { TransitionLink } from "./TransitionLink";
 import { ConsoleSignature } from "./character/ConsoleSignature";
 import { EyeFavicon } from "./character/EyeFavicon";
 import { HoverScramble } from "./character/HoverScramble";
@@ -41,7 +40,6 @@ export function V4Chrome() {
   const active = isV4Path(path);
   const live = useV4((state) => state.intro === "live");
   const section = sectionForPath(path);
-  const onContact = section === "contact";
 
   useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
@@ -172,17 +170,6 @@ export function V4Chrome() {
       <Stage />
       <Header />
       <SectionCounter />
-      {!onContact && (
-        <TransitionLink
-          href="/contact"
-          className="v4-talk-tab"
-          data-cursor="Talk"
-          aria-label="Go to Contact"
-        >
-          <span className="v4-live" aria-hidden="true" />
-          <span>Let&apos;s talk</span>
-        </TransitionLink>
-      )}
       <Cursor />
       <PageTransition />
       {live && <PageScroll />}

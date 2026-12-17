@@ -1,6 +1,5 @@
 import { openSource, openSourceStatus } from "@/content/openSource";
 import { site } from "@/content/site";
-import { ChapterCard } from "../ChapterCard";
 
 const KIND_LABELS = {
   pr: "Pull request",
@@ -11,8 +10,6 @@ const KIND_LABELS = {
 
 export function OpenSourceChapter() {
   const isLive = openSourceStatus === "live" && openSource.length > 0;
-  const cols = 16;
-  const rows = 7;
 
   return (
     <section
@@ -22,20 +19,10 @@ export function OpenSourceChapter() {
       aria-labelledby="opensource-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="05"
-        name="Open source"
-        emphasis="shared"
-        chapterId="opensource"
-        titleId="opensource-title"
-        meta={
-          isLive
-            ? `${String(openSource.length).padStart(2, "0")} entries`
-            : undefined
-        }
-      />
-
-      <div className="v4-formation-spread v4-formation-spread--coming">
+      <div className="v4-machine-scene">
+        <h1 id="opensource-title" className="v4-scene-title">
+          Open source
+        </h1>
         <div
           className="v4-formation v4-formation--grid"
           data-dots="opensource"
@@ -43,25 +30,12 @@ export function OpenSourceChapter() {
         >
           <svg
             className="v4-formation-fallback v4-silhouette-svg"
-            viewBox="0 0 160 70"
-            aria-hidden="true"
+            viewBox="0 0 160 78"
           >
-            {Array.from({ length: cols * rows }, (_, idx) => {
-              const col = Math.floor(idx / rows);
-              const row = idx % rows;
-              const active = (col * 7 + row * 3) % 5 === 0;
-              return (
-                <rect
-                  key={idx}
-                  x={col * 10 + 1}
-                  y={row * 10 + 1}
-                  width={7}
-                  height={7}
-                  rx={1.5}
-                  opacity={active ? 0.85 : 0.25}
-                />
-              );
-            })}
+            <path d="M8 40H152M24 40L52 12H104L132 40M39 40L65 66H122M68 40L86 22H114M93 40L121 68H152M10 63H18L40 40" />
+            {[8, 24, 40, 68, 93, 132, 152].map((x) => (
+              <circle key={x} cx={x} cy={40} r={2.8} />
+            ))}
           </svg>
         </div>
 
@@ -77,7 +51,7 @@ export function OpenSourceChapter() {
           ) : (
             <div className="v4-coming-block">
               <p className="v4-coming-line">
-                Coming soon — I&apos;m putting this together.
+                Open-source contributions coming soon.
               </p>
               {site.socials.github && (
                 <a

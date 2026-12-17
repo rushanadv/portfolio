@@ -4,14 +4,22 @@ import { useEffect, useState } from "react";
 import { site } from "@/content/site";
 import { useMagnetic } from "./useMagnetic";
 
-export function CopyEmail({ email }: { email: string }) {
+export function CopyEmail({
+  email,
+  hero = false,
+}: {
+  email: string;
+  hero?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const ref = useMagnetic<HTMLButtonElement>();
+  const [local, domain] = email.split("@");
   return (
     <button
-      ref={ref}
+      ref={hero ? undefined : ref}
       type="button"
-      className="v4-pill v4-pill--solid"
+      className={hero ? "v4-email-hero" : "v4-pill v4-pill--solid"}
+      aria-label={hero ? `Copy email: ${email}` : undefined}
       data-cursor="Copy"
       onClick={async () => {
         try {
@@ -24,7 +32,17 @@ export function CopyEmail({ email }: { email: string }) {
       }}
     >
       <span data-magnetic-label aria-live="polite">
-        {copied ? "Copied" : "Copy email"}
+        {hero ? (
+          <>
+            {local}@<wbr />
+            {domain}
+            <span className="v4-sr">{copied ? " Copied" : ""}</span>
+          </>
+        ) : copied ? (
+          "Copied"
+        ) : (
+          "Copy email"
+        )}
       </span>
     </button>
   );

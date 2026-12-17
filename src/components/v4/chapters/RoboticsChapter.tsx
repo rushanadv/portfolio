@@ -1,5 +1,5 @@
+import { TransitionLink } from "../TransitionLink";
 import { robotics, roboticsStatus } from "@/content/robotics";
-import { ChapterCard } from "../ChapterCard";
 
 export function RoboticsChapter() {
   const isLive = roboticsStatus === "live" && robotics.length > 0;
@@ -12,20 +12,10 @@ export function RoboticsChapter() {
       aria-labelledby="robotics-title"
       tabIndex={-1}
     >
-      <ChapterCard
-        num="04"
-        name="Robotics"
-        emphasis="embodied"
-        chapterId="robotics"
-        titleId="robotics-title"
-        meta={
-          isLive
-            ? `${String(robotics.length).padStart(2, "0")} builds`
-            : undefined
-        }
-      />
-
-      <div className="v4-formation-spread v4-formation-spread--coming">
+      <div className="v4-machine-scene">
+        <h1 id="robotics-title" className="v4-scene-title">
+          Robotics
+        </h1>
         <div
           className="v4-formation v4-formation--silhouette"
           data-dots="robotics"
@@ -51,9 +41,12 @@ export function RoboticsChapter() {
               hardware, mechanisms and control loops.
             </p>
           ) : (
-            <p className="v4-coming-line">
-              Coming soon — I&apos;m putting this together.
-            </p>
+            <div className="v4-coming-block">
+              <p className="v4-coming-line">Robotics builds coming soon.</p>
+              <TransitionLink href="/contact" className="v4-pill">
+                Get in touch <span aria-hidden="true">↗</span>
+              </TransitionLink>
+            </div>
           )}
         </div>
       </div>

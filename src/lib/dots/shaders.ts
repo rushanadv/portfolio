@@ -70,6 +70,7 @@ uniform vec2 uAnchorScaleA;
 uniform vec3 uAnchorPosB;
 uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
+uniform vec4 uArm;
 
 uniform float uDt;
 uniform float uTime;
@@ -258,6 +259,8 @@ void main() {
   float seed = pos.w;
   vec4 tA = texture2D(uTargetPosA, uv);
   vec4 tB = texture2D(uTargetPosB, uv);
+  if (uArm.z > 0.5) tA.xy += uArm.xy * smoothstep(-0.27, 0.06, tA.y);
+  if (uArm.w > 0.5) tB.xy += uArm.xy * smoothstep(-0.27, 0.06, tB.y);
   vec3 home = computeHomeTarget(
     tA,
     tB,

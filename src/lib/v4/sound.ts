@@ -55,6 +55,8 @@ export function setSoundEnabled(on: boolean) {
     if (bed && !bed.playing()) bed.play();
     bed?.fade(bed.volume(), 0.16, 1400);
   } else {
+    setPullSound(0);
+    window.clearTimeout(pullBlip);
     window.clearTimeout(queuedSuccess);
     queuedSuccess = 0;
     for (const cue of [tick, blip, whoosh, click, ding]) cue?.stop();
@@ -139,9 +141,51 @@ export function bindParticleSound() {
 export function bindSoundVisibility() {
   const onVisibility = () => {
     if (!enabled || !bed) return;
-    if (document.hidden) bed.fade(bed.volume(), 0, 300);
-    else bed.fade(bed.volume(), 0.16, 900);
+    if (document.hidden) {
+      setPullSound(0);
+      window.clearTimeout(pullBlip);
+      bed.fade(bed.volume(), 0, 300);
+    } else bed.fade(bed.volume(), 0.16, 900);
   };
   document.addEventListener("visibilitychange", onVisibility);
   return () => document.removeEventListener("visibilitychange", onVisibility);
+}
+
+let pullWhoosh: number | undefined;
+let pullVolume = 0;
+let pullBlip = 0;
+
+export function setPullSound(progress: number) {
+  if (!whoosh) return;
+  if (!enabled || document.hidden || progress < 0.025) {
+    if (pullWhoosh === undefined) return;
+    const id = pullWhoosh;
+    pullWhoosh = undefined;
+    if (enabled && !document.hidden) {
+      whoosh.loop(false, id);
+      whoosh.fade(pullVolume, 0, 85, id);
+    } else {
+      whoosh.stop(id);
+    }
+    return;
+  }
+  if (pullWhoosh === undefined) {
+    const now = performance.now();
+    if (whoosh.state() !== "loaded" || now - lastCue < cueGap) return;
+    lastCue = now;
+    pullWhoosh = whoosh.play();
+    whoosh.loop(true, pullWhoosh);
+  }
+  pullVolume = Math.min(0.055, progress * 0.13);
+  whoosh.rate(0.72 + Math.min(0.5, progress), pullWhoosh);
+  whoosh.volume(pullVolume, pullWhoosh);
+}
+
+export function playPullCommit() {
+  setPullSound(0);
+  if (!enabled || document.hidden) return;
+  window.clearTimeout(pullBlip);
+  const wait = Math.max(0, cueGap - (performance.now() - lastCue));
+  if (wait === 0) playBlip();
+  else pullBlip = window.setTimeout(playBlip, Math.ceil(wait));
 }

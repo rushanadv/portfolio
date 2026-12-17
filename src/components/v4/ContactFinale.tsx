@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   contactFields,
   contactLimits,
@@ -13,7 +13,7 @@ import { gsap, registerScrollTrigger } from "@/lib/gsap";
 import { scrollToElement } from "@/lib/lenis";
 import { playSuccess, playTick } from "@/lib/v4/sound";
 import { CopyEmail, LocalTime, MagneticSocialPill } from "./ContactBits";
-import { Line } from "./Reveal";
+import { TransitionLink } from "./TransitionLink";
 import { DoNotPress } from "./character/DoNotPress";
 import { useMagnetic } from "./useMagnetic";
 
@@ -24,13 +24,11 @@ export function ContactFinale({
   email,
   socials,
   year,
-  opener,
 }: {
   name: string;
   email: string;
   socials: { label: string; href: string }[];
   year: number;
-  opener?: ReactNode;
 }) {
   const [values, setValues] = useState<ContactMessage>({
     name: "",
@@ -185,7 +183,7 @@ export function ContactFinale({
   const sent = status === "sent";
 
   const heroSpread = (
-    <div className="v4-formation-spread v4-formation-spread--contact">
+    <div className="v4-contact-scene">
       <div
         ref={formationRef}
         className="v4-formation v4-formation--hello"
@@ -195,13 +193,10 @@ export function ContactFinale({
       >
         <span className="v4-formation-fallback">hello</span>
       </div>
-      <div className="v4-contact-direct" data-reveal>
-        <h3 className="v4-spread-title">
-          <Line>Hello.</Line>
-        </h3>
-        <a className="v4-email" href={`mailto:${email}`} data-cursor="Write">
-          {email}
-        </a>
+      <div className="v4-contact-direct">
+        <h1 id="contact-title" className="v4-scene-title">
+          <CopyEmail email={email} hero />
+        </h1>
         <div className="v4-buttons">
           <CopyEmail email={email} />
           {socials.map((link) => (
@@ -219,134 +214,144 @@ export function ContactFinale({
 
   return (
     <>
-      {opener}
       {heroSpread}
-      <div className="v4-contact-grid" data-reveal>
-        <form className="v4-form" onSubmit={onSubmit} noValidate>
-          <div className="v4-form-fields">
-            <div className="v4-field">
-              <input
-                id={nameId}
-                name="name"
-                type="text"
-                autoComplete="name"
-                maxLength={contactLimits.name}
-                placeholder=" "
-                value={values.name}
-                disabled={sent || status === "sending"}
-                aria-invalid={Boolean(errors.name)}
-                aria-describedby={errors.name ? `${nameId}-err` : undefined}
-                onChange={(e) => updateField("name", e.target.value)}
-                onBlur={() => {
-                  const err = validateContactField("name", values.name.trim());
-                  setErrors((p) => ({ ...p, name: err ?? undefined }));
-                }}
-              />
-              <label htmlFor={nameId}>Name</label>
-              {errors.name && (
-                <p id={`${nameId}-err`} className="v4-field-err" role="alert">
-                  {errors.name}
-                </p>
-              )}
-            </div>
+      <details className="v4-message">
+        <summary>Send a message</summary>
+        <div className="v4-contact-grid">
+          <form className="v4-form" onSubmit={onSubmit} noValidate>
+            <div className="v4-form-fields">
+              <div className="v4-field">
+                <input
+                  id={nameId}
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={contactLimits.name}
+                  placeholder=" "
+                  value={values.name}
+                  disabled={sent || status === "sending"}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? `${nameId}-err` : undefined}
+                  onChange={(e) => updateField("name", e.target.value)}
+                  onBlur={() => {
+                    const err = validateContactField(
+                      "name",
+                      values.name.trim(),
+                    );
+                    setErrors((p) => ({ ...p, name: err ?? undefined }));
+                  }}
+                />
+                <label htmlFor={nameId}>Name</label>
+                {errors.name && (
+                  <p id={`${nameId}-err`} className="v4-field-err" role="alert">
+                    {errors.name}
+                  </p>
+                )}
+              </div>
 
-            <div className="v4-field">
-              <input
-                id={emailId}
-                name="email"
-                type="email"
-                autoComplete="email"
-                maxLength={contactLimits.email}
-                placeholder=" "
-                value={values.email}
-                disabled={sent || status === "sending"}
-                aria-invalid={Boolean(errors.email)}
-                aria-describedby={errors.email ? `${emailId}-err` : undefined}
-                onChange={(e) => updateField("email", e.target.value)}
-                onBlur={() => {
-                  const err = validateContactField(
-                    "email",
-                    values.email.trim(),
-                  );
-                  setErrors((p) => ({ ...p, email: err ?? undefined }));
-                }}
-              />
-              <label htmlFor={emailId}>Email</label>
-              {errors.email && (
-                <p id={`${emailId}-err`} className="v4-field-err" role="alert">
-                  {errors.email}
-                </p>
-              )}
-            </div>
-
-            <div className="v4-field v4-field--full">
-              <textarea
-                id={msgId}
-                name="message"
-                rows={3}
-                maxLength={contactLimits.message}
-                placeholder=" "
-                value={values.message}
-                disabled={sent || status === "sending"}
-                aria-invalid={Boolean(errors.message)}
-                aria-describedby={errors.message ? `${msgId}-err` : undefined}
-                onChange={(e) => updateField("message", e.target.value)}
-                onBlur={() => {
-                  const err = validateContactField(
-                    "message",
-                    values.message.trim(),
-                  );
-                  setErrors((p) => ({ ...p, message: err ?? undefined }));
-                }}
-              />
-              <label htmlFor={msgId}>What are we building?</label>
-              {errors.message && (
-                <p id={`${msgId}-err`} className="v4-field-err" role="alert">
-                  {errors.message}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="v4-form-foot">
-            <div className="v4-form-status" aria-live="polite">
-              {status === "error" && serverError && (
-                <p className="v4-form-err">
-                  {serverError} <a href={`mailto:${email}`}>Email directly →</a>
-                </p>
-              )}
-              {sent && (
-                <p className="v4-form-ok">
-                  Thanks, {values.name.trim()}. I&rsquo;ll reply shortly.{" "}
-                  <button
-                    type="button"
-                    className="v4-link-reset"
-                    onClick={() => {
-                      setValues({ name: "", email: "", message: "" });
-                      setErrors({});
-                      setStatus("idle");
-                    }}
+              <div className="v4-field">
+                <input
+                  id={emailId}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={contactLimits.email}
+                  placeholder=" "
+                  value={values.email}
+                  disabled={sent || status === "sending"}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? `${emailId}-err` : undefined}
+                  onChange={(e) => updateField("email", e.target.value)}
+                  onBlur={() => {
+                    const err = validateContactField(
+                      "email",
+                      values.email.trim(),
+                    );
+                    setErrors((p) => ({ ...p, email: err ?? undefined }));
+                  }}
+                />
+                <label htmlFor={emailId}>Email</label>
+                {errors.email && (
+                  <p
+                    id={`${emailId}-err`}
+                    className="v4-field-err"
+                    role="alert"
                   >
-                    Send another
-                  </button>
-                </p>
-              )}
+                    {errors.email}
+                  </p>
+                )}
+              </div>
+
+              <div className="v4-field v4-field--full">
+                <textarea
+                  id={msgId}
+                  name="message"
+                  rows={3}
+                  maxLength={contactLimits.message}
+                  placeholder=" "
+                  value={values.message}
+                  disabled={sent || status === "sending"}
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? `${msgId}-err` : undefined}
+                  onChange={(e) => updateField("message", e.target.value)}
+                  onBlur={() => {
+                    const err = validateContactField(
+                      "message",
+                      values.message.trim(),
+                    );
+                    setErrors((p) => ({ ...p, message: err ?? undefined }));
+                  }}
+                />
+                <label htmlFor={msgId}>What are we building?</label>
+                {errors.message && (
+                  <p id={`${msgId}-err`} className="v4-field-err" role="alert">
+                    {errors.message}
+                  </p>
+                )}
+              </div>
             </div>
 
-            <button
-              ref={sendBtnRef}
-              type="submit"
-              className="v4-send"
-              disabled={status === "sending" || sent}
-              data-cursor={sent || status === "sending" ? undefined : "Send"}
-            >
-              <span data-magnetic-label>
-                {status === "sending" ? "Sending…" : sent ? "Sent" : "Send"}
-              </span>
-            </button>
-          </div>
-        </form>
-      </div>
+            <div className="v4-form-foot">
+              <div className="v4-form-status" aria-live="polite">
+                {status === "error" && serverError && (
+                  <p className="v4-form-err">
+                    {serverError}{" "}
+                    <a href={`mailto:${email}`}>Email directly →</a>
+                  </p>
+                )}
+                {sent && (
+                  <p className="v4-form-ok">
+                    Thanks, {values.name.trim()}. I&rsquo;ll reply shortly.{" "}
+                    <button
+                      type="button"
+                      className="v4-link-reset"
+                      onClick={() => {
+                        setValues({ name: "", email: "", message: "" });
+                        setErrors({});
+                        setStatus("idle");
+                      }}
+                    >
+                      Send another
+                    </button>
+                  </p>
+                )}
+              </div>
+
+              <button
+                ref={sendBtnRef}
+                type="submit"
+                className="v4-send"
+                disabled={status === "sending" || sent}
+                data-cursor={sent || status === "sending" ? undefined : "Send"}
+              >
+                <span data-magnetic-label>
+                  {status === "sending" ? "Sending…" : sent ? "Sent" : "Send"}
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </details>
 
       <footer ref={footerRef} className="v4-footer-wrap">
         <div className="v4-footer">
@@ -366,9 +371,9 @@ export function ContactFinale({
                 {link.label}
               </a>
             ))}
-            <a href="#me" data-cursor="Top">
-              Back to top ↑
-            </a>
+            <TransitionLink href="/" data-cursor="Top">
+              Back to Me ↑
+            </TransitionLink>
           </div>
         </div>
         <div className="v4-wordmark-crop" aria-hidden="true">
