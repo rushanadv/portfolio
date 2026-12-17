@@ -2,8 +2,9 @@ import type { PortraitSampleMode } from "./sampleBuffer";
 import type { GpuTier } from "./tiers";
 
 export type { PortraitSampleMode };
-export type WorkDotsMode = "text" | "image";
+export type WorkDotsMode = "auto" | "text" | "image";
 export type CertsDotsMode = "cards" | "count";
+export type ToneMode = "auto" | "dark" | "light";
 
 export interface DotsConfig {
   spring: number;
@@ -26,6 +27,7 @@ export interface DotsConfig {
   sampleMode: PortraitSampleMode;
   workMode: WorkDotsMode;
   certsMode: CertsDotsMode;
+  toneMode: ToneMode;
 }
 
 export const DEFAULT_DOTS_CONFIG: DotsConfig = {
@@ -47,8 +49,9 @@ export const DEFAULT_DOTS_CONFIG: DotsConfig = {
   boneMix: 0.26,
   depthScale: 0.16,
   sampleMode: "bright",
-  workMode: "text",
+  workMode: "auto",
   certsMode: "cards",
+  toneMode: "auto",
 };
 
 /** Mutable simulation parameters read every frame by DotsSim / DotsPoints / DotsDebug. */
@@ -61,6 +64,7 @@ export const dotsRuntime = {
   count: 0,
   attractHold: false,
   reducedMotion: false,
+  tone: 0,
   fromId: "portrait",
   toId: "portrait",
   morphT: 0,
@@ -70,4 +74,5 @@ export const dotsRuntime = {
   debugSetSampleMode: null as null | ((mode: PortraitSampleMode) => void),
   debugSetWorkMode: null as null | ((mode: WorkDotsMode) => void),
   debugSetCertsMode: null as null | ((mode: CertsDotsMode) => void),
+  debugSetToneMode: null as null | ((mode: ToneMode) => void),
 };

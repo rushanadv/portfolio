@@ -15,6 +15,7 @@ import {
   dotsRuntime,
   type CertsDotsMode,
   type PortraitSampleMode,
+  type ToneMode,
   type WorkDotsMode,
 } from "@/lib/dots/config";
 import { DotsEmission } from "@/lib/dots/DotsEmission";
@@ -55,6 +56,7 @@ interface AnchorEntry {
   imageId: string;
   el: HTMLElement;
   triggerEl: HTMLElement;
+  endTriggerEl: HTMLElement;
 }
 
 interface PairTrigger {
@@ -122,6 +124,21 @@ function resolveEffectiveId(
   workMode: WorkDotsMode,
   certsMode: CertsDotsMode,
 ): string {
+  if (anchor.baseId === "spotlight") {
+    const raw = v4Signal.spotlight.formationId;
+    const slug = raw.startsWith("project-image:")
+      ? raw.slice("project-image:".length)
+      : raw.startsWith("project:")
+        ? raw.slice("project:".length)
+        : raw;
+    if (workMode === "image" && hasFormation(`project-image:${slug}`)) {
+      return `project-image:${slug}`;
+    }
+    if (workMode === "text" && hasFormation(`project:${slug}`)) {
+      return `project:${slug}`;
+    }
+    return raw;
+  }
   if (anchor.baseId === "certificates" && certsMode === "count") {
     return "certificates-count";
   }
@@ -208,6 +225,7 @@ export function DotsStage({
       scrollVel: 0,
       viewHeight: 10,
       morph: 0,
+      lens: 0,
       reducedMotion: false,
     } as SimStepParams,
     pointsParams: {
@@ -225,6 +243,13 @@ export function DotsStage({
       boneMixA: 0.26,
       boneMixB: 0.26,
       tone: 0,
+      spotCx: 0,
+      spotCy: 0,
+      spotRadius: 0,
+      pointerX: 0,
+      pointerY: 0,
+      pointerActive: false,
+      lens: 0,
       reducedMotion: false,
       opacity: 1,
     },
@@ -278,12 +303,16 @@ export function DotsStage({
       dotsConfig.sampleMode = paramSample;
     }
     const paramWork = search.get("workDots");
-    if (paramWork === "image" || paramWork === "text") {
+    if (paramWork === "auto" || paramWork === "image" || paramWork === "text") {
       dotsConfig.workMode = paramWork;
     }
     const paramCerts = search.get("certsDots");
     if (paramCerts === "cards" || paramCerts === "count") {
       dotsConfig.certsMode = paramCerts;
+    }
+    const paramTone = search.get("tone");
+    if (paramTone === "auto" || paramTone === "dark" || paramTone === "light") {
+      dotsConfig.toneMode = paramTone;
     }
 
     ensureSiteFormations();
@@ -514,7 +543,7 @@ export function DotsStage({
         };
         dotsRuntime.debugSetWorkMode = (mode: WorkDotsMode) => {
           dotsConfig.workMode = mode;
-          if (mode === "image") {
+          if (mode === "image" || mode === "auto") {
             for (const p of site.projects) {
               if (p.featured && p.coverImage) {
                 void resolveFormation(`project-image:${p.slug}`, tierSpec.size);
@@ -527,6 +556,9 @@ export function DotsStage({
           if (mode === "count") {
             void resolveFormation("certificates-count", tierSpec.size);
           }
+        };
+        dotsRuntime.debugSetToneMode = (mode: ToneMode) => {
+          dotsConfig.toneMode = mode;
         };
       } catch {
         if (!disposed) {
@@ -546,6 +578,7 @@ export function DotsStage({
       dotsRuntime.debugSetSampleMode = null;
       dotsRuntime.debugSetWorkMode = null;
       dotsRuntime.debugSetCertsMode = null;
+      dotsRuntime.debugSetToneMode = null;
       dotsRuntime.attractHold = false;
       if (s.override && !s.override.done) s.override.resolve();
       s.override = null;
@@ -581,8 +614,13 @@ export function DotsStage({
         const baseId = el.getAttribute("data-dots");
         if (!baseId) continue;
         const trigSel = el.getAttribute("data-dots-trigger");
+        const endTrigSel = el.getAttribute("data-dots-end-trigger");
         const triggerEl =
           (trigSel ? document.querySelector<HTMLElement>(trigSel) : null) ?? el;
+        const endTriggerEl =
+          (endTrigSel
+            ? document.querySelector<HTMLElement>(endTrigSel)
+            : null) ?? triggerEl;
         const imageId = baseId.startsWith("project:")
           ? `project-image:${baseId.slice("project:".length)}`
           : baseId;
@@ -591,6 +629,7 @@ export function DotsStage({
           imageId: hasFormation(imageId) ? imageId : baseId,
           el,
           triggerEl,
+          endTriggerEl,
         });
       }
       anchorsRef.current = entries;
@@ -599,7 +638,7 @@ export function DotsStage({
         const a = entries[i];
         const b = entries[i + 1];
         const st = ScrollTrigger.create({
-          trigger: a.triggerEl,
+          trigger: a.endTriggerEl,
           start: "center 50%",
           endTrigger: b.triggerEl,
           end: "center 50%",
@@ -1105,10 +1144,17 @@ export function DotsStage({
     s.tiltX += (wantTiltX - s.tiltX) * tk;
     s.tiltY += (wantTiltY - s.tiltY) * tk;
 
-    // Dark ink canvas across chapters in G1; G2 enables light inversion on Projects.
-    const wantTone = 0;
+    // Light inversion mode when Projects spotlight disc expands, or via debug tone override.
+    const wantTone =
+      dotsConfig.toneMode === "light"
+        ? 1
+        : dotsConfig.toneMode === "dark"
+          ? 0
+          : v4Signal.spotlight.tone;
     s.tone +=
-      (wantTone - s.tone) * (1 - Math.exp(-dt * (s.reducedMotion ? 60 : 5)));
+      (wantTone - s.tone) * (1 - Math.exp(-dt * (s.reducedMotion ? 60 : 12)));
+    dotsRuntime.tone = s.tone;
+    const spotLens = s.reducedMotion ? 0 : v4Signal.spotlight.lens;
 
     if (s.imperativeAttract) {
       s.attractPos.x = s.imperativeAttractPos.x;
@@ -1139,6 +1185,7 @@ export function DotsStage({
     sp.scrollVel = s.reducedMotion ? 0 : v4Signal.velocity;
     sp.viewHeight = stageState.view.y;
     sp.morph = morphT;
+    sp.lens = spotLens;
     sp.reducedMotion = s.reducedMotion;
     eng.sim.step(sp);
 
@@ -1155,6 +1202,14 @@ export function DotsStage({
     pp.boneMixA = fromId === "portrait" ? dotsConfig.boneMix : formA.boneMix;
     pp.boneMixB = toId === "portrait" ? dotsConfig.boneMix : formB.boneMix;
     pp.tone = s.tone;
+    pp.spotCx = v4Signal.spotlight.cx;
+    pp.spotCy = v4Signal.spotlight.cy;
+    pp.spotRadius =
+      dotsConfig.toneMode === "light" ? 0 : v4Signal.spotlight.radiusWorld;
+    pp.pointerX = pointerWorldX;
+    pp.pointerY = pointerWorldY;
+    pp.pointerActive = p.active && !s.reducedMotion;
+    pp.lens = spotLens;
     pp.reducedMotion = s.reducedMotion;
     pp.opacity = s.opacity;
     eng.points.update(pp);

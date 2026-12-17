@@ -13,6 +13,7 @@ import {
   ShaderMaterial,
   Texture,
   Vector2,
+  Vector3,
   WebGLRenderer,
 } from "three";
 import { dotsConfig } from "./config";
@@ -30,6 +31,9 @@ export class DotsPoints {
   private geometry: BufferGeometry;
   private material: ShaderMaterial;
   private bufferSize = new Vector2();
+  private spotDisc = new Vector3();
+  private pointerWorld = new Vector2();
+  private renderMode: "dark" | "light" = "dark";
 
   constructor(
     tier: TierSpec,
@@ -86,6 +90,10 @@ export class DotsPoints {
         uBoneMixA: { value: dotsConfig.boneMix },
         uBoneMixB: { value: dotsConfig.boneMix },
         uTone: { value: 0 },
+        uSpotDisc: { value: this.spotDisc },
+        uPointerWorld: { value: this.pointerWorld },
+        uPointerActive: { value: 0 },
+        uLens: { value: 0 },
         uReducedMotion: { value: 0 },
         uReveal: { value: 0 },
         uOpacity: { value: 1 },
@@ -125,6 +133,15 @@ export class DotsPoints {
     this.material.uniforms.uColTexB.value = colB;
   }
 
+  /** Switch between dark-ground additive glow and light-ground normal-blended ink rendering. */
+  setRenderMode(mode: "dark" | "light") {
+    if (this.renderMode === mode) return;
+    this.renderMode = mode;
+    this.material.blending =
+      mode === "light" ? NormalBlending : AdditiveBlending;
+    this.material.needsUpdate = true;
+  }
+
   update(params: {
     renderer: WebGLRenderer;
     camera: PerspectiveCamera;
@@ -138,6 +155,13 @@ export class DotsPoints {
     boneMixA: number;
     boneMixB: number;
     tone: number;
+    spotCx: number;
+    spotCy: number;
+    spotRadius: number;
+    pointerX: number;
+    pointerY: number;
+    pointerActive: boolean;
+    lens: number;
     reducedMotion: boolean;
     opacity?: number;
   }) {
@@ -154,6 +178,13 @@ export class DotsPoints {
       boneMixA,
       boneMixB,
       tone,
+      spotCx,
+      spotCy,
+      spotRadius,
+      pointerX,
+      pointerY,
+      pointerActive,
+      lens,
       reducedMotion,
       opacity = 1,
     } = params;
@@ -161,7 +192,9 @@ export class DotsPoints {
     renderer.getDrawingBufferSize(this.bufferSize);
     const projY = camera.projectionMatrix.elements[5];
     const sizeAdapt = Math.max(0.58, Math.min(1.12, anchorWidth / 6.2));
-    this.material.blending = tone >= 0.45 ? NormalBlending : AdditiveBlending;
+    this.setRenderMode(tone >= 0.15 ? "light" : "dark");
+    this.spotDisc.set(spotCx, spotCy, spotRadius);
+    this.pointerWorld.set(pointerX, pointerY);
 
     const u = this.material.uniforms;
     u.uPosTex.value = posTex;
@@ -174,6 +207,8 @@ export class DotsPoints {
     u.uBoneMixA.value = boneMixA;
     u.uBoneMixB.value = boneMixB;
     u.uTone.value = tone;
+    u.uPointerActive.value = pointerActive ? 1 : 0;
+    u.uLens.value = lens;
     u.uReducedMotion.value = reducedMotion ? 1 : 0;
     u.uReveal.value = reveal;
     u.uOpacity.value = opacity;
@@ -193,6 +228,9 @@ export class DotsPoints {
   }
 
   dispose() {
+    this.renderMode = "dark";
+    this.spotDisc.set(0, 0, 0);
+    this.pointerWorld.set(0, 0);
     this.impact.geometry.dispose();
     this.impact.material.dispose();
     this.geometry.dispose();

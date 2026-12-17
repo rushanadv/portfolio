@@ -7,13 +7,18 @@ import {
   UnsignedByteType,
 } from "three";
 import { dotsConfig } from "./config";
-import { sampleRgbaBuffer, type SampleBufferOptions } from "./sampleBuffer";
+import {
+  sampleRgbaBuffer,
+  type PortraitSampleMode,
+  type SampleBufferOptions,
+} from "./sampleBuffer";
 
 export type ImageFormationSource = {
   kind: "image";
   src: string;
   fit?: "contain" | "cover";
   vignette?: boolean;
+  sampleMode?: PortraitSampleMode;
 };
 
 export type TextFormationSource = {
@@ -214,7 +219,7 @@ async function sampleImageOnMain(source: ImageFormationSource, count: number) {
 
   const imgData = ctx.getImageData(0, 0, w, h);
   return sampleRgbaBuffer(imgData.data, w, h, count, {
-    mode: dotsConfig.sampleMode,
+    mode: source.sampleMode ?? dotsConfig.sampleMode,
     depthScale: dotsConfig.depthScale,
     colorMode: "photo",
     vignette: source.vignette ?? false,
@@ -223,6 +228,7 @@ async function sampleImageOnMain(source: ImageFormationSource, count: number) {
 }
 
 async function sampleImageSource(source: ImageFormationSource, count: number) {
+  const mode = source.sampleMode ?? dotsConfig.sampleMode;
   const w = getWorker();
   if (w && typeof createImageBitmap !== "undefined") {
     const id = nextJobId++;
@@ -240,7 +246,7 @@ async function sampleImageSource(source: ImageFormationSource, count: number) {
           src: source.src,
           fit: source.fit ?? "contain",
           count,
-          mode: dotsConfig.sampleMode,
+          mode,
           depthScale: dotsConfig.depthScale,
           vignette: source.vignette ?? false,
         });

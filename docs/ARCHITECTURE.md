@@ -174,13 +174,20 @@ The stage caches anchor and body-copy bounds in document coordinates, refreshing
 - **Touch gestures:** Passive listeners on `window` preserve native scroll. Touch positions keep updating through `touchmove` after the browser cancels pointer gestures; tap (`< 180ms`, `< 14px` movement) = shockwave blast, touch drag = repel, steady long-press (`>= 180ms`) = orbital attract, `pointerup`/`pointercancel` = release with overshoot.
 - **Reduced motion (`prefers-reduced-motion: reduce`):** Pointer forces, turbulence, tilt, and particle flight are disabled; formations cross-fade cleanly in place (`opacity` dips to `0` at `t = 0.5` where positions swap cleanly).
 
-### Gotchas for Codex
+### Light render mode & Spotlight disc
 
-1. **Tone inversion (`Capabilities`):** `DotsStage` reads `useV4.getState().section === "capabilities"` to drive `uTone` (`0 → 1`) and switch from `AdditiveBlending` (bone/photo over `#0b0b0c` ink) to `NormalBlending` (`#0b0b0c` ink dots over `#ece9e2` bone). If you add another light section, extend `wantTone` in `DotsStage.tsx` (and `.v4-backdrop-light` in `v4.css`).
-2. **Data-driven content:** Keep `siteFormations.ts` reading counts and titles from `src/content/site.ts` (`origin.kind === "hackathon"`, `monthsBuilding`, `projectCountFloor`, `projects.filter((p) => p.featured)`).
-3. **Interactive controls vs shockwaves:** Clicks on `a`, `button`, `input`, `textarea`, `select`, `summary`, `[role="button"]`, `[contenteditable]`, open dialogs, and `[data-dots-debug]` are ignored by hold and blast. Active text selections also suppress holds and blasts. Wrap custom clickable Easter eggs (e.g. `DO NOT PRESS`, `⌘K` palette) in `<button>` / `[role="button"]` or `data-dots-debug` if they shouldn't also fire a canvas click blast, or call `dots.burst(...)` explicitly.
+- **`DotsPoints.setRenderMode("dark" | "light")`:** When `uTone >= 0.15`, `DotsPoints` switches `ShaderMaterial.blending` from `AdditiveBlending` to `NormalBlending` so ink particles (`#0b0b0c`) plus accent sparks (`#ff4f1f`) render crisp and un-washed over bone (`#ece9e2`). `DotsPoints.dispose()` resets uniforms and disposes shader materials and geometry cleanly.
+- **Spotlight disc masking (`uSpotDisc`):** `v4Signal.spotlight` passes the viewport-aligned circular bone spotlight's world center and radius (`cx`, `cy`, `radiusWorld`) each frame with zero heap allocations. Inside the disc (`discMask`), particles invert toward `uInk` with boosted alpha contrast; outside the disc over `#0b0b0c`, ambient dust stays bone-colored.
+- **Soft cursor lens (`uLens`):** Inside the spotlight, `velocityFragmentShader` softens tangential swirl (`×0.12`) and widens radial lens displacement (`×1.55`), while `pointsVertexShader` swells points near `uPointerWorld` (`×1.36`) like an optical magnifier.
+- **Debug switches:** `?dots=debug&tone=light|dark` forces light/dark render mode; `?dots=debug&workDots=auto|image|text` switches featured project sampling between the per-project spotlight pick (`docsdrive`/`vaani` dark-sampled images, `nyaylink`/`sword-history` display typography) and forced modes.
+
+### Gotchas & conventions
+
+1. **Tone inversion (`ProjectsSpotlight`):** `DotsStage` drives `uTone` and `uSpotDisc` from `v4Signal.spotlight` as the bone disc opens and collapses on Chapter `02 Projects` (unless overridden via `dotsConfig.toneMode`).
+2. **Data-driven content:** Keep `siteFormations.ts` reading counts and titles from `src/content/site.ts` and `src/content/certificates.ts`.
+3. **Interactive controls vs shockwaves:** Clicks on `a`, `button`, `input`, `textarea`, `select`, `summary`, `[role="button"]`, `[contenteditable]`, open dialogs, and `[data-dots-debug]` are ignored by hold and blast.
 4. **No `window.scrollTo` while Lenis is active:** Use `scrollToElement()` from `@/lib/lenis` for programmatic jumps so Lenis stays in sync with `ScrollTrigger`.
-5. **URL debug switches:** `?dots=debug` opens the tuning panel; `?dots=debug&tier=high|mid|low|2d` locks a tier for testing; `?dots=debug&sample=dark|bright` switches portrait sampling; `?dots=debug&workDots=image|text` switches Work card formations.
+5. **URL debug switches:** `?dots=debug` opens the tuning panel; `?dots=debug&tier=high|mid|low|2d` locks a tier for testing; `?dots=debug&sample=dark|bright` switches portrait sampling; `?dots=debug&workDots=auto|image|text` switches Spotlight formations; `?dots=debug&certsDots=cards|count` switches Certificate formations; `?dots=debug&tone=auto|dark|light` switches light render mode.
 
 ## Accessibility & Performance Safeguards
 

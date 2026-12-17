@@ -1,6 +1,30 @@
 import { certificates } from "@/content/certificates";
 import { hackathonCount, heroMetrics, site } from "@/content/site";
+import type { WorkDotsMode } from "./config";
 import { registerFormation, resolveFormation } from "./formations";
+
+/**
+ * Per-project spotlight presentation pick:
+ * - DocsDrive & Vaani have clean iconic silhouettes (CRT monitor / 3D emerald hand)
+ *   that read vividly as dark-sampled dot forms inside the bone spotlight.
+ * - NyayLink & Sword History have dense/dark full-frame compositions, so clean
+ *   display typography reads sharper on the disc.
+ */
+export const SPOTLIGHT_PROJECT_MODES: Record<string, "image" | "text"> = {
+  docsdrive: "image",
+  vaani: "image",
+  nyaylink: "text",
+  "sword-history": "text",
+};
+
+export function getSpotlightFormationId(
+  slug: string,
+  workMode: WorkDotsMode = "auto",
+): string {
+  const mode =
+    workMode === "auto" ? (SPOTLIGHT_PROJECT_MODES[slug] ?? "text") : workMode;
+  return mode === "image" ? `project-image:${slug}` : `project:${slug}`;
+}
 
 let registered = false;
 
@@ -313,6 +337,10 @@ export function ensureSiteFormations() {
         src: project.coverImage,
         fit: "contain",
         vignette: false,
+        sampleMode:
+          project.slug === "vaani" || project.slug === "docsdrive"
+            ? "dark"
+            : "bright",
       });
     }
   }
@@ -391,7 +419,7 @@ export function getSiteFormationIds(): string[] {
     "portrait",
     "name",
     "stats",
-    ...featured.map((p) => `project:${p.slug}`),
+    ...featured.map((p) => getSpotlightFormationId(p.slug, "auto")),
     "certificates",
     "robotics",
     "opensource",

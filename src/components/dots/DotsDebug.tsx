@@ -9,13 +9,14 @@ import {
   type CertsDotsMode,
   type DotsConfig,
   type PortraitSampleMode,
+  type ToneMode,
   type WorkDotsMode,
 } from "@/lib/dots/config";
 import type { GpuTier } from "@/lib/dots/tiers";
 
 type NumericKey = Exclude<
   keyof DotsConfig,
-  "sampleMode" | "workMode" | "certsMode"
+  "sampleMode" | "workMode" | "certsMode" | "toneMode"
 >;
 
 const SLIDERS: {
@@ -124,12 +125,19 @@ export function DotsDebug() {
     dotsRuntime.debugSetCertsMode?.(mode);
   };
 
+  const setToneMode = (mode: ToneMode) => {
+    dotsConfig.toneMode = mode;
+    setValues((prev) => ({ ...prev, toneMode: mode }));
+    dotsRuntime.debugSetToneMode?.(mode);
+  };
+
   const reset = () => {
     Object.assign(dotsConfig, DEFAULT_DOTS_CONFIG);
     setValues({ ...DEFAULT_DOTS_CONFIG });
     dotsRuntime.debugSetSampleMode?.(DEFAULT_DOTS_CONFIG.sampleMode);
     dotsRuntime.debugSetWorkMode?.(DEFAULT_DOTS_CONFIG.workMode);
     dotsRuntime.debugSetCertsMode?.(DEFAULT_DOTS_CONFIG.certsMode);
+    dotsRuntime.debugSetToneMode?.(DEFAULT_DOTS_CONFIG.toneMode);
   };
 
   return (
@@ -240,7 +248,7 @@ export function DotsDebug() {
           </div>
 
           <div style={{ display: "flex", gap: 4 }}>
-            {(["text", "image"] as const).map((wm) => (
+            {(["auto", "text", "image"] as const).map((wm) => (
               <button
                 key={wm}
                 type="button"
@@ -263,6 +271,34 @@ export function DotsDebug() {
                 }}
               >
                 work: {wm}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", gap: 4 }}>
+            {(["auto", "dark", "light"] as const).map((tm) => (
+              <button
+                key={tm}
+                type="button"
+                onClick={() => setToneMode(tm)}
+                style={{
+                  flex: 1,
+                  padding: "4px 0",
+                  border: "1px solid",
+                  borderColor:
+                    values.toneMode === tm
+                      ? "#ff4f1f"
+                      : "rgba(236,233,226,0.16)",
+                  background:
+                    values.toneMode === tm
+                      ? "rgba(255,79,31,0.16)"
+                      : "transparent",
+                  color: "#ece9e2",
+                  borderRadius: 3,
+                  font: "inherit",
+                }}
+              >
+                tone: {tm}
               </button>
             ))}
           </div>

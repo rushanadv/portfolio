@@ -66,4 +66,14 @@ export const v4Signal = {
   pointer: { x: 0, y: 0, active: false },
   /** Index of the featured work card nearest the middle of the screen. */
   workCard: 0,
+  /** Spotlight stage state synced per-frame without React re-renders. */
+  spotlight: {
+    active: false,
+    tone: 0,
+    cx: 0,
+    cy: 0,
+    radiusWorld: 0,
+    lens: 0,
+    formationId: "project-image:docsdrive",
+  },
 };

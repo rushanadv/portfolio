@@ -1,7 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { site } from "@/content/site";
 import { ChapterCard } from "../ChapterCard";
-import { FeaturedWork } from "../FeaturedWork";
+import { ProjectsSpotlight, dispatchSpotlightExit } from "../ProjectsSpotlight";
 import { Line } from "../Reveal";
 import { WorkList } from "../WorkList";
 
@@ -26,20 +28,21 @@ export function ProjectsChapter() {
         meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
       />
 
-      <div className="v4-featured">
-        <FeaturedWork
-          projects={featured.map((project) => ({
-            slug: project.slug,
-            title: project.title,
-            year: project.year,
-            origin: project.origin?.label ?? "Project",
-            detail: project.origin?.detail ?? "",
-            summary: project.summary,
-            stack: project.stack,
-            cover: project.coverImage ?? null,
-          }))}
-        />
-      </div>
+      <ProjectsSpotlight
+        projects={featured.map((project) => ({
+          slug: project.slug,
+          title: project.title,
+          year: project.year,
+          role: project.role,
+          origin: project.origin?.label ?? "Project",
+          detail: project.origin?.detail ?? "",
+          summary: project.summary,
+          stack: project.stack,
+          cover: project.coverImage ?? null,
+          liveUrl: project.links.live,
+          sourceUrl: project.links.source,
+        }))}
+      />
 
       {rest.length > 0 && (
         <div className="v4-more">
@@ -60,7 +63,12 @@ export function ProjectsChapter() {
         </div>
       )}
 
-      <Link className="v4-link-big" href="/work" data-cursor="Open">
+      <Link
+        className="v4-link-big"
+        href="/work"
+        data-cursor="Open"
+        onClick={(event) => dispatchSpotlightExit(event.clientX, event.clientY)}
+      >
         See all projects <span aria-hidden="true">→</span>
       </Link>
     </section>

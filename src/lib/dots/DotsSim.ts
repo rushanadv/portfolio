@@ -40,6 +40,7 @@ export interface SimStepParams {
   scrollVel: number;
   viewHeight: number;
   morph: number;
+  lens: number;
   reducedMotion: boolean;
 }
 
@@ -163,6 +164,7 @@ export class DotsSim {
       uOrbitForce: { value: dotsConfig.orbitForce },
       uScrollVel: { value: 0 },
       uScrollForce: { value: dotsConfig.scrollForce },
+      uLens: { value: 0 },
       uReducedMotion: { value: reducedMotion ? 1 : 0 },
     };
 
@@ -253,6 +255,7 @@ export class DotsSim {
     vu.uOrbitForce.value = dotsConfig.orbitForce;
     vu.uScrollVel.value = params.scrollVel;
     vu.uScrollForce.value = dotsConfig.scrollForce;
+    vu.uLens.value = params.lens;
     vu.uReducedMotion.value = params.reducedMotion ? 1 : 0;
 
     const pu = this.posVar.material.uniforms;

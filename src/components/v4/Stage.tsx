@@ -124,7 +124,9 @@ export function Stage() {
           ))}
         </svg>
       </div>
-      <div className="v4-backdrop-light" aria-hidden="true" />
+      <div className="v4-backdrop-light" aria-hidden="true">
+        <div className="v4-spotlight-disc" />
+      </div>
       {hasWebGL && (
         <StageCanvas
           tier={tier}

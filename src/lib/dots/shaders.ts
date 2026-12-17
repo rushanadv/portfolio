@@ -99,6 +99,7 @@ uniform float uOrbitForce;
 uniform float uScrollVel;
 uniform float uScrollForce;
 uniform float uReducedMotion;
+uniform float uLens;
 
 ${FLOW_FIELD}
 ${TARGET_HELPER}
@@ -198,18 +199,21 @@ void main() {
     acc.z += sin(seed * 6.2831) * pMid * 3.2;
   }
 
-  // Pointer hover repel with tangential sand swirl.
+  // Pointer hover repel with tangential sand swirl (or soft optical lens inside spotlight).
   if (uPointerActive > 0.5 && uAttract < 0.5) {
     vec2 d = pos.xy - uPointer;
     float dist = length(d);
-    if (dist < uRepelRadius) {
-      float q = 1.0 - dist / max(uRepelRadius, 0.001);
+    float effRadius = uRepelRadius * mix(1.0, 1.55, uLens);
+    if (dist < effRadius) {
+      float q = 1.0 - dist / max(effRadius, 0.001);
       float falloff = q * q * (3.0 - 2.0 * q);
       vec2 dir = dist > 1e-4 ? d / dist : vec2(cos(seed * 6.2831), sin(seed * 6.2831));
       vec2 tang = vec2(-dir.y, dir.x) * (fract(seed * 31.7) > 0.5 ? 1.0 : -1.0);
-      vec2 drag = clamp(uPointerVel, vec2(-8.0), vec2(8.0)) * 0.55;
+      vec2 drag = clamp(uPointerVel, vec2(-8.0), vec2(8.0)) * mix(0.55, 0.18, uLens);
       float zLift = (seed - 0.5) * 0.55 * uRepelForce;
-      acc += vec3(dir * uRepelForce + tang * uSwirlForce + drag, zLift) * falloff;
+      float radForce = uRepelForce * mix(1.0, 0.78, uLens);
+      float swirlForce = uSwirlForce * mix(1.0, 0.12, uLens);
+      acc += vec3(dir * radForce + tang * swirlForce + drag, zLift) * falloff;
     }
   }
 
@@ -291,6 +295,10 @@ uniform float uPointContrast;
 uniform float uBoneMixA;
 uniform float uBoneMixB;
 uniform float uTone;
+uniform vec3 uSpotDisc;
+uniform vec2 uPointerWorld;
+uniform float uPointerActive;
+uniform float uLens;
 uniform float uReducedMotion;
 uniform float uReveal;
 uniform float uOpacity;
@@ -324,17 +332,24 @@ void main() {
   float pointContrast = uPointContrast * (1.0 - smoothstep(0.48, 0.85, boneMix));
   float speedScale = 1.0 + 0.45 * speed;
   float textScale = mix(1.0, 0.90, smoothstep(0.6, 1.0, boneMix));
-  float worldSize = uPointSize * 0.032 * textScale * sizeJitter * speedScale * (1.0 + isSpark * 0.25) * mix(1.0, mix(0.72, 1.15, highlight), pointContrast);
+  float lensDist = length(posData.xy - uPointerWorld);
+  float lensRim = exp(-pow(lensDist / 0.85, 2.0)) * uLens * uPointerActive;
+  float worldSize = uPointSize * 0.032 * textScale * sizeJitter * speedScale * (1.0 + lensRim * 0.36) * (1.0 + isSpark * 0.25) * mix(1.0, mix(0.72, 1.15, highlight), pointContrast);
   gl_PointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.5, uMaxPointSize);
+
+  float hasDisc = step(0.01, uSpotDisc.z);
+  float discDist = length(posData.xy - uSpotDisc.xy);
+  float discMask = 1.0 - smoothstep(max(0.0, uSpotDisc.z - 0.14), uSpotDisc.z + 0.14, discDist);
+  float localTone = uTone * mix(1.0, discMask, hasDisc);
 
   vec3 baseCol = mix(colData.rgb, uBone, boneMix);
   vec3 col = mix(baseCol, uAccent, isSpark * (0.86 + 0.14 * speed));
   col = mix(col, mix(uBone, uAccent, isSpark), speed * 0.38);
-  col = mix(col, uInk, uTone * (1.0 - isSpark * 0.92));
+  col = mix(col, uInk, localTone * (1.0 - isSpark * 0.90));
 
   float fade = uReducedMotion > 0.5 ? abs(uMorph * 2.0 - 1.0) : 1.0;
   float formMask = smoothstep(0.12, 0.35, colData.a);
-  float toneAlphaBoost = mix(1.0, mix(0.35, 2.2, formMask), uTone);
+  float toneAlphaBoost = mix(1.0, mix(0.32, 2.35, formMask), localTone);
 
   vColor = col;
   float grain = (0.64 + 0.50 * fract(seed * 92.31)) * mix(1.0, mix(0.39, 2.0, highlight), pointContrast);
