@@ -9,7 +9,7 @@ export function SectionCounter() {
   return (
     <p className="v4-counter v4-label" aria-hidden="true">
       <span key={section}>
-        {num} — {sectionLabels[section]}
+        {num} · {sectionLabels[section]}
       </span>
     </p>
   );

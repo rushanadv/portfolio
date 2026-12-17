@@ -166,15 +166,16 @@ html[data-v4-js] .v4-stack-group li {
     color 0.35s var(--ease),
     border-color 0.35s var(--ease);
 }
-.v4-pill:hover {
+.v4-pill:is(:hover, :focus-visible) {
   border-color: var(--bone);
+  background: rgb(236 233 226 / 0.08);
 }
 .v4 .v4-pill--solid {
   border-color: var(--bone);
   color: var(--ink);
   background: var(--bone);
 }
-.v4 .v4-pill--solid:hover {
+.v4 .v4-pill--solid:is(:hover, :focus-visible) {
   border-color: var(--accent);
   color: var(--ink);
   background: var(--accent);
@@ -330,11 +331,19 @@ html[data-v4-js] .v4-stack-group li {
   transform-origin: right;
   transition: transform 0.5s var(--ease);
 }
-.v4-header nav a:hover::after,
+.v4-header nav a:is(:hover, :focus-visible)::after,
 .v4-header nav a[aria-current]::after,
-.v4-footer a:hover::after {
+.v4-footer a:is(:hover, :focus-visible)::after,
+.v4-scroll-cue:is(:hover, :focus-visible) {
   transform: scaleX(1);
   transform-origin: left;
+}
+.v4-scroll-cue:is(:hover, :focus-visible) {
+  color: var(--bone);
+}
+.v4-wordmark:is(:hover, :focus-visible),
+.v4-sound:is(:hover, :focus-visible) {
+  color: var(--accent);
 }
 .v4-header-end {
   justify-self: end;
@@ -397,17 +406,18 @@ html[data-v4-js] .v4-stack-group li {
   z-index: 40;
   left: var(--pad);
   bottom: 20px;
-  color: #fff;
-  mix-blend-mode: difference;
+  padding: 7px 12px;
+  border: 1px solid rgb(236 233 226 / 0.24);
+  border-radius: 3px;
+  background: rgb(11 11 12 / 0.86);
+  backdrop-filter: blur(8px);
+  color: var(--bone);
   overflow: hidden;
+  pointer-events: none;
 }
 .v4-counter span {
   display: block;
   animation: v4-rise 0.8s var(--ease) both;
-}
-html:is([data-v4-section="me"], [data-v4-section="contact"]) .v4-counter {
-  opacity: 0;
-  transition-delay: 0s;
 }
 html:not([data-v4-live]) .v4-counter,
 html:not([data-v4-live]) .v4-header {
@@ -584,7 +594,7 @@ html[data-v4-cursor] :is(input, textarea, select, [contenteditable="true"]) {
   grid-template-rows: auto 1fr auto;
   gap: clamp(14px, 2.5vh, 28px);
   min-height: 100svh;
-  padding: calc(68px + 1.5vh) var(--pad) 24px;
+  padding: calc(68px + 1.5vh) var(--pad) 64px;
   outline: none;
 }
 .v4-hero-spread {
@@ -647,9 +657,9 @@ html[data-v4-gl] .v4-hero-portrait img {
 }
 .v4-hero-title {
   margin: 0;
-  font-size: clamp(46px, 7.2vw, 140px);
+  font-size: clamp(46px, 9.5vw, 168px);
   font-weight: 500;
-  line-height: 0.89;
+  line-height: 0.88;
   letter-spacing: -0.068em;
 }
 .v4-hero-title em {
@@ -661,18 +671,18 @@ html[data-v4-gl] .v4-hero-portrait img {
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
-  margin-top: 28px;
+  margin-top: 20px;
 }
 .v4-hero-contributions {
   margin: 0;
   text-align: right;
 }
 .v4-hero-intro {
-  max-width: 34ch;
+  max-width: 54ch;
   margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--dim);
+  font-size: clamp(16px, 1.15vw, 18px);
+  line-height: 1.5;
+  color: var(--copy);
 }
 .v4-scroll-cue {
   display: inline-flex;
@@ -686,7 +696,7 @@ html[data-v4-gl] .v4-hero-portrait img {
 .v4-scroll-cue i {
   position: relative;
   width: 1px;
-  height: 44px;
+  height: 24px;
   overflow: hidden;
   background: var(--line);
 }
@@ -744,13 +754,23 @@ html[data-v4-gl] .v4-hero-portrait img {
 }
 .v4-chapter-title {
   margin: 0;
-  font-size: clamp(48px, 8vw, 144px);
+  font-size: clamp(42px, 13.5vw, 200px);
   font-weight: 500;
-  line-height: 0.88;
-  letter-spacing: -0.064em;
+  line-height: 0.84;
+  letter-spacing: -0.068em;
+}
+.v4-chapter-title .v4-line > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.14em;
+  row-gap: 0.06em;
 }
 .v4-chapter-title em {
+  font-size: 0.44em;
+  line-height: 0.9;
   color: var(--dim);
+  letter-spacing: -0.025em;
   padding-right: 0.04em;
 }
 .v4-chapter-card--compact {
@@ -779,9 +799,9 @@ html[data-v4-gl] .v4-hero-portrait img {
 /* Chapter spreads position the canvas anchors alongside their DOM text. */
 .v4-formation-spread {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(30px, 7vw, 132px);
+  gap: clamp(24px, 5vw, 84px);
 }
 .v4-formation-spread > * {
   min-width: 0;
@@ -830,14 +850,15 @@ html[data-v4-gl] .v4-formation-fallback {
 .v4-about-body {
   display: grid;
   gap: 1.1em;
-  font-size: clamp(17px, 1.35vw, 21px);
-  line-height: 1.46;
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.5;
   letter-spacing: -0.012em;
+  color: var(--copy);
 }
 .v4-about-body p {
   margin: 0;
-  color: var(--dim);
-  max-width: 44ch;
+  color: var(--copy);
+  max-width: 56ch;
 }
 .v4-metrics {
   display: flex;
@@ -867,8 +888,9 @@ html[data-v4-gl] .v4-formation-fallback {
   font-size: 14px;
   transition: border-color 0.4s var(--ease);
 }
-.v4-now:hover {
+.v4-now:is(:hover, :focus-visible) {
   border-color: var(--bone);
+  color: var(--bone);
 }
 .v4-live {
   width: 7px;
@@ -933,10 +955,10 @@ html[data-v4-gl] .v4-formation-fallback {
   transform: translateX(clamp(8px, 1.5vw, 24px));
 }
 .v4-work-summary {
-  max-width: 40ch;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--dim);
+  max-width: 54ch;
+  font-size: clamp(16px, 1.1vw, 17px);
+  line-height: 1.48;
+  color: var(--copy);
 }
 .v4-work-preview {
   position: fixed;
@@ -1033,7 +1055,10 @@ html[data-v4-gl] .v4-formation-fallback {
 .v4-link-big span {
   transition: transform 0.5s var(--ease);
 }
-.v4-link-big:hover span {
+.v4-link-big:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.v4-link-big:is(:hover, :focus-visible) span {
   transform: translateX(8px);
 }
 
@@ -1146,8 +1171,9 @@ html[data-v4-gl] .v4-formation-fallback {
   list-style: none;
 }
 .v4-used-list li {
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: -0.01em;
+  color: var(--copy);
   transition: opacity 0.35s var(--ease);
 }
 .v4-used-list li[data-dimmed] {
@@ -1173,7 +1199,7 @@ html[data-v4-gl] .v4-formation-fallback {
   background: var(--accent);
   transform: scaleX(1);
 }
-.v4-used-list a:hover::after {
+.v4-used-list a:is(:hover, :focus-visible)::after {
   transform: scaleX(1);
 }
 
@@ -1492,10 +1518,10 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
 .v4-robotics-item p,
 .v4-oss-summary {
   margin: 0;
-  color: var(--dim);
-  font-size: 15px;
-  line-height: 1.45;
-  max-width: 48ch;
+  color: var(--copy);
+  font-size: clamp(16px, 1.15vw, 18px);
+  line-height: 1.5;
+  max-width: 58ch;
 }
 .v4-robotics-media {
   display: grid;
@@ -1622,7 +1648,8 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
   font-style: italic;
 }
 .v4-contact-grid {
-  max-width: 780px;
+  width: calc((100% - clamp(24px, 5vw, 84px)) / 2.15);
+  max-width: none;
   margin: clamp(18px, 2.8vh, 32px) 0 clamp(24px, 4vh, 44px) auto;
 }
 .v4-contact-direct {
@@ -1639,9 +1666,10 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
     no-repeat;
   transition: background-size 0.6s var(--ease);
 }
-.v4-email:hover {
+.v4-email:is(:hover, :focus-visible) {
   background-size: 0 1px;
   background-position: 100% 100%;
+  color: var(--accent);
 }
 .v4-buttons {
   display: flex;
@@ -1765,7 +1793,7 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
     color 0.35s var(--ease),
     opacity 0.3s var(--ease);
 }
-.v4-send:hover:not(:disabled) {
+.v4-send:is(:hover, :focus-visible):not(:disabled) {
   background: var(--accent);
   color: var(--ink);
 }
@@ -1856,6 +1884,10 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
   }
   .v4-form-fields {
     grid-template-columns: 1fr;
+  }
+  .v4-contact-grid {
+    width: 100%;
+    margin-left: 0;
   }
   .v4-work-preview {
     display: none;
@@ -2059,10 +2091,10 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
 }
 .v4-card-summary {
   margin: 0;
-  max-width: 42ch;
-  font-size: clamp(15px, 1.15vw, 18px);
-  line-height: 1.42;
-  color: var(--dim);
+  max-width: 56ch;
+  font-size: clamp(16px, 1.15vw, 18px);
+  line-height: 1.5;
+  color: var(--copy);
 }
 .v4-chips {
   display: flex;
@@ -2104,11 +2136,8 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
 .v4-card-cta:is(:hover, :focus-visible) span {
   transform: translateX(6px);
 }
-.v4-more {
-  margin-top: clamp(40px, 8vh, 100px);
-}
 .v4-more > .v4-label {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
 }
 
 /* ---------- v4 pages (/work, /work/[slug]) ---------- */
@@ -2164,9 +2193,9 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
   font: 500 9px/1 var(--mono);
   opacity: 0.7;
 }
-.v4-chip:hover {
+.v4-chip:is(:hover, :focus-visible) {
   color: var(--bone);
-  border-color: var(--faint);
+  border-color: var(--bone);
 }
 .v4-chip[aria-pressed="true"] {
   color: var(--ink);
@@ -2276,7 +2305,7 @@ html[data-v4-js] .v4-certs-grid:not([data-shown]) .v4-cert-thumb img {
 .v4-back {
   transition: color 0.3s var(--ease);
 }
-.v4-back:hover {
+.v4-back:is(:hover, :focus-visible) {
   color: var(--bone);
 }
 .v4-case-title {
@@ -3206,6 +3235,9 @@ html[data-v4-idle] .v4 :is(main, .v4-header, .v4-counter) {
 }
 .v4-tx-track[data-transition="me"] .v4-tx-sticky {
   min-height: 100svh;
+}
+.v4-tx-track[data-transition="projects"] .v4-tx-sticky {
+  min-height: clamp(640px, 84svh, 780px);
 }
 .v4-tx-track[data-transition="me"] .v4-tx-slot {
   padding-top: 0;

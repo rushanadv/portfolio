@@ -6,9 +6,10 @@
   --ink: #0b0b0c;
   --ink-2: #141415;
   --bone: #ece9e2;
-  --dim: rgb(236 233 226 / 0.58);
-  --faint: rgb(236 233 226 / 0.34);
-  --line: rgb(236 233 226 / 0.13);
+  --copy: rgb(236 233 226 / 0.9);
+  --dim: rgb(236 233 226 / 0.78);
+  --faint: rgb(236 233 226 / 0.58);
+  --line: rgb(236 233 226 / 0.16);
   --accent: #ff4f1f;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
@@ -43,9 +44,9 @@ body {
   color: var(--ink);
 }
 :focus-visible {
-  outline: 1.5px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 button,
 a {
