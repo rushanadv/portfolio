@@ -71,4 +71,11 @@ export const certificates: Certificate[] = [
     team: "rushan.a26300",
     image: "/img/certs/nsut.webp",
   },
+  {
+    slug: "mits",
+    title: "IEEE HackSynapse 2026 National Level 36-Hours Hackathon",
+    host: "Madhav Institute of Technology and Science",
+    team: "Solo",
+    image: "/img/certs/mits.webp",
+  },
 ];
