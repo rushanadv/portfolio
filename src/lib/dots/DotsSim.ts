@@ -36,6 +36,9 @@ export interface SimStepParams {
   pointerActive: boolean;
   pinMix: number;
   pinSpan: number;
+  solidMix: number;
+  gridSettle: number;
+  ring: number;
   attractX: number;
   attractY: number;
   attract: number;
@@ -161,6 +164,8 @@ export class DotsSim {
       uPointerActive: { value: 0 },
       uPinMix: { value: 0 },
       uPinSpan: { value: 1 },
+      uSolidMix: { value: 0 },
+      uRing: { value: 0 },
       uRepelRadius: { value: 1.2 },
       uRepelForce: { value: dotsConfig.repelForce },
       uSwirlForce: { value: dotsConfig.swirlForce },
@@ -195,6 +200,7 @@ export class DotsSim {
       uAnchorScaleB: { value: this.uAnchorScaleB },
       uTilt: { value: this.uTilt },
       uDt: { value: 0.016 },
+      uGridSettle: { value: 0 },
       uReducedMotion: { value: reducedMotion ? 1 : 0 },
     };
 
@@ -263,6 +269,8 @@ export class DotsSim {
     vu.uPointerActive.value = params.pointerActive ? 1 : 0;
     vu.uPinMix.value = params.pinMix;
     vu.uPinSpan.value = params.pinSpan;
+    vu.uSolidMix.value = params.solidMix;
+    vu.uRing.value = params.ring;
     vu.uRepelRadius.value = params.viewHeight * dotsConfig.repelRadiusPct;
     vu.uRepelForce.value = dotsConfig.repelForce;
     vu.uSwirlForce.value = dotsConfig.swirlForce;
@@ -287,6 +295,7 @@ export class DotsSim {
     pu.uMorph.value = params.morph;
     pu.uDt.value = dt;
     pu.uReducedMotion.value = params.reducedMotion ? 1 : 0;
+    pu.uGridSettle.value = params.gridSettle;
 
     this.gpu.compute();
   }

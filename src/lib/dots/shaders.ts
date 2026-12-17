@@ -1,3 +1,5 @@
+import { slabRingTarget } from "./slabShaders";
+
 // Each component depends only on the other two axes: a bounded, divergence-free flow.
 const FLOW_FIELD = /* glsl */ `
 vec3 curlField(vec3 p) {
@@ -83,6 +85,8 @@ uniform vec2 uPointerVel;
 uniform float uPointerActive;
 uniform float uPinMix;
 uniform float uPinSpan;
+uniform float uSolidMix;
+uniform float uRing;
 uniform float uRepelRadius;
 uniform float uRepelForce;
 uniform float uSwirlForce;
@@ -111,6 +115,7 @@ uniform vec2 uTxAnchor;
 
 ${FLOW_FIELD}
 ${TARGET_HELPER}
+${slabRingTarget}
 
 vec3 computeTransitionTarget(
   vec3 home,
@@ -312,6 +317,16 @@ void main() {
     uTxAnchor
   );
 
+  if (uSolidMix > 0.001) {
+    float arc = sin(staggeredMorph(uMorph, seed) * 3.14159265) * uSolidMix;
+    float phase = seed * 6.2831853;
+    home += vec3(cos(phase) * 0.65, sin(phase) * 0.58, 0.9 + seed * 1.5) * arc;
+  }
+  if (uRing > 0.001) {
+    vec3 ringHome = slabRing(seed, uTxProgress, uViewHeight);
+    home = mix(home, ringHome, uRing);
+  }
+
   vec3 pinAcceleration = vec3(0.0);
   if (uPinMix > 0.001) pinAcceleration = pinSpring(pos.xyz, vel.xyz, home);
   if (uPinMix >= 0.999) {
@@ -325,8 +340,8 @@ void main() {
   float distHome = length(toHome);
 
   float txSpringBoost = (uTxId > 0.5 && uTxProgress > 0.001 && uTxProgress < 0.999) ? 2.4 : 1.0;
-  float springK = uSpring * txSpringBoost * (0.76 + 0.48 * seed);
-  float damp = uDamping * (0.88 + 0.24 * fract(seed * 17.31));
+  float springK = uSpring * txSpringBoost * mix(1.0, 2.7, uSolidMix) * (0.76 + 0.48 * seed);
+  float damp = uDamping * mix(1.0, 2.2, uSolidMix) * (0.88 + 0.24 * fract(seed * 17.31));
 
   // Suppress spring inside the attract vortex so particles stream smoothly to the cursor.
   float attractSuppression = 0.0;
@@ -364,7 +379,8 @@ void main() {
   float mt = staggeredMorph(uMorph, seed);
   float pMid = sin(mt * 3.14159265);
   float scrollTurb = min(abs(uScrollVel), 80.0) * 0.08 * uScrollForce;
-  float totalCurl = uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5;
+  float totalCurl = (uCurlAmp * (0.45 + 0.55 * fract(seed * 7.13)) + scrollTurb + pMid * 6.5)
+    * (1.0 - max(uSolidMix, uRing));
   if (totalCurl > 0.001) {
     vec3 curl = curlField(pos.xyz * uCurlFreq + vec3(0.0, uTime * 0.16, seed * 0.7));
     acc += curl * totalCurl;
@@ -395,9 +411,10 @@ void main() {
 
   vec3 nextVel = vel.xyz + mix(acc, pinAcceleration, uPinMix) * uDt;
   float mag = length(nextVel);
-  if (mag > 18.0) {
-    nextVel = nextVel * (18.0 / mag);
-    mag = 18.0;
+  float speedLimit = mix(18.0, 48.0, max(uSolidMix, uRing));
+  if (mag > speedLimit) {
+    nextVel = nextVel * (speedLimit / mag);
+    mag = speedLimit;
   }
 
   float speedNorm = clamp(mag / 6.0, 0.0, 1.0);
@@ -417,6 +434,7 @@ uniform vec2 uAnchorScaleB;
 uniform vec2 uTilt;
 uniform float uDt;
 uniform float uReducedMotion;
+uniform float uGridSettle;
 
 ${TARGET_HELPER}
 
@@ -425,7 +443,8 @@ void main() {
   vec4 pos = texture2D(texturePosition, uv);
   vec4 vel = texture2D(textureVelocity, uv);
 
-  if (uReducedMotion > 0.5) {
+  vec3 nextPos = pos.xyz + vel.xyz * uDt;
+  if (uReducedMotion > 0.5 || uGridSettle > 0.0) {
     vec4 tA = texture2D(uTargetPosA, uv);
     vec4 tB = texture2D(uTargetPosB, uv);
     vec3 home = computeHomeTarget(
@@ -440,11 +459,14 @@ void main() {
       uTilt,
       uReducedMotion
     );
-    gl_FragColor = vec4(home, pos.w);
-    return;
+    // Recenter long anchor jumps promptly. At rest only correct slow pins,
+    // so pointer forces and the spring's overshoot still show.
+    float relax = (1.0 - exp(-uDt * 6.5)) * uGridSettle;
+    float nearRest = 1.0 - smoothstep(0.3, 2.1, length(vel.xyz));
+    float longJump = smoothstep(8.0, 30.0, length(home - pos.xyz));
+    nextPos = uReducedMotion > 0.5 ? home : mix(nextPos, home, relax * max(nearRest, longJump));
   }
 
-  vec3 nextPos = pos.xyz + vel.xyz * uDt;
   gl_FragColor = vec4(nextPos, pos.w);
 }
 `;

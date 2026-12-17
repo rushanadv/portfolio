@@ -307,6 +307,7 @@ export function ensureSiteFormations() {
 
   const formattedName = site.name.toUpperCase().split(/\s+/).join("\n");
   registerFormation("name", {
+    voxel: true,
     kind: "text",
     text: formattedName,
     font: "sans",
@@ -315,6 +316,7 @@ export function ensureSiteFormations() {
   });
 
   registerFormation("stats", {
+    voxel: true,
     kind: "text",
     text: heroMetrics.map(({ value }) => value).join(" / "),
     font: "sans",
@@ -346,11 +348,13 @@ export function ensureSiteFormations() {
   }
 
   registerFormation("certificates", {
+    voxel: true,
     kind: "points",
     build: buildStackedCardsPoints,
   });
 
   registerFormation("certificates-count", {
+    voxel: true,
     kind: "text",
     text: String(certificates.length),
     font: "sans",
@@ -359,16 +363,19 @@ export function ensureSiteFormations() {
   });
 
   registerFormation("robotics", {
+    voxel: true,
     kind: "points",
     build: buildRoboticsArmPoints,
   });
 
   registerFormation("opensource", {
+    voxel: true,
     kind: "points",
     build: buildContributionGridPoints,
   });
 
   registerFormation("hackathons", {
+    voxel: true,
     kind: "text",
     text: String(hackathonCount),
     font: "sans",
@@ -377,11 +384,11 @@ export function ensureSiteFormations() {
   });
 
   registerFormation("hello", {
+    voxel: true,
     kind: "text",
     text: "hello",
-    font: "serif",
-    weight: 400,
-    italic: true,
+    font: "sans",
+    weight: 700,
     tracking: -0.03,
   });
 

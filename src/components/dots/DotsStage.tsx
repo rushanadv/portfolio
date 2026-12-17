@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import type { PerspectiveCamera } from "three";
+import { Group, type PerspectiveCamera } from "three";
 import { site } from "@/content/site";
 import {
   attachDotsController,
@@ -41,7 +41,7 @@ import {
 } from "@/lib/dots/siteFormations";
 import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
-import { useV4, v4Signal } from "@/lib/v4/store";
+import { useV4, v4Signal, v4Sections } from "@/lib/v4/store";
 import {
   elementToWorldInto,
   getStageBox,
@@ -49,6 +49,8 @@ import {
   stageState,
   type WorldBox,
 } from "@/components/v4/stage/stageState";
+
+import { applyCameraRig, ringEnvelope } from "@/components/v4/stage/cameraRig";
 
 const HOLD_ATTRACT_MS = 180;
 
@@ -58,6 +60,13 @@ interface AnchorEntry {
   el: HTMLElement;
   triggerEl: HTMLElement;
   endTriggerEl: HTMLElement;
+}
+
+interface ChapterRange {
+  id: number;
+  start: number;
+  end: number;
+  variant: number;
 }
 
 interface PairTrigger {
@@ -167,7 +176,9 @@ export function DotsStage({
     emission?: DotsEmission;
   } | null>(null);
 
+  const station = useMemo(() => new Group(), []);
   const pairsRef = useRef<PairTrigger[]>([]);
+  const chapterRanges = useRef<ChapterRange[]>([]);
   const anchorsRef = useRef<AnchorEntry[]>([]);
   const bodyBlocksRef = useRef<HTMLElement[]>([]);
   const fallbackRef = useRef(onFallback2d);
@@ -225,6 +236,9 @@ export function DotsStage({
       pointerActive: false,
       pinMix: 0,
       pinSpan: 1,
+      solidMix: 0,
+      gridSettle: 0,
+      ring: 0,
       attractX: 0,
       attractY: 0,
       attract: 0,
@@ -371,7 +385,8 @@ export function DotsStage({
           sim.impactB,
         );
         const slabs = new DotsSlabs(tierSpec.size, portrait.colTex);
-        scene.add(points.mesh, points.impact, slabs.mesh);
+        station.add(points.mesh, slabs.mesh);
+        scene.add(station, points.impact);
 
         engineRef.current = { sim, points, slabs, tierSpec, portrait };
 
@@ -603,7 +618,8 @@ export function DotsStage({
       s.transient.clear();
       const eng = engineRef.current;
       if (eng) {
-        scene.remove(eng.points.mesh, eng.points.impact, eng.slabs.mesh);
+        station.remove(eng.points.mesh, eng.slabs.mesh);
+        scene.remove(station, eng.points.impact);
         eng.slabs.dispose();
         if (eng.emission) {
           scene.remove(eng.emission.mesh);
@@ -616,7 +632,7 @@ export function DotsStage({
       clearFormationCache();
       document.documentElement.removeAttribute("data-v4-gl");
     };
-  }, [tier, gl, scene]);
+  }, [tier, gl, scene, station]);
 
   // Declarative [data-dots] ScrollTrigger choreography + cached body copy regions.
   useEffect(() => {
@@ -673,7 +689,30 @@ export function DotsStage({
       ScrollTrigger.refresh();
     };
 
-    ScrollTrigger.addEventListener("refresh", invalidateStageBoxes);
+    const syncChapterRanges = () => {
+      invalidateStageBoxes();
+      const ranges: ChapterRange[] = [];
+      for (const track of document.querySelectorAll<HTMLElement>(
+        "[data-transition]",
+      )) {
+        const id =
+          v4Sections.findIndex(
+            (section) => section === track.dataset.transition,
+          ) + 1;
+        const start = Number(track.dataset.txStartY);
+        const end = Number(track.dataset.txEndY);
+        if (id > 0 && end > start) {
+          ranges.push({
+            id,
+            start,
+            end,
+            variant: Number(track.dataset.variant === "b"),
+          });
+        }
+      }
+      chapterRanges.current = ranges;
+    };
+    ScrollTrigger.addEventListener("refresh", syncChapterRanges);
     buildAnchors();
     let resizeTimer = 0;
     const onResize = () => {
@@ -688,7 +727,8 @@ export function DotsStage({
     for (const { el } of anchorsRef.current) observer.observe(el);
     return () => {
       observer.disconnect();
-      ScrollTrigger.removeEventListener("refresh", invalidateStageBoxes);
+      ScrollTrigger.removeEventListener("refresh", syncChapterRanges);
+      chapterRanges.current = [];
       invalidateStageBoxes();
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
@@ -1047,12 +1087,26 @@ export function DotsStage({
     dotsRuntime.toId = toId;
     dotsRuntime.morphT = morphT;
 
-    const txActiveNow =
-      !s.reducedMotion &&
-      v4.intro === "live" &&
-      v4Signal.transition.id > 0 &&
-      v4Signal.transition.progress > 0.002 &&
-      v4Signal.transition.progress < 0.998;
+    // Derive the active pin from scroll bounds, even when crossing several
+    // ScrollTriggers in one frame invokes their leave callbacks out of order.
+    let txId = 0;
+    let txProgress = 0;
+    let txVariant = 0;
+    const ranges = chapterRanges.current;
+    if (!s.reducedMotion && v4.intro === "live") {
+      const y = window.scrollY;
+      for (let i = 0; i < ranges.length; i++) {
+        const range = ranges[i];
+        if (y <= range.start || y >= range.end) continue;
+        const progress = (y - range.start) / (range.end - range.start);
+        if (progress <= 0.002 || progress >= 0.998) continue;
+        txId = range.id;
+        txProgress = progress;
+        txVariant = range.variant;
+        break;
+      }
+    }
+    const txActiveNow = txId > 0;
 
     if (s.override) {
       if (elA && elementToWorldInto(elA, s.tempBox).onScreen) {
@@ -1065,11 +1119,11 @@ export function DotsStage({
       } else {
         fitCenterFallbackInto(formB.aspect, s.boxB);
       }
-    } else if (txActiveNow && v4Signal.transition.id >= 2) {
+    } else if (txActiveNow && txId >= 2) {
       // Center incoming transitions cleanly in the stage viewport while destination anchors sit below the pin.
       fitCenterFallbackInto(formA.aspect, s.boxA);
       fitCenterFallbackInto(formB.aspect, s.boxB);
-      morphT = v4Signal.transition.progress;
+      morphT = txProgress;
     } else {
       if (elA) {
         fitAnchorBoxInto(elA, formA.aspect, s.lastAnchorA, s.tempBox, s.boxA);
@@ -1190,10 +1244,32 @@ export function DotsStage({
       !dotsRuntime.renderPins || txActiveNow
         ? 0
         : (portraitA ? 1 - morphT : 0) + (portraitB ? morphT : 0);
-    const slabMix =
-      s.reducedMotion && portraitA !== portraitB
-        ? Math.max(0, pinMix * 2 - 1)
-        : pinMix * pinMix * (3 - 2 * pinMix);
+    const voxelA = !!formA.slabPitch;
+    const voxelB = !!formB.slabPitch;
+    const useSlabs = dotsRuntime.renderPins;
+    const sectionFlight = txActiveNow && txId >= 2 && !s.override;
+    const ring = sectionFlight && useSlabs ? ringEnvelope(txProgress) : 0;
+    const morphForSlabs = s.reducedMotion ? Number(morphT >= 0.5) : morphT;
+    const slabEligibleA = portraitA || voxelA;
+    const slabEligibleB = portraitB || voxelB;
+    const slabCoverage =
+      (slabEligibleA ? 1 - morphForSlabs : 0) +
+      (slabEligibleB ? morphForSlabs : 0);
+    const calmFade =
+      s.reducedMotion && fromId !== toId ? Math.abs(morphT * 2 - 1) : 1;
+    const voxelMix = (voxelA ? 1 - morphT : 0) + (voxelB ? morphT : 0);
+    const slabMix = useSlabs ? Math.max(slabCoverage, ring) : 0;
+    const travel =
+      s.reducedMotion || fromId === toId ? 0 : Math.sin(Math.PI * morphT);
+    applyCameraRig(
+      camera,
+      station,
+      v4Sections.indexOf(v4.section),
+      sectionFlight ? txId : 0,
+      txProgress,
+      s.reducedMotion,
+      tier === "low",
+    );
     const canTilt = p.active && !s.reducedMotion && tier !== "low";
     const idleMotion = s.reducedMotion ? 0 : idleBlend;
     // Turn around the portrait anchor so the relative camera orbit cannot
@@ -1202,11 +1278,11 @@ export function DotsStage({
     const orbitY = 0.105 + (canTilt ? p.x * 0.14 : s.deviceTiltY);
     const wantTiltX =
       (canTilt ? -p.y * 0.085 : 0) * (1 - pinMix) * (1 - idleMotion) +
-      (!s.reducedMotion ? orbitX * pinMix : 0) +
+      (!s.reducedMotion ? orbitX * pinMix - 0.11 * voxelMix : 0) +
       Math.sin(s.time * 0.23) * 0.28 * idleMotion;
     const wantTiltY =
       (canTilt ? p.x * 0.11 : 0) * (1 - pinMix) * (1 - idleMotion) +
-      (!s.reducedMotion ? orbitY * pinMix : 0) +
+      (!s.reducedMotion ? orbitY * pinMix + 0.14 * voxelMix : 0) +
       Math.sin(s.time * 0.19) * 0.5 * idleMotion;
     const tk = 1 - Math.exp(-dt * 5.5);
     s.tiltX += (wantTiltX - s.tiltX) * tk;
@@ -1246,9 +1322,14 @@ export function DotsStage({
     sp.pointerY = pointerWorldY;
     sp.pointerVx = s.pointerVx;
     sp.pointerVy = s.pointerVy;
-    sp.pointerActive = p.active && !s.reducedMotion && idleMotion < 0.5;
+    sp.pointerActive =
+      p.active && !s.reducedMotion && !sectionFlight && idleMotion < 0.5;
     sp.pinMix = pinMix;
     sp.pinSpan = portraitA ? s.boxA.width : s.boxB.width;
+    sp.solidMix = voxelMix;
+    sp.gridSettle =
+      !txActiveNow && (morphT < 0.01 || morphT > 0.99) ? voxelMix : 0;
+    sp.ring = ring;
     sp.attractX = s.attractPos.x;
     sp.attractY = s.attractPos.y;
     sp.attract = s.attractBlend;
@@ -1256,13 +1337,10 @@ export function DotsStage({
     sp.viewHeight = stageState.view.y;
     sp.morph = morphT;
     sp.lens = spotLens;
-    const txActive = !s.reducedMotion && v4.intro === "live";
-    const txId = txActive ? v4Signal.transition.id : 0;
-    const txProgress = txActive ? v4Signal.transition.progress : 0;
-    const txSimple = tier === "low" || v4Signal.transition.simple > 0.5 ? 1 : 0;
+    const txSimple = tier === "low" || innerWidth < 768 ? 1 : 0;
     sp.txId = txId;
     sp.txProgress = txProgress;
-    sp.txVariant = v4Signal.transition.variant;
+    sp.txVariant = txVariant;
     sp.txSimple = txSimple;
     sp.txAnchorX = s.boxA.x + (s.boxB.x - s.boxA.x) * morphT;
     sp.txAnchorY = s.boxA.y + (s.boxB.y - s.boxA.y) * morphT;
@@ -1296,18 +1374,36 @@ export function DotsStage({
     pp.reducedMotion = s.reducedMotion;
     pp.opacity = s.opacity * (1 - slabMix);
     eng.points.mesh.visible = pp.opacity > 0.01;
+    eng.slabs.setFormation(
+      portraitA ? eng.portrait.colTex : formA.colTex,
+      portraitB ? eng.portrait.colTex : formB.colTex,
+      portraitA ? eng.slabs.count : (formA.slabCount ?? 0),
+      portraitB ? eng.slabs.count : (formB.slabCount ?? 0),
+      portraitA,
+      portraitB,
+      morphForSlabs,
+      ring,
+      stageState.view.y,
+      travel,
+    );
+    const pitchA = (formA.slabPitch ?? 1 / eng.slabs.side) * s.boxA.width;
+    const pitchB =
+      (formB.slabPitch ?? (portraitB ? 1 / eng.slabs.side : 0.016)) *
+      s.boxB.width;
+    const pitch = pitchA + (pitchB - pitchA) * morphForSlabs;
     eng.slabs.update(
       pp.posTex,
       pp.velTex,
-      eng.portrait.colTex,
-      sp.pinSpan,
+      Math.max(pitch, ring * 0.055),
       s.tiltX,
       s.tiltY,
-      slabMix * s.opacity * pp.reveal,
+      slabMix * calmFade * s.opacity * pp.reveal,
       gl.getPixelRatio(),
       s.tone,
     );
-    dotsRuntime.slabCount = eng.slabs.mesh.visible ? eng.slabs.count : 0;
+    dotsRuntime.slabCount = eng.slabs.mesh.visible
+      ? eng.slabs.mesh.geometry.instanceCount
+      : 0;
     eng.points.update(pp);
     eng.points.updateImpact(stageState.view, s.opacity, s.reducedMotion);
     eng.emission?.update(s.time, gl.getPixelRatio());

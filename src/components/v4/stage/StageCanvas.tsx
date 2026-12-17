@@ -8,9 +8,7 @@ import { dotsRuntime } from "@/lib/dots/config";
 import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { onScrollFrame } from "@/lib/lenis";
 import { useV4 } from "@/lib/v4/store";
-import { cameraZ, stageState } from "./stageState";
-
-const fov = 30;
+import { cameraZ, stageFov, stageState } from "./stageState";
 
 /** Drives R3F once per Lenis/GSAP frame and monitors FPS for adaptive tier downgrade. */
 function Driver({
@@ -41,7 +39,7 @@ function Driver({
   }, [tier]);
 
   useEffect(() => {
-    const height = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * cameraZ;
+    const height = 2 * Math.tan(MathUtils.degToRad(stageFov / 2)) * cameraZ;
     stageState.view.set(height * (size.width / size.height), height);
     stageState.unit = height / size.height;
   }, [camera, size]);
@@ -157,7 +155,12 @@ export default function StageCanvas({
       <Canvas
         frameloop="never"
         dpr={tierSpec.dpr}
-        camera={{ fov, position: [0, 0, cameraZ], near: 0.1, far: 120 }}
+        camera={{
+          fov: stageFov,
+          position: [0, 0, cameraZ],
+          near: 0.1,
+          far: 120,
+        }}
         gl={{
           alpha: true,
           antialias: false,

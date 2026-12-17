@@ -7,6 +7,7 @@ import {
   UnsignedByteType,
 } from "three";
 import { dotsConfig } from "./config";
+import { sampleVoxelText, voxelizeVolume } from "./voxelFormation";
 import { samplePinPortrait } from "./pinPortrait";
 import {
   sampleRgbaBuffer,
@@ -30,6 +31,7 @@ export type TextFormationSource = {
   weight?: number | string;
   tracking?: number;
   italic?: boolean;
+  voxel?: boolean;
 };
 
 export type PointsFormationOutput = {
@@ -41,6 +43,7 @@ export type PointsFormationOutput = {
 
 export type PointsFormationSource = {
   kind: "points";
+  voxel?: boolean;
   build: (
     count: number,
   ) => PointsFormationOutput | Promise<PointsFormationOutput>;
@@ -55,6 +58,8 @@ export interface ResolvedFormation {
   count: number;
   aspect: number;
   boneMix: number;
+  slabPitch?: number;
+  slabCount?: number;
   posData: Float32Array;
   colData: Uint8Array;
   posTex: DataTexture;
@@ -364,6 +369,9 @@ async function sampleTextSource(source: TextFormationSource, count: number) {
   const cropped = ctx.getImageData(cropX, cropY, cropW, cropH);
   const aspect = cropW / Math.max(1, cropH);
 
+  if (source.voxel)
+    return sampleVoxelText(cropped.data, cropW, cropH, count, aspect);
+
   return runWorkerBuffer(cropped.data.buffer, cropW, cropH, count, {
     colorMode: "solid",
     depthScale: dotsConfig.depthScale,
@@ -375,7 +383,11 @@ async function samplePointsSource(
   source: PointsFormationSource,
   count: number,
 ) {
-  const out = await source.build(count);
+  const out = await source.build(
+    source.voxel ? Math.min(count, 32_768) : count,
+  );
+  if (source.voxel)
+    return voxelizeVolume(out.positions, out.colors, out.aspect ?? 1, count);
   const posData = new Float32Array(count * 4);
   const colData = new Uint8Array(count * 4);
 
@@ -432,6 +444,8 @@ function toTextures(
     colData: Uint8Array;
     aspect: number;
     boneMix: number;
+    slabPitch?: number;
+    slabCount?: number;
   },
 ): ResolvedFormation {
   const posTex = new DataTexture(
@@ -466,6 +480,8 @@ function toTextures(
     count: size * size,
     aspect: sampled.aspect,
     boneMix: sampled.boneMix,
+    slabPitch: sampled.slabPitch,
+    slabCount: sampled.slabCount,
     posData: sampled.posData,
     colData: sampled.colData,
     posTex,

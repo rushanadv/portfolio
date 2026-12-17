@@ -18,6 +18,8 @@ export interface SampleBufferResult {
   colData: Uint8Array;
   aspect: number;
   boneMix: number;
+  slabPitch?: number;
+  slabCount?: number;
 }
 
 function createMulberry32(seed: number) {

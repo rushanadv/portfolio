@@ -13,7 +13,7 @@ import { slabFragmentShader, slabVertexShader } from "./slabShaders";
 export class DotsSlabs {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   readonly count: number;
-  private readonly side: number;
+  readonly side: number;
 
   constructor(simSize: number, portrait: Texture) {
     this.side = pinGridSide(simSize ** 2);
@@ -36,7 +36,14 @@ export class DotsSlabs {
       uniforms: {
         uPosTex: { value: null },
         uVelTex: { value: null },
-        uPortraitTex: { value: portrait },
+        uColorA: { value: portrait },
+        uColorB: { value: portrait },
+        uEligible: { value: new Vector2(1, 1) },
+        uPortrait: { value: new Vector2(1, 1) },
+        uMorph: { value: 0 },
+        uRing: { value: 0 },
+        uViewHeight: { value: 1 },
+        uTravel: { value: 0 },
         uSimSize: { value: simSize },
         uGridSide: { value: this.side },
         uPitch: { value: 0 },
@@ -54,11 +61,41 @@ export class DotsSlabs {
     this.mesh.frustumCulled = false;
   }
 
+  setFormation(
+    colorA: Texture,
+    colorB: Texture,
+    countA: number,
+    countB: number,
+    portraitA: boolean,
+    portraitB: boolean,
+    morph: number,
+    ring: number,
+    viewHeight: number,
+    travel: number,
+  ) {
+    const u = this.mesh.material.uniforms;
+    u.uColorA.value = colorA;
+    u.uColorB.value = colorB;
+    u.uEligible.value.set(Number(countA > 0), Number(countB > 0));
+    this.mesh.geometry.instanceCount = Math.min(
+      this.count,
+      Math.max(
+        morph < 1 ? countA : 0,
+        morph > 0 ? countB : 0,
+        ring > 0 ? 971 : 0,
+      ),
+    );
+    u.uPortrait.value.set(Number(portraitA), Number(portraitB));
+    u.uMorph.value = morph;
+    u.uRing.value = ring;
+    u.uViewHeight.value = viewHeight;
+    u.uTravel.value = travel;
+  }
+
   update(
     position: Texture,
     velocity: Texture,
-    portrait: Texture,
-    width: number,
+    pitch: number,
     tiltX: number,
     tiltY: number,
     opacity: number,
@@ -70,8 +107,7 @@ export class DotsSlabs {
     const u = this.mesh.material.uniforms;
     u.uPosTex.value = position;
     u.uVelTex.value = velocity;
-    u.uPortraitTex.value = portrait;
-    u.uPitch.value = width / this.side;
+    u.uPitch.value = pitch;
     u.uWidth.value = dotsConfig.pinWidth;
     u.uDepth.value = dotsConfig.pinDepth;
     u.uDotSpacing.value = dotsConfig.pinDotSpacing * dpr;
