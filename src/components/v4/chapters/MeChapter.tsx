@@ -1,7 +1,6 @@
 import { aboutCopy, heroMetrics, site } from "@/content/site";
 import { ChapterCard } from "../ChapterCard";
 import { HeroInteractionHint } from "../HeroInteractionHint";
-import { PagePager } from "../PagePager";
 import { Line } from "../Reveal";
 import { TransitionLink } from "../TransitionLink";
 
@@ -109,8 +108,6 @@ export function MeChapter({ contributions }: { contributions: number | null }) {
           </dl>
         </div>
       </div>
-
-      <PagePager current="me" />
     </section>
   );
 }

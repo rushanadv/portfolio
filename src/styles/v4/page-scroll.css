@@ -1,0 +1,122 @@
+html[data-v4-live] {
+  overscroll-behavior-y: none;
+}
+
+.v4 main[data-page-pulled] {
+  transition: none;
+  translate: 0 var(--pull-lift, 0);
+  opacity: calc(1 - var(--pull-progress, 0) * 0.72);
+  clip-path: inset(0 0 calc(var(--pull-progress, 0) * 24%) 0);
+}
+
+.v4 main[data-page-pulled="previous"] {
+  clip-path: inset(calc(var(--pull-progress, 0) * 24%) 0 0);
+}
+
+.v4 main[data-page-pulled="terminal"] {
+  opacity: 1;
+  clip-path: none;
+}
+
+.v4 main[data-page-pull-arrival] {
+  animation: v4-pull-arrive 0.44s cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+@keyframes v4-pull-arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.v4-scroll-hint {
+  position: fixed;
+  z-index: 41;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+}
+
+.v4-scroll-prompt {
+  display: inline-block;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--bone);
+  font: 500 10px/1.15 var(--mono);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.v4-scroll-target {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 0.36em 0.55em;
+  border: 1px solid var(--line);
+  translate: -50% calc(76% - 215% * var(--pull-progress, 0));
+  background: var(--ink);
+  color: var(--bone);
+  font-size: clamp(26px, 5vw, 88px);
+  font-weight: 500;
+  line-height: 0.94;
+  letter-spacing: -0.06em;
+  opacity: 0;
+}
+
+.v4-scroll-number {
+  color: var(--accent);
+  font: 500 0.27em/1 var(--mono);
+  letter-spacing: 0.06em;
+}
+
+.v4-scroll-rule {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: min(66vw, 400px);
+  height: 2px;
+  background: var(--accent);
+  translate: -50% 0;
+  scale: var(--pull-progress, 0) 1;
+  transform-origin: left;
+  opacity: 0;
+}
+
+.v4-scroll-hint[data-pulling] .v4-scroll-prompt {
+  opacity: calc(1 - var(--pull-progress, 0) * 2);
+}
+
+.v4-scroll-hint[data-pulling] .v4-scroll-target,
+.v4-scroll-hint[data-pulling] .v4-scroll-rule {
+  opacity: clamp(0, var(--pull-progress, 0) * 5, 1);
+}
+
+html:has(dialog[open], [aria-modal="true"]) .v4-scroll-hint {
+  visibility: hidden;
+}
+
+@media (max-width: 767px) {
+  .v4-scroll-hint {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .v4-scroll-target {
+    max-width: 92vw;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v4 main[data-page-pull-arrival] {
+    animation: none;
+  }
+}

@@ -20,6 +20,7 @@ import {
 import { Cursor } from "./Cursor";
 import { Header } from "./Header";
 import { navigateWithTransition, PageTransition } from "./PageTransition";
+import { PageScroll } from "./PageScroll";
 import { Preloader } from "./Preloader";
 import { SectionCounter } from "./SectionCounter";
 import { Stage } from "./Stage";
@@ -30,6 +31,7 @@ import { HoverScramble } from "./character/HoverScramble";
 import { Screensaver } from "./character/Screensaver";
 import { TypeAnywhere } from "./character/TypeAnywhere";
 import "@/styles/v4/v4.css";
+import "@/styles/v4/page-scroll.css";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -65,7 +67,7 @@ export function V4Chrome() {
     const unbindSound = bindSoundVisibility();
     const onClick = (event: MouseEvent) => {
       const target = (event.target as Element | null)?.closest?.(
-        "button, .v4-pill, .v4-chip, .v4-send, .v4-pager-link, .v4-talk-tab",
+        "button, .v4-pill, .v4-chip, .v4-send, .v4-talk-tab",
       );
       if (target) playClick();
     };
@@ -183,6 +185,7 @@ export function V4Chrome() {
       )}
       <Cursor />
       <PageTransition />
+      {live && <PageScroll />}
       <Preloader />
       {live && (
         <>

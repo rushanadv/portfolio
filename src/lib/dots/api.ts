@@ -19,6 +19,7 @@ export type DotsMorphOptions = {
 export interface DotsController {
   listFormations: () => string[];
   morphTo: (id: string, opts?: DotsMorphOptions) => Promise<void>;
+  previewMorph: (id: string | null, t: number) => void;
   showText: (text: string, opts?: DotsMorphOptions) => Promise<void>;
   resume: (id?: string) => void;
   emit: (character: string, x: number, y: number) => void;
@@ -55,6 +56,10 @@ export const dots = {
   morphTo(id: string, opts?: DotsMorphOptions): Promise<void> {
     if (!controller) return Promise.resolve();
     return controller.morphTo(id, opts);
+  },
+
+  previewMorph(id: string | null, t = 0) {
+    controller?.previewMorph(id, t);
   },
 
   showText(text: string, opts?: DotsMorphOptions): Promise<void> {

@@ -143,6 +143,7 @@ export const v4Signal = {
     expandIndex: -1,
     expandProgress: 0,
     lastSlug: null as string | null,
+    enterAt: null as "first" | "last" | null,
     reducedMotion: false,
     useDomFallback: false,
   },

@@ -305,11 +305,14 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     const panelH = panelW / 1.6;
     const gap = isPhone ? panelW * 0.12 : panelW * 0.14;
     const stride = panelW + gap;
-    strip.stride = stride;
+    if (strip.stride !== stride) {
+      const ratio = stride / strip.stride;
+      strip.scrollOffset *= ratio;
+      strip.targetOffset *= ratio;
+      strip.stride = stride;
+    }
 
     const total = panels.length;
-    const span = total * stride;
-    const halfSpan = span * 0.5;
     const calm = strip.reducedMotion ? 1 : 0;
 
     // Velocity drives bend intensification, RGB edge split, and slight skew (~400ms ease back).
@@ -338,10 +341,7 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
       const mat = panel.material;
       const u = mat.uniforms;
 
-      const rawDeltaX =
-        ((((i * stride - strip.scrollOffset) % span) + span + halfSpan) %
-          span) -
-        halfSpan;
+      const rawDeltaX = i * stride - strip.scrollOffset;
 
       const absDist = Math.abs(rawDeltaX);
       if (absDist < bestCenterDist) {

@@ -207,6 +207,12 @@ export function DotsStage({
     downClientY: 0,
     attractActive: false,
     debugAttract: false,
+    preview: null as {
+      fromId: string;
+      toId: string;
+      fromEl: HTMLElement | null;
+      t: number;
+    } | null,
     imperativeAttract: false,
     imperativeAttractPos: { x: 0, y: 0 },
     attractBlend: 0,
@@ -311,6 +317,7 @@ export function DotsStage({
       dotsRuntime.reducedMotion = motion.matches;
       if (motion.matches) {
         s.imperativeAttract = false;
+        s.preview = null;
         s.debugAttract = false;
         s.attractActive = false;
         s.isDown = false;
@@ -500,6 +507,31 @@ export function DotsStage({
             )
               return;
             return beginOverride(id, opts);
+          },
+          previewMorph: (id, t) => {
+            if (s.reducedMotion || !id) {
+              s.preview = null;
+              return;
+            }
+            if (s.preview?.toId !== id) {
+              if (s.override && !s.override.done) s.override.resolve();
+              s.override = null;
+              pendingId = null;
+              revision++;
+              const anchor = anchorsRef.current[0];
+              s.preview = {
+                fromId:
+                  dotsRuntime.morphT > 0.5
+                    ? dotsRuntime.toId
+                    : dotsRuntime.fromId,
+                toId: id,
+                fromEl: anchor?.el ?? null,
+                t,
+              };
+              void resolveFormation(id, tierSpec.size).catch(() => {});
+            } else {
+              s.preview.t = t;
+            }
           },
           showText: async (rawText, opts) => {
             const text = Array.from(rawText.trim()).slice(0, 20).join("");
@@ -1065,6 +1097,18 @@ export function DotsStage({
       }
     }
 
+    const preview = s.preview;
+    const previewTarget = preview
+      ? getCachedFormation(preview.toId, eng.tierSpec.size)
+      : null;
+    if (preview && previewTarget) {
+      fromId = preview.fromId;
+      toId = preview.toId;
+      morphT = preview.t;
+      elA = preview.fromEl?.isConnected ? preview.fromEl : null;
+      elB = singleAnchor && singleAnchor.el !== elA ? singleAnchor.el : null;
+    }
+
     let formA =
       s.transient.get(fromId) ?? getCachedFormation(fromId, eng.tierSpec.size);
     if (!formA) {
@@ -1096,6 +1140,7 @@ export function DotsStage({
           t: morphT,
           crossesSection: Boolean(
             !s.override &&
+            !preview &&
             elA &&
             elB &&
             elA.closest(".v4-section") !== elB.closest(".v4-section"),
@@ -1123,7 +1168,7 @@ export function DotsStage({
       v4Signal.transition.progress > 0.002 &&
       v4Signal.transition.progress < 0.998;
 
-    if (s.override) {
+    if (s.override || (preview && previewTarget)) {
       if (elA && elementToWorldInto(elA, s.tempBox).onScreen) {
         fitAnchorBoxInto(elA, formA.aspect, s.lastAnchorA, s.tempBox, s.boxA);
       } else {

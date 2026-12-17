@@ -1,6 +1,5 @@
 import { robotics, roboticsStatus } from "@/content/robotics";
 import { ChapterCard } from "../ChapterCard";
-import { PagePager } from "../PagePager";
 
 export function RoboticsChapter() {
   const isLive = roboticsStatus === "live" && robotics.length > 0;
@@ -101,7 +100,6 @@ export function RoboticsChapter() {
           ))}
         </ul>
       )}
-      <PagePager current="robotics" />
     </section>
   );
 }

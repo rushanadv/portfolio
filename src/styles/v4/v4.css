@@ -2505,7 +2505,10 @@ html[data-v4-strip]:has(.v4-strip-pill[data-visible="1"]) .v4-cursor-disc {
   padding: calc(64px + clamp(10px, 1.8vh, 20px)) var(--pad) 76px;
   outline: none;
   user-select: none;
-  touch-action: pan-y;
+  touch-action: pinch-zoom;
+}
+.v4-strip-stage[data-dom-strip] {
+  touch-action: pan-x pinch-zoom;
 }
 .v4-strip-top {
   position: relative;
@@ -2628,22 +2631,6 @@ html[data-v4-strip]:has(.v4-strip-pill[data-visible="1"]) .v4-cursor-disc {
   letter-spacing: -0.02em;
   color: var(--bone);
 }
-.v4-strip-adjacent {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 20px;
-}
-.v4-strip-adjacent a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  color: var(--dim);
-  transition: color 0.2s var(--ease);
-}
-.v4-strip-adjacent a:is(:hover, :focus-visible) {
-  color: var(--accent);
-}
 .v4-strip-title {
   margin: 0 0 0 auto;
   text-align: right;
@@ -2678,6 +2665,7 @@ html[data-v4-strip]:has(.v4-strip-pill[data-visible="1"]) .v4-cursor-disc {
 
 /* DOM / 2D / Desktop Low fallback CSS perspective strip */
 .v4-strip-fb-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: clamp(18px, 3.5vw, 48px);
@@ -2777,8 +2765,7 @@ html[data-v4-strip]:has(.v4-strip-pill[data-visible="1"]) .v4-cursor-disc {
     align-items: flex-end;
     gap: 8px 16px;
   }
-  .v4-strip-readout .v4-label,
-  .v4-strip-adjacent {
+  .v4-strip-readout .v4-label {
     display: none;
   }
   .v4-strip-title {
@@ -3269,51 +3256,6 @@ html[data-v4-strip]:has(.v4-strip-pill[data-visible="1"]) .v4-cursor-disc {
   line-height: 1;
 }
 
-.v4-pager {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: clamp(22px, 3vh, 36px);
-  padding-top: clamp(14px, 2vh, 22px);
-  border-top: 1px solid var(--line);
-}
-.v4-chapter-page > .v4-me .v4-pager {
-  margin: 0 var(--pad);
-}
-.v4-pager-link {
-  display: grid;
-  gap: 6px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  transition:
-    border-color 0.25s var(--ease),
-    background-color 0.25s var(--ease);
-}
-.v4-pager-link--next {
-  text-align: right;
-  justify-items: end;
-}
-.v4-pager-link:is(:hover, :focus-visible) {
-  border-color: var(--line);
-  background: rgb(236 233 226 / 0.04);
-}
-.v4-pager-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.v4-pager-name {
-  font-size: clamp(20px, 2.2vw, 32px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-  color: var(--bone);
-}
-.v4-pager-link:hover .v4-pager-name span {
-  color: var(--accent);
-}
-
 .v4-talk-tab {
   position: fixed;
   z-index: 40;
@@ -3374,9 +3316,6 @@ html:not([data-v4-live]) .v4-talk-tab {
   }
   .v4-case-formation {
     height: 120px;
-  }
-  .v4-pager-link {
-    padding: 8px 6px;
   }
 }
 

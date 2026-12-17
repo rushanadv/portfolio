@@ -29,13 +29,21 @@ const SECTION_TX_ID: Record<V4Section, number> = {
   contact: 7,
 };
 
-type NavigateListener = (href: string, onFailure?: () => void) => void;
+type NavigateListener = (
+  href: string,
+  onFailure?: () => void,
+  pulled?: boolean,
+) => void;
 let activeNavigator: NavigateListener | null = null;
 
 /** Programmatic navigation with the same dots + type transition as TransitionLink. */
-export function navigateWithTransition(href: string, onFailure?: () => void) {
+export function navigateWithTransition(
+  href: string,
+  onFailure?: () => void,
+  pulled = false,
+) {
   if (activeNavigator) {
-    activeNavigator(href, onFailure);
+    activeNavigator(href, onFailure, pulled);
   } else if (typeof window !== "undefined") {
     window.location.assign(href);
   }
@@ -147,7 +155,7 @@ export function PageTransition() {
       rafRef.current = requestAnimationFrame(tick);
     };
 
-    const startNavigation: NavigateListener = (href, onFailure) => {
+    const startNavigation: NavigateListener = (href, onFailure, pulled) => {
       const url = new URL(href, window.location.href);
       if (url.origin !== window.location.origin || !isV4Path(url.pathname)) {
         window.location.assign(url.href);
@@ -183,14 +191,15 @@ export function PageTransition() {
         currentPathRef.current === "/projects" &&
         v4Signal.strip.expanding &&
         url.pathname === `/projects/${v4Signal.strip.lastSlug}`;
-      if (isStripExpand) {
-        dots
-          .morphTo(toDest.formation, {
-            duration: 420,
-            holdMs: 80,
-            cancelOnScroll: false,
-          })
-          .catch(() => {});
+      if (isStripExpand || pulled) {
+        if (isStripExpand)
+          void dots
+            .morphTo(toDest.formation, {
+              duration: 420,
+              holdMs: 80,
+              cancelOnScroll: false,
+            })
+            .catch(() => {});
         router.push(normalizedTarget, { scroll: true });
         later(() => {
           if (seq !== seqRef.current || !pendingPathRef.current) return;
@@ -216,10 +225,14 @@ export function PageTransition() {
         }, 110);
         later(() => {
           if (seq !== seqRef.current) return;
-          pendingPathRef.current = null;
           setPhase("idle");
           setDestTxId(0);
         }, 400);
+        later(() => {
+          if (seq !== seqRef.current || !pendingPathRef.current) return;
+          pendingPathRef.current = null;
+          onFailure?.();
+        }, 3500);
         return;
       }
 

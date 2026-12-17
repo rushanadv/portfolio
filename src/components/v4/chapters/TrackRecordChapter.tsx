@@ -3,7 +3,6 @@ import type { ContributionCalendar } from "@/lib/contributionData";
 import { CapabilityBoard } from "../CapabilityBoard";
 import { ChapterCard } from "../ChapterCard";
 import { GitHubActivity } from "../GitHubActivity";
-import { PagePager } from "../PagePager";
 import { Line } from "../Reveal";
 
 const categoryNames: Record<StackCategory, string> = {
@@ -73,7 +72,6 @@ export function TrackRecordChapter({
 
       <CapabilityBoard groups={groups} projects={projects} />
       <GitHubActivity calendar={calendar} />
-      <PagePager current="track-record" />
     </section>
   );
 }

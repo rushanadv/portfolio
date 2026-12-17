@@ -6,7 +6,6 @@ import { certificates, type Certificate } from "@/content/certificates";
 import { holdSmoothScroll } from "@/lib/lenis";
 import { playTick } from "@/lib/v4/sound";
 import { ChapterCard } from "../ChapterCard";
-import { PagePager } from "../PagePager";
 
 type CertKind = NonNullable<Certificate["kind"]>;
 
@@ -238,7 +237,6 @@ export function CertificatesChapter() {
           </div>
         )}
       </dialog>
-      <PagePager current="certificates" />
     </section>
   );
 }

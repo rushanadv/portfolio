@@ -1,7 +1,6 @@
 import { openSource, openSourceStatus } from "@/content/openSource";
 import { site } from "@/content/site";
 import { ChapterCard } from "../ChapterCard";
-import { PagePager } from "../PagePager";
 
 const KIND_LABELS = {
   pr: "Pull request",
@@ -120,7 +119,6 @@ export function OpenSourceChapter() {
           ))}
         </ul>
       )}
-      <PagePager current="opensource" />
     </section>
   );
 }
