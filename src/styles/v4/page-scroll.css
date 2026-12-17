@@ -120,3 +120,140 @@ html:has(dialog[open], [aria-modal="true"]) .v4-scroll-hint {
     animation: none;
   }
 }
+
+/* These marks all share the live gesture phase, including when the pull rewinds. */
+.v4-pull-flavour {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  opacity: calc(var(--scene-strength, 0) * 0.84);
+}
+.v4-pull-flavour:not([data-flavour]) {
+  display: none;
+}
+.v4-pull-flavour i {
+  position: absolute;
+  display: block;
+  --lane: 0;
+}
+.v4-pull-flavour i:nth-child(2) {
+  --lane: 1;
+}
+.v4-pull-flavour i:nth-child(3) {
+  --lane: 2;
+}
+.v4-pull-flavour i:nth-child(4) {
+  --lane: 3;
+}
+.v4-pull-flavour i:nth-child(5) {
+  --lane: 4;
+}
+
+.v4-pull-flavour[data-flavour="me"] i {
+  top: 47%;
+  left: 50%;
+  width: min(60vw, 56svh);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--bone) 46%, transparent),
+    transparent
+  );
+  transform: translate(
+      -50%,
+      calc((var(--lane) - 2) * 6svh * (1 - var(--scene-pull)))
+    )
+    scaleX(calc(0.24 + var(--scene-pull)));
+}
+
+.v4-pull-flavour[data-flavour="projects"] i {
+  top: 44%;
+  left: 50%;
+  width: 130vw;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 9%,
+    color-mix(in srgb, var(--accent) 48%, transparent) 39%,
+    transparent 53%,
+    color-mix(in srgb, var(--bone) 55%, transparent) 85%,
+    transparent
+  );
+  transform: translate(-50%, calc((var(--lane) - 2) * 10svh))
+    rotate(calc((var(--lane) - 2) * (5deg + 12deg * var(--scene-pull))))
+    scaleX(calc(0.32 + 1.25 * var(--scene-pull)));
+}
+
+.v4-pull-flavour[data-flavour="certificates"] i {
+  top: 7%;
+  left: calc(13% + var(--lane) * 16%);
+  width: min(13vw, 190px);
+  aspect-ratio: 1.57;
+  border: 1px solid color-mix(in srgb, var(--bone) 46%, transparent);
+  background: color-mix(in srgb, var(--bone) 3%, transparent);
+  transform: translateY(
+      calc((-30 + var(--scene-pull) * (112 - var(--lane) * 14)) * 1svh)
+    )
+    rotate(calc((var(--lane) - 2) * 10deg * (1 - var(--scene-pull))));
+}
+
+.v4-pull-flavour[data-flavour="robotics"] i {
+  top: 12%;
+  left: calc(9% + var(--lane) * 18%);
+  width: 13%;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 62%, transparent);
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--accent) 18%, transparent);
+  transform: translateY(calc(var(--scene-pull) * 74svh - var(--lane) * 3px));
+}
+.v4-pull-flavour[data-flavour="opensource"] i {
+  top: calc(31% + var(--lane) * 8%);
+  left: calc(6% + var(--lane) * 6%);
+  width: calc(46% + var(--lane) * 4%);
+  height: 4svh;
+  border-top: 1px solid color-mix(in srgb, var(--bone) 45%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--accent) 54%, transparent);
+  border-top-right-radius: 2svh;
+  transform: scaleX(var(--scene-pull));
+  transform-origin: left;
+}
+.v4-pull-flavour[data-flavour="track-record"] i {
+  inset: auto auto 16% calc(22% + var(--lane) * 13%);
+  width: 1px;
+  height: calc(20svh + var(--lane) * 5svh);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 4px,
+    color-mix(in srgb, var(--bone) 45%, transparent) 4px 8px
+  );
+  transform: translateY(calc((1 - var(--scene-pull)) * -38svh))
+    scaleY(var(--scene-pull));
+  transform-origin: bottom;
+}
+.v4-pull-flavour[data-flavour="contact"] i {
+  top: 48%;
+  left: 50%;
+  width: min(70vw, 64svh);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--accent) 47%, transparent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%)
+    scale(calc((1 - var(--scene-pull)) * (1 + var(--lane) * 0.2)));
+}
+
+@media (max-width: 767px) {
+  .v4-pull-flavour {
+    opacity: calc(var(--scene-strength, 0) * 0.52);
+  }
+  .v4-pull-flavour i:nth-child(even) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4-pull-flavour {
+    display: none;
+  }
+}

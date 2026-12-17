@@ -258,6 +258,7 @@ export function DotsStage({
       lens: 0,
       txId: 0,
       txProgress: 0,
+      txStrength: 1,
       txVariant: 0,
       txSimple: 0,
       txAnchorX: 0,
@@ -289,6 +290,7 @@ export function DotsStage({
       lens: 0,
       txId: 0,
       txProgress: 0,
+      txStrength: 1,
       txSimple: 0,
       reducedMotion: false,
       opacity: 1,
@@ -1385,12 +1387,37 @@ export function DotsStage({
     sp.morph = morphT;
     sp.lens = spotLens;
     const txActive = !s.reducedMotion && v4.intro === "live";
-    const txId = txActive ? v4Signal.transition.id : 0;
-    const txProgress = txActive ? v4Signal.transition.progress : 0;
-    const txSimple = tier === "low" || v4Signal.transition.simple > 0.5 ? 1 : 0;
+    const pull = v4Signal.pull;
+    const isPull = pull.id > 0;
+    const isEntry =
+      txActive &&
+      v4Signal.introPortrait &&
+      pathnameRef.current === "/" &&
+      !isPull &&
+      s.reveal < 1;
+    const txId = txActive
+      ? isPull
+        ? pull.id
+        : isEntry
+          ? 1
+          : v4Signal.transition.id
+      : 0;
+    const txProgress = txActive
+      ? isPull
+        ? pull.progress
+        : isEntry
+          ? 0.29 + 0.71 * s.reveal
+          : v4Signal.transition.progress
+      : 0;
+    const txSimple =
+      tier === "low" || innerWidth < 768 || v4Signal.transition.simple > 0.5
+        ? 1
+        : 0;
+    const txStrength = isPull || isEntry ? Math.sin(txProgress * Math.PI) : 1;
     sp.txId = txId;
     sp.txProgress = txProgress;
-    sp.txVariant = v4Signal.transition.variant;
+    sp.txStrength = txStrength;
+    sp.txVariant = isPull || isEntry ? 0 : v4Signal.transition.variant;
     sp.txSimple = txSimple;
     sp.txAnchorX = s.boxA.x + (s.boxB.x - s.boxA.x) * morphT;
     sp.txAnchorY = s.boxA.y + (s.boxB.y - s.boxA.y) * morphT;
@@ -1418,7 +1445,8 @@ export function DotsStage({
     pp.velTex = eng.sim.velocityTexture;
     pp.tier = eng.tierSpec;
     pp.morph = morphT;
-    pp.reveal = 1 - Math.pow(1 - s.reveal, 3);
+    const reveal = 1 - Math.pow(1 - s.reveal, 3);
+    pp.reveal = isEntry ? 0.34 + 0.66 * reveal : reveal;
     pp.anchorWidth = s.boxA.width + (s.boxB.width - s.boxA.width) * morphT;
     pp.attractBlend = s.attractBlend;
     pp.boneMixA = fromId === "portrait" ? dotsConfig.boneMix : formA.boneMix;
@@ -1434,6 +1462,7 @@ export function DotsStage({
     pp.lens = spotLens;
     pp.txId = txId;
     pp.txProgress = txProgress;
+    pp.txStrength = txStrength;
     pp.txSimple = txSimple;
     pp.reducedMotion = s.reducedMotion;
     const heroFormation =
@@ -1441,7 +1470,11 @@ export function DotsStage({
       v4.section === "opensource" ||
       v4.section === "track-record" ||
       v4.section === "contact";
-    pp.opacity = s.opacity * (tier === "low" && heroFormation ? 1.42 : 1);
+    const pullOpacity = isPull
+      ? 1 - txStrength * (txId === 2 ? 0.42 : 0.16)
+      : 1;
+    pp.opacity =
+      s.opacity * pullOpacity * (tier === "low" && heroFormation ? 1.42 : 1);
     eng.points.update(pp);
     eng.points.updateImpact(stageState.view, s.opacity, s.reducedMotion);
     eng.emission?.update(s.time, gl.getPixelRatio());

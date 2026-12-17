@@ -105,6 +105,7 @@ uniform float uLens;
 uniform float uViewHeight;
 uniform float uTxId;
 uniform float uTxProgress;
+uniform float uTxStrength;
 uniform float uTxVariant;
 uniform float uTxSimple;
 uniform vec2 uTxAnchor;
@@ -190,7 +191,7 @@ vec3 computeTransitionTarget(
   // 04 Robotics: Accent scanline sweeps top->bottom; wireframe snap -> joint-by-joint arm lock.
   if (txId < 4.5) {
     float scanY = mix(3.8, -3.8, p);
-    float passed = smoothstep(scanY + 0.55, scanY - 0.55, home.y);
+    float passed = 1.0 - smoothstep(scanY - 0.55, scanY + 0.55, home.y);
     float snapBand = exp(-pow((home.y - scanY) / 0.65, 2.0));
     vec3 quantized = vec3(floor(home.x * 3.5 + 0.5) / 3.5, floor(home.y * 3.5 + 0.5) / 3.5, 0.0);
     vec3 preScan = vec3(txAnchor.x + (h1 - 0.5) * 6.0, mix(3.2, scanY, h2), (seed - 0.5) * 0.3);
@@ -210,7 +211,7 @@ vec3 computeTransitionTarget(
 
   // 06 Track record: Count-up pours dots downward in discrete rhythmic beats.
   if (txId < 6.5) {
-    float stepBeat = fract(p * 5.0);
+    float stepBeat = 0.5 - 0.5 * cos(p * 31.4159265);
     float cascade = (1.0 - smoothstep(0.0, 0.85, p));
     vec3 funnel = vec3(home.x * (0.45 + 0.55 * p) + (h1 - 0.5) * 0.5 * cascade, home.y + cascade * (2.6 * h2 + stepBeat * 0.35), home.z);
     return mix(funnel, home, smoothstep(0.76, 1.0, p));
@@ -220,7 +221,7 @@ vec3 computeTransitionTarget(
   float collapse = smoothstep(0.0, 0.44, p);
   float release = smoothstep(0.68, 0.98, p);
   float pull = collapse * (1.0 - release);
-  float spinAng = atan(home.y, home.x + 0.0001) + pull * 10.5 + uTime * 0.4 * pull;
+  float spinAng = atan(home.y, home.x + 0.0001) + pull * 10.5;
   float coreR = mix(length(home.xy), 0.10 + h1 * 0.16, pull);
   vec3 blackHole = vec3(cos(spinAng) * coreR, sin(spinAng) * coreR, (seed - 0.5) * 0.15);
   return mix(home, blackHole, pull);
@@ -274,7 +275,7 @@ void main() {
     uReducedMotion
   );
 
-  home = computeTransitionTarget(
+  home = mix(home, computeTransitionTarget(
     home,
     seed,
     uViewHeight,
@@ -283,7 +284,7 @@ void main() {
     uTxVariant,
     uTxSimple,
     uTxAnchor
-  );
+  ), uTxStrength);
 
   // Subtle breathing only once settled, keeping crisp form silhouette.
   float breath = sin(uTime * 1.15 + seed * 6.2831853) * 0.008 * uSettled;
@@ -292,7 +293,7 @@ void main() {
   vec3 toHome = home - pos.xyz;
   float distHome = length(toHome);
 
-  float txSpringBoost = (uTxId > 0.5 && uTxProgress > 0.001 && uTxProgress < 0.999) ? 2.4 : 1.0;
+  float txSpringBoost = (uTxId > 0.5 && uTxProgress > 0.001 && uTxProgress < 0.999) ? mix(1.0, 2.4, uTxStrength) : 1.0;
   float springK = uSpring * txSpringBoost * (0.76 + 0.48 * seed);
   float damp = uDamping * (0.88 + 0.24 * fract(seed * 17.31));
 
@@ -442,6 +443,7 @@ uniform float uPointerActive;
 uniform float uLens;
 uniform float uTxId;
 uniform float uTxProgress;
+uniform float uTxStrength;
 uniform float uTxSimple;
 uniform float uReducedMotion;
 uniform float uReveal;
@@ -485,7 +487,7 @@ void main() {
   float lensRim = exp(-pow(lensDist / 0.85, 2.0)) * uLens * uPointerActive;
   float worldSize = uPointSize * 0.022 * lumScale * textScale * sizeJitter * speedScale * (1.0 + lensRim * 0.32) * (1.0 + isSpark * 0.18) * mix(1.0, mix(0.82, 1.12, highlight), pointContrast);
   float isWarp = step(1.5, uTxId) * (1.0 - step(2.5, uTxId)) * (1.0 - uTxSimple);
-  float warpMask = isWarp * sin(clamp(uTxProgress, 0.0, 1.0) * 3.14159265);
+  float warpMask = uTxStrength * isWarp * sin(clamp(uTxProgress, 0.0, 1.0) * 3.14159265);
   float streakAmt = warpMask * clamp(speed * 1.15, 0.0, 1.0);
   worldSize *= (1.0 + streakAmt * 1.85);
   float computedPointSize = clamp(worldSize * uPointScale / max(0.5, -mvPosition.z), 1.35, uMaxPointSize);
@@ -508,13 +510,13 @@ void main() {
   float waveCrest = txWaveCell * exp(-pow((posData.x * 0.09 + 0.45 - uTxProgress * 1.15) * 6.0, 2.0));
   float txBlackHoleRim = step(6.5, uTxId) * smoothstep(0.2, 0.55, uTxProgress) * (1.0 - smoothstep(0.68, 0.92, uTxProgress)) * step(0.75, fract(seed * 29.3));
 
-  col = mix(col, uAccent, clamp(txScanBand * 0.85 + waveCrest * 0.9 + txBlackHoleRim * 0.7, 0.0, 1.0));
+  col = mix(col, uAccent, clamp(txScanBand * 0.85 + waveCrest * 0.9 + txBlackHoleRim * 0.7, 0.0, 1.0) * uTxStrength);
   col = mix(col, uInk, localTone * (1.0 - isSpark * 0.90));
 
   float fade = uReducedMotion > 0.5 ? abs(uMorph * 2.0 - 1.0) : 1.0;
   float formMask = smoothstep(0.12, 0.35, colData.a);
   float toneAlphaBoost = mix(1.0, mix(0.25, 1.38, formMask), localTone);
-  float waveDim = mix(0.24, 1.0, waveLit);
+  float waveDim = mix(1.0, mix(0.24, 1.0, waveLit), uTxStrength);
 
   vec2 vxy = length(velData.xy) > 0.001 ? normalize(velData.xy) : normalize(posData.xy + vec2(0.001, 0.0));
   vVelDir = vxy;

@@ -3350,3 +3350,43 @@ html:not([data-v4-live]) .v4-talk-tab {
     min-height: 44px;
   }
 }
+
+/* An opening at the portrait's eye line reveals the active stage first. */
+@media (prefers-reduced-motion: no-preference) {
+  .v4-preloader[data-home="true"] {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 47%,
+      100% 47%,
+      100% 47%,
+      0 47%,
+      0 0
+    );
+    transition: clip-path 0.92s cubic-bezier(0.52, 0.04, 0.24, 1);
+  }
+  .v4-preloader[data-home="true"][data-state="leaving"] {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
+  }
+}
+html:has(.v4-preloader[data-state="leaving"]):not([data-v4-gl])
+  .v4-hero-portrait
+  img {
+  transition: none;
+}

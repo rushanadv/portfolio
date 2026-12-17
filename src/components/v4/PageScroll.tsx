@@ -11,15 +11,18 @@ import {
   pullConfig,
   pullLockExpired,
   scrollStrip,
+  releaseStripTouch,
   scrollCertificates,
   wheelPixels,
   type PullDirection,
 } from "@/lib/v4/pageScroll";
+import { stripTouchAxis } from "@/lib/v4/stripMotion";
 import { showcaseProjects } from "@/lib/v4/projectMedia";
 import {
   chapterRoutes,
   sectionForPath,
   sectionFormations,
+  sectionTransitionIds,
   sectionLabels,
   v4Sections,
   v4Signal,
@@ -32,6 +35,7 @@ type Destination = {
   title: string;
   number: string;
   formation: string;
+  flavour: keyof typeof sectionTransitionIds;
 };
 
 function destination(
@@ -51,6 +55,7 @@ function destination(
         title: project.title,
         number: String(nextIndex + 1).padStart(2, "0"),
         formation: getSpotlightFormationId(project.slug),
+        flavour: "projects",
       };
     }
     if (direction < 0) {
@@ -59,6 +64,7 @@ function destination(
         title: "Projects",
         number: "02",
         formation: "field",
+        flavour: "projects",
       };
     }
     return;
@@ -70,6 +76,7 @@ function destination(
     title: sectionLabels[section],
     number: String(index + direction + 1).padStart(2, "0"),
     formation: sectionFormations[section],
+    flavour: section,
   };
 }
 
@@ -85,6 +92,7 @@ const editable =
 export function PageScroll() {
   const pathname = usePathname() || "/";
   const router = useRouter();
+  const flavour = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLSpanElement>(null);
   const number = useRef<HTMLSpanElement>(null);
@@ -100,6 +108,7 @@ export function PageScroll() {
     let path = initialPath.current;
     let main: HTMLElement | null = null;
     let target: Destination | undefined;
+    let arriving: HTMLElement | null = null;
     let direction: PullDirection = 1;
     const progress = { value: 0 };
     let tween: gsap.core.Tween | undefined;
@@ -118,6 +127,7 @@ export function PageScroll() {
           velocity: number;
           axis?: "x" | "y";
           captured: boolean;
+          stripOwned: boolean;
           committed?: boolean;
         }
       | undefined;
@@ -130,12 +140,33 @@ export function PageScroll() {
       main?.style.removeProperty("--pull-progress");
       hint.current?.removeAttribute("data-pulling");
       hint.current?.style.removeProperty("--pull-progress");
+      arriving?.removeAttribute("data-page-pull-arrival");
+      arriving = null;
+      flavour.current?.removeAttribute("data-flavour");
+      v4Signal.pull.id = 0;
+      v4Signal.pull.progress = 0;
       dots.previewMorph(null);
       setPullSound(0);
       main = null;
       target = undefined;
       progress.value = 0;
       returning = false;
+    };
+
+    const paintFlavour = (incoming: Destination, phase: number) => {
+      if (reduce.matches) return;
+      v4Signal.pull.id = sectionTransitionIds[incoming.flavour];
+      v4Signal.pull.progress = phase;
+      const overlay = flavour.current;
+      if (!overlay) return;
+      if (overlay.dataset.flavour !== incoming.flavour)
+        overlay.dataset.flavour = incoming.flavour;
+      overlay.style.setProperty("--scene-pull", phase.toFixed(3));
+      overlay.style.setProperty(
+        "--scene-strength",
+        Math.sin(Math.PI * phase).toFixed(3),
+      );
+      dots.previewMorph(incoming.formation, phase);
     };
 
     const paint = () => {
@@ -154,7 +185,7 @@ export function PageScroll() {
       if (!target) return;
       hint.current?.setAttribute("data-pulling", "");
       hint.current?.style.setProperty("--pull-progress", value);
-      dots.previewMorph(target.formation, p * 0.54);
+      paintFlavour(target, p * 0.54);
       if (!lock) setPullSound(p);
     };
 
@@ -237,7 +268,8 @@ export function PageScroll() {
       main = null;
       hint.current?.removeAttribute("data-pulling");
       hint.current?.style.removeProperty("--pull-progress");
-      arrive?.setAttribute("data-page-pull-arrival", "");
+      arriving = arrive;
+      arriving?.setAttribute("data-page-pull-arrival", "");
       tween?.kill();
       progress.value = 0.54;
       tween = gsap.to(progress, {
@@ -245,8 +277,7 @@ export function PageScroll() {
         duration: 0.44,
         ease: "power2.out",
         onUpdate: () => {
-          if (arrivingTarget)
-            dots.previewMorph(arrivingTarget.formation, progress.value);
+          if (arrivingTarget) paintFlavour(arrivingTarget, progress.value);
         },
         onComplete: () => {
           arrive?.removeAttribute("data-page-pull-arrival");
@@ -280,7 +311,7 @@ export function PageScroll() {
       return true;
     };
 
-    const consume = (delta: number, key = false) => {
+    const consume = (delta: number, key = false, fromTouch = false) => {
       if (!delta) return false;
       const now = performance.now();
       if (ownsLock(now)) return true;
@@ -298,9 +329,13 @@ export function PageScroll() {
         else paint();
         return true;
       }
-      if (onStrip && scrollStrip(delta, true, key)) {
-        if (progress.value) release();
-        return true;
+      if (onStrip) {
+        const used = scrollStrip(delta, true, key, fromTouch);
+        if (used || (fromTouch && touch?.stripOwned)) {
+          if (fromTouch && touch) touch.stripOwned = true;
+          if (progress.value) release();
+          return true;
+        }
       }
       const scroller = document.scrollingElement;
       if (
@@ -405,6 +440,7 @@ export function PageScroll() {
 
     const onStart = (event: TouchEvent) => {
       if (event.touches.length !== 1 || blocked(event) || onEditable(event)) {
+        if (touch?.stripOwned) releaseStripTouch(true);
         touch = undefined;
         release();
         return;
@@ -419,6 +455,7 @@ export function PageScroll() {
         lastTime: performance.now(),
         velocity: 0,
         captured: false,
+        stripOwned: false,
       };
     };
 
@@ -435,8 +472,15 @@ export function PageScroll() {
       const now = performance.now();
       const totalX = touch.startX - finger.clientX;
       const totalY = touch.startY - finger.clientY;
-      if (!touch.axis && Math.max(Math.abs(totalX), Math.abs(totalY)) >= 9) {
-        touch.axis = Math.abs(totalX) > Math.abs(totalY) * 1.15 ? "x" : "y";
+      if (!touch.axis) {
+        touch.axis =
+          path === "/projects"
+            ? stripTouchAxis(totalX, totalY)
+            : Math.max(Math.abs(totalX), Math.abs(totalY)) >= 9
+              ? Math.abs(totalX) > Math.abs(totalY) * 1.15
+                ? "x"
+                : "y"
+              : undefined;
       }
       if (!touch.axis) return;
       touch.velocity = dy / Math.max(12, now - touch.lastTime);
@@ -446,8 +490,11 @@ export function PageScroll() {
       touch.y = finger.clientY;
       const used =
         touch.axis === "x"
-          ? path === "/projects" && scrollStrip(first ? totalX : dx, false)
-          : consume(first ? totalY : dy);
+          ? path === "/projects" &&
+            scrollStrip(first ? totalX : dx, false, false, true)
+          : consume(first ? totalY : dy, false, true);
+      if (used && path === "/projects" && touch.axis === "x")
+        touch.stripOwned = true;
       if (used) {
         touch.captured = true;
         if (event.cancelable) event.preventDefault();
@@ -457,20 +504,27 @@ export function PageScroll() {
     const onEnd = (event: TouchEvent) => {
       const final = touch;
       touch = undefined;
+      if (final?.stripOwned) releaseStripTouch(event.type === "touchcancel");
       if (
         event.type === "touchend" &&
         final?.captured &&
+        !final.stripOwned &&
         final.axis === "y" &&
         progress.value > 0 &&
         performance.now() - final.lastTime < 80 &&
         Math.sign(final.velocity) === direction
       ) {
-        consume(direction * Math.min(70, Math.abs(final.velocity) * 34));
+        consume(
+          direction * Math.min(70, Math.abs(final.velocity) * 34),
+          false,
+          true,
+        );
       }
       release();
     };
 
     const onBlur = () => {
+      if (touch?.stripOwned) releaseStripTouch(true);
       touch = undefined;
       release();
     };
@@ -506,15 +560,24 @@ export function PageScroll() {
   }, [router]);
 
   return (
-    <div ref={hint} className="v4-scroll-hint" aria-hidden="true">
-      <span className="v4-scroll-prompt">
-        {next ? `Scroll · ${next.title}` : "End of transmission"}
-      </span>
-      <div className="v4-scroll-target">
-        <span ref={number} className="v4-scroll-number" />
-        <span ref={heading} />
+    <>
+      <div ref={flavour} className="v4-pull-flavour" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
       </div>
-      <span className="v4-scroll-rule" />
-    </div>
+      <div ref={hint} className="v4-scroll-hint" aria-hidden="true">
+        <span className="v4-scroll-prompt">
+          {next ? `Scroll · ${next.title}` : "End of transmission"}
+        </span>
+        <div className="v4-scroll-target">
+          <span ref={number} className="v4-scroll-number" />
+          <span ref={heading} />
+        </div>
+        <span className="v4-scroll-rule" />
+      </div>
+    </>
   );
 }

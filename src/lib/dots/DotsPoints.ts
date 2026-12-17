@@ -95,6 +95,7 @@ export class DotsPoints {
         uLens: { value: 0 },
         uTxId: { value: 0 },
         uTxProgress: { value: 0 },
+        uTxStrength: { value: 1 },
         uTxSimple: { value: 0 },
         uReducedMotion: { value: 0 },
         uReveal: { value: 0 },
@@ -167,6 +168,7 @@ export class DotsPoints {
     lens: number;
     txId: number;
     txProgress: number;
+    txStrength: number;
     txSimple: number;
     reducedMotion: boolean;
     opacity?: number;
@@ -193,6 +195,7 @@ export class DotsPoints {
       lens,
       txId,
       txProgress,
+      txStrength,
       txSimple,
       reducedMotion,
       opacity = 1,
@@ -220,6 +223,7 @@ export class DotsPoints {
     u.uLens.value = lens;
     u.uTxId.value = txId;
     u.uTxProgress.value = txProgress;
+    u.uTxStrength.value = txStrength;
     u.uTxSimple.value = txSimple;
     u.uReducedMotion.value = reducedMotion ? 1 : 0;
     u.uReveal.value = reveal;

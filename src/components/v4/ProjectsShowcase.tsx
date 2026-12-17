@@ -12,8 +12,15 @@ import {
 import { site } from "@/content/site";
 import { dotsRuntime } from "@/lib/dots/config";
 import { useFormation } from "@/lib/dots/useFormation";
-import { holdSmoothScroll } from "@/lib/lenis";
+import { holdSmoothScroll, onScrollFrame } from "@/lib/lenis";
 import { bindStripInput } from "@/lib/v4/pageScroll";
+import {
+  advanceStripSpring,
+  centeredStripOffset,
+  clampStripOffset,
+  releasedStripOffset,
+  stripMotion,
+} from "@/lib/v4/stripMotion";
 import {
   getProjectMedia,
   showcaseProjects as projects,
@@ -26,10 +33,6 @@ import { ProjectPoster } from "./work/ProjectPoster";
 
 const TOTAL = projects.length;
 const pad = (n: number) => String(n).padStart(2, "0");
-
-function clampOffset(offset: number, stride: number) {
-  return Math.max(0, Math.min((TOTAL - 1) * stride, offset));
-}
 
 /**
  * Curved cylinder showcase for `/projects`.
@@ -199,16 +202,19 @@ export function ProjectsShowcase() {
     let dragging = false;
     let movedPx = 0;
     let lastClientX = 0;
-    let lastWheelAt = 0;
+    let lastInputAt = 0;
+    let snapping = false;
+    let touchDragging = false;
+    let dragVelocity = 0;
     let pillX = -200;
     let pillY = -200;
     let pillVisible = false;
     let lastShownIdx = -1;
     let prevTime = performance.now();
-    let frame = 0;
 
+    const coarse = matchMedia("(pointer: coarse)");
     const getWorldPerPx = () => {
-      const isPhone = window.innerWidth < 768;
+      const isPhone = window.innerWidth < 768 || coarse.matches;
       const stride = v4Signal.strip.stride || (isPhone ? 3.8 : 8.6);
       const pxPerPanel = isPhone
         ? window.innerWidth * 0.88
@@ -216,35 +222,90 @@ export function ProjectsShowcase() {
       return stride / Math.max(180, pxPerPanel);
     };
 
-    const moveStrip = (deltaPx: number, vertical: boolean, key: boolean) => {
+    const glide = (delta: number, now: number) => {
+      const strip = v4Signal.strip;
+      const next = clampStripOffset(
+        strip.scrollOffset + delta,
+        strip.stride,
+        TOTAL,
+      );
+      const dt = Math.max(12, now - lastInputAt) / 1000;
+      const speed = (next - strip.scrollOffset) / dt;
+      dragVelocity += (speed - dragVelocity) * 0.58;
+      strip.scrollOffset = next;
+      strip.targetOffset = next;
+      strip.velocity = dragVelocity;
+      lastInputAt = now;
+    };
+
+    const finishDrag = (cancelled: boolean) => {
+      const strip = v4Signal.strip;
+      const velocity =
+        cancelled ||
+        performance.now() - lastInputAt > 100 ||
+        strip.reducedMotion
+          ? 0
+          : dragVelocity;
+      strip.targetOffset = releasedStripOffset(
+        strip.scrollOffset,
+        velocity,
+        strip.stride,
+        TOTAL,
+      );
+      strip.velocity = velocity * 0.38;
+      snapping = true;
+      dragVelocity = 0;
+    };
+
+    const moveStrip = (
+      deltaPx: number,
+      vertical: boolean,
+      key: boolean,
+      touch = false,
+    ) => {
       const strip = v4Signal.strip;
       if (strip.expanding) return true;
       const stride = strip.stride || 8.6;
       const end = deltaPx > 0 ? (TOTAL - 1) * stride : 0;
-      const edgeTolerance = stride * 0.09;
       if (
         vertical &&
+        !touchDragging &&
         Math.abs(strip.targetOffset - end) < 0.01 &&
-        Math.abs(strip.scrollOffset - end) < edgeTolerance
+        Math.abs(strip.scrollOffset - end) < stride * 0.035
       )
         return false;
 
-      const delta = deltaPx * getWorldPerPx() * 1.1;
-      strip.targetOffset = clampOffset(
+      const now = performance.now();
+      const delta = deltaPx * getWorldPerPx();
+      if (touch) {
+        if (!touchDragging) {
+          lastInputAt = now - 16;
+          dragVelocity = 0;
+        }
+        touchDragging = true;
+        glide(delta, now);
+        return true;
+      }
+      strip.targetOffset = clampStripOffset(
         key
           ? (Math.round(strip.targetOffset / stride) + Math.sign(deltaPx)) *
               stride
-          : strip.targetOffset + delta,
+          : strip.targetOffset + delta * 1.08,
         stride,
+        TOTAL,
       );
-      strip.velocity = Math.max(
-        -24,
-        Math.min(24, strip.velocity + delta * 3.8),
-      );
-      lastWheelAt = performance.now();
+      lastInputAt = now;
+      snapping = key;
       return true;
     };
-    const unbindInput = bindStripInput(moveStrip);
+    const unbindInput = bindStripInput({
+      move: moveStrip,
+      release(cancelled) {
+        if (!touchDragging) return;
+        touchDragging = false;
+        finishDrag(cancelled);
+      },
+    });
 
     const onPointerDown = (event: PointerEvent) => {
       if (
@@ -257,7 +318,8 @@ export function ProjectsShowcase() {
       dragging = true;
       movedPx = 0;
       lastClientX = event.clientX;
-      lastWheelAt = performance.now();
+      lastInputAt = performance.now();
+      dragVelocity = 0;
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -265,13 +327,7 @@ export function ProjectsShowcase() {
         const dx = event.clientX - lastClientX;
         lastClientX = event.clientX;
         movedPx += Math.abs(dx);
-        const worldDelta = -dx * getWorldPerPx() * 1.25;
-        v4Signal.strip.targetOffset = clampOffset(
-          v4Signal.strip.targetOffset + worldDelta,
-          v4Signal.strip.stride,
-        );
-        v4Signal.strip.velocity = Math.max(-24, Math.min(24, worldDelta * 18));
-        lastWheelAt = performance.now();
+        glide(-dx * getWorldPerPx(), performance.now());
       }
       if (event.pointerType === "mouse") {
         // Track target for pill cursor
@@ -280,12 +336,14 @@ export function ProjectsShowcase() {
       }
     };
 
-    const onPointerUp = () => {
-      if (!dragging) return;
+    const onPointerUp = (event: PointerEvent) => {
+      if (!dragging || event.pointerType === "touch") return;
       dragging = false;
-      lastWheelAt = performance.now();
-      if (movedPx < 8 && v4Signal.strip.hoverIndex >= 0) {
+      const cancelled = event.type === "pointercancel";
+      if (!cancelled && movedPx < 8 && v4Signal.strip.hoverIndex >= 0) {
         openProject(v4Signal.strip.hoverIndex);
+      } else {
+        finishDrag(cancelled);
       }
     };
 
@@ -305,10 +363,17 @@ export function ProjectsShowcase() {
       playTick();
     };
 
+    const onBlur = () => {
+      if (!dragging) return;
+      dragging = false;
+      finishDrag(true);
+    };
+
     stage.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("keydown", onKeyDown);
 
     const tick = (now: number) => {
@@ -318,29 +383,37 @@ export function ProjectsShowcase() {
       const s = v4Signal.strip;
       const stride = s.stride || 8.6;
 
-      // Soft snap to nearest panel after scrolling stops.
-      if (
-        !dragging &&
-        !s.expanding &&
-        now - lastWheelAt > 180 &&
-        Math.abs(s.targetOffset - s.scrollOffset) < 0.14 &&
-        Math.abs(s.velocity) < 1.2
-      ) {
-        s.targetOffset = Math.round(s.targetOffset / stride) * stride;
+      if (!dragging && !touchDragging) {
+        if (
+          !s.expanding &&
+          !snapping &&
+          now - lastInputAt > stripMotion.snapDelayMs
+        ) {
+          s.targetOffset = centeredStripOffset(s.targetOffset, stride, TOTAL);
+          snapping = true;
+        }
+        if (s.reducedMotion) {
+          s.scrollOffset = s.targetOffset;
+          s.velocity = 0;
+        } else {
+          advanceStripSpring(s, dt, stride, TOTAL, snapping || s.expanding);
+        }
+      } else if (now - lastInputAt > 65) {
+        s.velocity *= Math.exp(-dt * 19);
       }
 
-      const prevOff = s.scrollOffset;
-      const lerpK = s.reducedMotion ? 1 : 1 - Math.exp(-dt * 11);
-      s.scrollOffset += (s.targetOffset - s.scrollOffset) * lerpK;
-
-      if (s.reducedMotion) {
-        s.velocity = 0;
-      } else {
-        const instantVel = (s.scrollOffset - prevOff) / Math.max(0.001, dt);
-        s.velocity += (instantVel - s.velocity) * (1 - Math.exp(-dt * 9));
+      const moving =
+        Math.abs(s.targetOffset - s.scrollOffset) > 0 ||
+        Math.abs(s.velocity) > stride * stripMotion.settleSpeed ||
+        dragging ||
+        touchDragging;
+      if (stage.dataset.stripMoving !== (moving ? "1" : "0")) {
+        stage.dataset.stripMoving = moving ? "1" : "0";
       }
 
-      const curIdx = Math.round(clampOffset(s.scrollOffset, stride) / stride);
+      const curIdx = Math.round(
+        clampStripOffset(s.scrollOffset, stride, TOTAL) / stride,
+      );
       if (curIdx !== lastShownIdx) {
         lastShownIdx = curIdx;
         if (indexElRef.current) {
@@ -407,19 +480,18 @@ export function ProjectsShowcase() {
           delete pill.dataset.visible;
         }
       }
-
-      frame = requestAnimationFrame(tick);
     };
     const hoveredIdxRef = { current: -1 };
-    frame = requestAnimationFrame(tick);
+    const stopTick = onScrollFrame(() => tick(performance.now()));
 
     return () => {
-      cancelAnimationFrame(frame);
+      stopTick();
       unbindInput();
       stage.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [useDomFallback, openProject]);
@@ -468,27 +540,32 @@ export function ProjectsShowcase() {
     moveTo(v4Signal.strip.activeIndex);
     updateCards();
     let snapTimer = 0;
-    const unbindInput = bindStripInput((delta, vertical, key) => {
-      if (!vertical) return false;
-      const max = row.scrollWidth - row.clientWidth;
-      const end = delta > 0 ? max : 0;
-      if (Math.abs(row.scrollLeft - end) <= 4) return false;
-      window.clearTimeout(snapTimer);
-      row.style.scrollSnapType = "none";
-      if (key)
-        moveTo(
-          Math.max(
-            0,
-            Math.min(TOTAL - 1, v4Signal.strip.activeIndex + Math.sign(delta)),
-          ),
-        );
-      else row.scrollLeft += delta;
-      updateCards();
-      snapTimer = window.setTimeout(
-        () => row.style.removeProperty("scroll-snap-type"),
-        165,
-      );
-      return true;
+    const unbindInput = bindStripInput({
+      move(delta, vertical, key) {
+        if (!vertical) return false;
+        const max = row.scrollWidth - row.clientWidth;
+        const end = delta > 0 ? max : 0;
+        if (Math.abs(row.scrollLeft - end) <= 4) return false;
+        window.clearTimeout(snapTimer);
+        row.style.scrollSnapType = "none";
+        if (key)
+          moveTo(
+            Math.max(
+              0,
+              Math.min(
+                TOTAL - 1,
+                v4Signal.strip.activeIndex + Math.sign(delta),
+              ),
+            ),
+          );
+        else row.scrollLeft += delta;
+        updateCards();
+        snapTimer = window.setTimeout(() => {
+          moveTo(v4Signal.strip.activeIndex);
+          row.style.removeProperty("scroll-snap-type");
+        }, 165);
+        return true;
+      },
     });
     const onKeyDown = (event: KeyboardEvent) => {
       if (

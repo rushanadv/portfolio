@@ -10,6 +10,7 @@ import { playWhoosh } from "@/lib/v4/sound";
 import {
   sectionForPath,
   sectionFormations,
+  sectionTransitionIds,
   v4Sections,
   v4Signal,
   type V4Section,
@@ -18,16 +19,6 @@ import {
 const TX_OUT_MS = 300;
 const TX_FLIGHT_MS = 620;
 const TX_IN_MS = 360;
-
-const SECTION_TX_ID: Record<V4Section, number> = {
-  me: 1,
-  projects: 2,
-  certificates: 3,
-  robotics: 4,
-  opensource: 5,
-  "track-record": 6,
-  contact: 7,
-};
 
 type NavigateListener = (
   href: string,
@@ -57,7 +48,7 @@ function resolveDestination(pathname: string) {
     return {
       section: "projects" as V4Section,
       formation: getSpotlightFormationId(targetSlug, "auto"),
-      txId: 2,
+      txId: sectionTransitionIds.projects,
       index: v4Sections.indexOf("projects"),
     };
   }
@@ -65,7 +56,7 @@ function resolveDestination(pathname: string) {
   return {
     section,
     formation: sectionFormations[section],
-    txId: SECTION_TX_ID[section],
+    txId: sectionTransitionIds[section],
     index: v4Sections.indexOf(section),
   };
 }

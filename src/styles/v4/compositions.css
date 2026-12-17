@@ -166,8 +166,12 @@ html[data-v4-strip] .v4-canvas * {
 .v4-strip-stage[data-dom-strip] .v4-strip-fb-row {
   z-index: 1;
 }
+.v4-strip-fb-row {
+  --v4-panel-width: min(60vw, 960px);
+  padding-inline: max(0px, calc((100% - var(--v4-panel-width)) / 2));
+}
 .v4-strip-fb-card {
-  flex-basis: min(60vw, 960px);
+  flex-basis: var(--v4-panel-width);
 }
 .v4-strip-fb-media {
   aspect-ratio: 1.76;
@@ -487,8 +491,8 @@ html[data-v4-strip] .v4-canvas * {
     font-size: 16vw;
     bottom: 36svh;
   }
-  .v4-strip-fb-card {
-    flex-basis: 79vw;
+  .v4-strip-fb-row {
+    --v4-panel-width: 79vw;
   }
   .v4-vault-scene > .v4-scene-title {
     top: 12%;

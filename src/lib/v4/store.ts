@@ -33,6 +33,17 @@ export const chapterRoutes: Record<V4Section, string> = {
   contact: "/contact",
 };
 
+/** IDs shared by the route choreography and the dots transition shader. */
+export const sectionTransitionIds: Record<V4Section, number> = {
+  me: 1,
+  projects: 2,
+  certificates: 3,
+  robotics: 4,
+  opensource: 5,
+  "track-record": 6,
+  contact: 7,
+};
+
 export const sectionFormations: Record<V4Section, string> = {
   me: "portrait",
   projects: "field",
@@ -120,7 +131,10 @@ export const v4Signal = {
     lens: 0,
     formationId: "project-image:docsdrive",
   },
-  /** Scrubbed transition state. */
+  /** Gesture progress survives router navigation independently of clicked transitions. */
+  pull: { id: 0, progress: 0 },
+  introPortrait: false,
+  /** Clicked transition state. */
   transition: {
     id: 0,
     progress: 0,

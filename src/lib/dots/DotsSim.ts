@@ -48,6 +48,7 @@ export interface SimStepParams {
   settled: number;
   txId: number;
   txProgress: number;
+  txStrength: number;
   txVariant: number;
   txSimple: number;
   txAnchorX: number;
@@ -183,6 +184,7 @@ export class DotsSim {
       uViewHeight: { value: 10 },
       uTxId: { value: 0 },
       uTxProgress: { value: 0 },
+      uTxStrength: { value: 1 },
       uTxVariant: { value: 0 },
       uTxSimple: { value: 0 },
       uTxAnchor: { value: this.uTxAnchor },
@@ -282,6 +284,7 @@ export class DotsSim {
     vu.uViewHeight.value = params.viewHeight;
     vu.uTxId.value = params.txId;
     vu.uTxProgress.value = params.txProgress;
+    vu.uTxStrength.value = params.txStrength;
     vu.uTxVariant.value = params.txVariant;
     vu.uTxSimple.value = params.txSimple;
     this.uTxAnchor.set(params.txAnchorX, params.txAnchorY);

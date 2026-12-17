@@ -51,7 +51,15 @@ export function wheelPixels(delta: number, mode: number, height: number) {
   return delta * (mode === 1 ? 16 : mode === 2 ? height : 1);
 }
 
-type StripInput = (delta: number, vertical: boolean, key: boolean) => boolean;
+type StripInput = {
+  move: (
+    delta: number,
+    vertical: boolean,
+    key: boolean,
+    touch: boolean,
+  ) => boolean;
+  release?: (cancelled: boolean) => void;
+};
 let currentStrip: StripInput | null = null;
 
 export function bindStripInput(input: StripInput) {
@@ -62,8 +70,17 @@ export function bindStripInput(input: StripInput) {
 }
 
 /** True when the strip owns the gesture, including while it is settling at an end. */
-export function scrollStrip(delta: number, vertical: boolean, key = false) {
-  return currentStrip?.(delta, vertical, key) ?? vertical;
+export function scrollStrip(
+  delta: number,
+  vertical: boolean,
+  key = false,
+  touch = false,
+) {
+  return currentStrip?.move(delta, vertical, key, touch) ?? vertical;
+}
+
+export function releaseStripTouch(cancelled: boolean) {
+  currentStrip?.release?.(cancelled);
 }
 
 let certificateInput: ((delta: number, key: boolean) => boolean) | null = null;

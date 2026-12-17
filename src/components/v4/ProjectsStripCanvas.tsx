@@ -31,6 +31,7 @@ const STRIP_VERTEX = /* glsl */ `
   uniform float uBend;
   uniform float uScale;
   uniform float uSkew;
+  uniform vec2 uTilt;
   uniform float uExpand;
 
   void main() {
@@ -38,6 +39,12 @@ const STRIP_VERTEX = /* glsl */ `
     vec2 size = mix(uPlaneSize * uScale, uTargetSize, uExpand);
     vec3 local = vec3(position.x * size.x, position.y * size.y, 0.0);
     local.y += (position.x * size.x) * uSkew * (1.0 - uExpand);
+
+    vec2 tilt = uTilt * (1.0 - uExpand);
+    float sx = sin(tilt.x), cx = cos(tilt.x);
+    float sy = sin(tilt.y), cy = cos(tilt.y);
+    local.yz = mat2(cx, sx, -sx, cx) * local.yz;
+    local.xz = mat2(cy, -sy, sy, cy) * local.xz;
 
     float worldX = local.x + mix(uWorldX, 0.0, uExpand);
     float radius = max(5.0, uRadius);
@@ -47,7 +54,7 @@ const STRIP_VERTEX = /* glsl */ `
     float curvedZ = radius * (1.0 - cos(angle));
 
     float x = mix(worldX, curvedX, uBend * (1.0 - uExpand));
-    float z = mix(0.0, curvedZ, uBend * (1.0 - uExpand));
+    float z = local.z + mix(0.0, curvedZ, uBend * (1.0 - uExpand));
     float y = local.y + mix(uOffsetY, uTargetY, uExpand);
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(x, y, z, 1.0);
@@ -144,11 +151,14 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
+  const touchPrimary = useMemo(() => matchMedia("(pointer: coarse)"), []);
 
   const panelsRef = useRef<
     Array<{
       material: ShaderMaterial;
       hoverValue: number;
+      tiltX: number;
+      tiltY: number;
       mesh: Mesh;
       naturalSize: Vector2 | null;
     }>
@@ -197,8 +207,9 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
           uBend: { value: 1 },
           uScale: { value: 1 },
           uSkew: { value: 0 },
+          uTilt: { value: new Vector2() },
           uExpand: { value: 0 },
-          uRgbShift: { value: 0.002 },
+          uRgbShift: { value: 0 },
           uHover: { value: 0 },
           uDim: { value: 0 },
           uOpacity: { value: 0 },
@@ -215,6 +226,8 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
       const panel = {
         material,
         hoverValue: 0,
+        tiltX: 0,
+        tiltY: 0,
         mesh,
         naturalSize: null as Vector2 | null,
       };
@@ -297,7 +310,7 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     const viewW = stageState.view.x;
     const viewH = stageState.view.y;
     const aspect = viewW / Math.max(0.001, viewH);
-    const isPhone = aspect < 0.78;
+    const isPhone = aspect < 0.78 || touchPrimary.matches;
     const compactBanner = size.width <= 767;
     const bannerH = viewH * (compactBanner ? 0.44 : 1);
 
@@ -316,17 +329,23 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     const calm = strip.reducedMotion ? 1 : 0;
 
     // Velocity drives bend intensification, RGB edge split, and slight skew (~400ms ease back).
-    const rawVel = calm ? 0 : Math.min(1, Math.abs(strip.velocity) / 14);
+    const motionVelocity = strip.velocity / Math.max(0.001, stride);
+    const rawVel = calm ? 0 : Math.min(1, Math.abs(motionVelocity) / 3.6);
     const st = smoothState.current;
-    st.velEase += (rawVel - st.velEase) * (1 - Math.exp(-dt * 9.5));
-
-    const signedVel = calm ? 0 : Math.max(-1, Math.min(1, strip.velocity / 14));
+    st.velEase +=
+      (rawVel - st.velEase) *
+      (1 - Math.exp(-dt * (rawVel > st.velEase ? 19 : 12)));
+    if (calm || st.velEase < 0.003) st.velEase = 0;
+    const response = st.velEase * (isPhone ? 0.62 : 1);
+    const signedVel = calm
+      ? 0
+      : Math.max(-1, Math.min(1, motionVelocity / 3.6));
     const restRadius = isPhone
       ? Math.max(9, viewW * 1.85)
       : Math.max(13, viewW * 0.92);
-    const activeRadius = restRadius * (1.0 - st.velEase * 0.24);
-    const skewAmount = signedVel * st.velEase * 0.022;
-    const rgbAmount = calm ? 0 : 0.002 + st.velEase * 0.011;
+    const activeRadius = restRadius * (1 - response * 0.37);
+    const skewAmount = signedVel * response * 0.069;
+    const rgbAmount = response * 0.019;
     const offsetY = isPhone ? viewH * 0.045 : viewH * 0.06;
 
     const ptr = v4Signal.pointer;
@@ -358,10 +377,12 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
       panel.mesh.visible = isVisible;
       panel.mesh.renderOrder = isExpandingThis ? 10 : 2;
       if (!isVisible) {
-        panel.hoverValue = 0;
+        panel.hoverValue = panel.tiltX = panel.tiltY = 0;
         continue;
       }
 
+      let hoverX = 0;
+      let hoverY = 0;
       // Compute bent screen-space bounding box for accurate ray-free pointer picking.
       if (!expanding && ptr.active && !isPhone) {
         const radius = activeRadius;
@@ -399,8 +420,21 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
           ptr.y <= st.projT.y
         ) {
           nextHover = i;
+          hoverX =
+            (2 * (ptr.x - st.projL.x)) /
+              Math.max(0.001, st.projR.x - st.projL.x) -
+            1;
+          hoverY =
+            (2 * (ptr.y - st.projB.y)) /
+              Math.max(0.001, st.projT.y - st.projB.y) -
+            1;
         }
       }
+
+      const tiltWeight = !calm && !expanding ? 1 - response : 0;
+      const tiltEase = 1 - Math.exp(-dt * 12);
+      panel.tiltX += (hoverY * tiltWeight * 0.118 - panel.tiltX) * tiltEase;
+      panel.tiltY += (hoverX * tiltWeight * 0.144 - panel.tiltY) * tiltEase;
 
       const isHighlighted =
         (!isPhone && i === nextHover) ||
@@ -443,6 +477,7 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
       u.uBend.value = 1;
       u.uScale.value = scale;
       u.uSkew.value = skewAmount;
+      u.uTilt.value.set(calm ? 0 : panel.tiltX, calm ? 0 : panel.tiltY);
       u.uExpand.value = isExpandingThis ? expandP : 0;
       u.uRgbShift.value = rgbAmount;
       u.uHover.value = panel.hoverValue;

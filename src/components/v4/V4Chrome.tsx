@@ -173,7 +173,7 @@ export function V4Chrome() {
       <Cursor />
       <PageTransition />
       {live && <PageScroll />}
-      <Preloader />
+      <Preloader home={path === "/"} />
       {live && (
         <>
           <HoverScramble />

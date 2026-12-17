@@ -1,23 +1,52 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { site } from "@/content/site";
 import { setSoundEnabled, storedSound } from "@/lib/v4/sound";
-import { useV4 } from "@/lib/v4/store";
+import { useV4, v4Signal } from "@/lib/v4/store";
 
 const minimumMs = 1500;
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /** Counts real loading (fonts, portrait, WebGL first frame), then asks about sound. */
-export function Preloader() {
+export function Preloader({ home }: { home: boolean }) {
   const intro = useV4((state) => state.intro);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
+  const enteredOnce = useRef(false);
+  const dialog = useRef<HTMLDivElement>(null);
   const count = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const second = useRef<HTMLButtonElement>(null);
+
+  const enter = useCallback(
+    (sound: boolean) => {
+      if (enteredOnce.current) return;
+      enteredOnce.current = true;
+      try {
+        window.sessionStorage.setItem("v4-entered", "1");
+      } catch {
+        // Ignore storage quota / privacy mode errors.
+      }
+      v4Signal.introPortrait =
+        home && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setSoundEnabled(sound);
+      useV4.getState().setSound(sound);
+      // Start the first rendered portrait frame under the shutter.
+      useV4.getState().setIntro("live");
+      setLeaving(true);
+      dialog.current?.focus({ preventScroll: true });
+    },
+    [home],
+  );
 
   useIsomorphicLayoutEffect(() => {
     const store = useV4.getState();
@@ -85,7 +114,7 @@ export function Preloader() {
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [intro]);
+  }, [enter, intro]);
 
   useEffect(() => {
     if (intro === "choice") first.current?.focus({ preventScroll: true });
@@ -93,7 +122,7 @@ export function Preloader() {
 
   // Keep keyboard focus trapped inside the preloader dialog while visible.
   useEffect(() => {
-    if (gone || intro === "live") return;
+    if (gone || (intro === "live" && !leaving)) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       event.preventDefault();
@@ -113,21 +142,21 @@ export function Preloader() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [gone, intro]);
+  }, [gone, intro, leaving]);
 
-  function enter(sound: boolean) {
-    try {
-      window.sessionStorage.setItem("v4-entered", "1");
-    } catch {
-      // Ignore storage quota / privacy mode errors.
-    }
-    setSoundEnabled(sound);
-    setSoundEnabled(sound);
-    useV4.getState().setSound(sound);
-    setLeaving(true);
-    window.setTimeout(() => useV4.getState().setIntro("live"), 380);
-    window.setTimeout(() => setGone(true), 1300);
-  }
+  const finish = useCallback(() => {
+    v4Signal.introPortrait = false;
+    setGone(true);
+    document
+      .querySelector<HTMLElement>("#main")
+      ?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (!leaving || gone) return;
+    const timeout = window.setTimeout(finish, 1150);
+    return () => window.clearTimeout(timeout);
+  }, [finish, gone, leaving]);
 
   if (gone) return null;
   const firstName = site.name.split(" ")[0];
@@ -135,7 +164,19 @@ export function Preloader() {
 
   return (
     <div
+      ref={dialog}
       className="v4-preloader"
+      data-home={home || undefined}
+      tabIndex={-1}
+      onTransitionEnd={(event) => {
+        if (
+          leaving &&
+          event.target === event.currentTarget &&
+          (event.propertyName === "clip-path" ||
+            event.propertyName === "opacity")
+        )
+          finish();
+      }}
       data-state={leaving ? "leaving" : intro}
       role="dialog"
       aria-modal="true"
