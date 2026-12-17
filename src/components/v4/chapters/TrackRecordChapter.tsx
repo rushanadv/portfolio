@@ -1,6 +1,5 @@
 import { hackathonCount, site, type StackCategory } from "@/content/site";
 import type { ContributionCalendar } from "@/lib/contributionData";
-import { BuildsList } from "../BuildsList";
 import { CapabilityBoard } from "../CapabilityBoard";
 import { ChapterCard } from "../ChapterCard";
 import { ChapterTransition } from "../ChapterTransition";
@@ -27,17 +26,6 @@ export function TrackRecordChapter({
     }))
     .filter((group) => group.items.length);
 
-  const builds = site.projects
-    .filter((project) => project.origin && project.origin.kind !== "personal")
-    .map((project) => ({
-      slug: project.slug,
-      title: project.title,
-      originLabel: project.origin!.label,
-      originDetail: project.origin!.detail ?? "",
-      summary: project.summary,
-      cover: project.coverImage ?? null,
-    }));
-
   const projects = site.projects.map((project) => ({
     slug: project.slug,
     title: project.title,
@@ -59,34 +47,34 @@ export function TrackRecordChapter({
           emphasis="proven"
           chapterId="track-record"
           titleId="track-record-title"
+          meta={`${String(hackathonCount).padStart(2, "0")} hackathon builds`}
         />
-      </ChapterTransition>
 
-      <div className="v4-formation-spread v4-formation-spread--capabilities">
-        <div
-          className="v4-formation v4-formation--count"
-          data-dots="hackathons"
-          data-stage="capabilities"
-          aria-hidden="true"
-        >
-          <span className="v4-formation-fallback">{hackathonCount}</span>
+        <div className="v4-formation-spread v4-formation-spread--capabilities">
+          <div
+            className="v4-formation v4-formation--count"
+            data-dots="hackathons"
+            data-stage="capabilities"
+            aria-hidden="true"
+          >
+            <span className="v4-formation-fallback">{hackathonCount}</span>
+          </div>
+          <div className="v4-capabilities-copy" data-reveal>
+            <h3 className="v4-spread-title">
+              <Line>
+                What I work <em>with</em>
+              </Line>
+            </h3>
+            <p className="v4-label">
+              {hackathonCount}{" "}
+              {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
+            </p>
+          </div>
         </div>
-        <div className="v4-capabilities-copy" data-reveal>
-          <h3 className="v4-spread-title">
-            <Line>
-              What I work <em>with</em>
-            </Line>
-          </h3>
-          <p className="v4-label">
-            {hackathonCount}{" "}
-            {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
-          </p>
-        </div>
-      </div>
+      </ChapterTransition>
 
       <CapabilityBoard groups={groups} projects={projects} />
       <GitHubActivity calendar={calendar} />
-      <BuildsList builds={builds} />
     </section>
   );
 }

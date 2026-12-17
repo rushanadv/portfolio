@@ -103,7 +103,7 @@ export function ChapterTransition({
     const syncVars = (progress: number) => {
       const p = clamp01(progress);
       const isMe = id === "me";
-      const cardP = isMe ? 1 : clamp01((p - 0.72) / 0.28);
+      const cardP = isMe ? 1 : clamp01(0.42 + 0.58 * clamp01(p / 0.42));
       const env = Math.sin(p * Math.PI);
       const beatFrac = (p * hackathonCount) % 1;
 
@@ -169,10 +169,10 @@ export function ChapterTransition({
     };
 
     const getSpanScreens = () => {
-      if (window.innerWidth < 768 || dotsRuntime.tier === "low") return 0.85;
-      if (id === "me") return 0.95;
-      if (id === "projects" || id === "contact") return 1.25;
-      return 1.1;
+      if (window.innerWidth < 768 || dotsRuntime.tier === "low") return 0.34;
+      if (id === "me") return 0.42;
+      if (id === "projects") return 0.45;
+      return 0.38;
     };
 
     const updateEndAnchor = (end: number) => {

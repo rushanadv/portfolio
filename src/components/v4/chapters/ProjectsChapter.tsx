@@ -29,6 +29,18 @@ export function ProjectsChapter() {
           titleId="projects-title"
           meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
         />
+        <div
+          className="v4-projects-roster"
+          aria-label="Featured spotlight lineup"
+        >
+          {featured.map((project, i) => (
+            <span key={project.slug} className="v4-roster-item">
+              <em>{String(i + 1).padStart(2, "0")}</em>
+              <strong>{project.title}</strong>
+              <small>{project.year}</small>
+            </span>
+          ))}
+        </div>
       </ChapterTransition>
 
       <ProjectsSpotlight

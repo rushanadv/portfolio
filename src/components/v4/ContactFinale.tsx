@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   contactFields,
   contactLimits,
@@ -12,6 +12,7 @@ import { dots } from "@/lib/dots/api";
 import { gsap, registerScrollTrigger } from "@/lib/gsap";
 import { scrollToElement } from "@/lib/lenis";
 import { playSuccess, playTick } from "@/lib/v4/sound";
+import { ChapterTransition } from "./ChapterTransition";
 import { CopyEmail, LocalTime, MagneticSocialPill } from "./ContactBits";
 import { Line } from "./Reveal";
 import { DoNotPress } from "./character/DoNotPress";
@@ -24,11 +25,13 @@ export function ContactFinale({
   email,
   socials,
   year,
+  opener,
 }: {
   name: string;
   email: string;
   socials: { label: string; href: string }[];
   year: number;
+  opener?: ReactNode;
 }) {
   const [values, setValues] = useState<ContactMessage>({
     name: "",
@@ -182,38 +185,49 @@ export function ContactFinale({
 
   const sent = status === "sent";
 
+  const heroSpread = (
+    <div className="v4-formation-spread v4-formation-spread--contact">
+      <div
+        ref={formationRef}
+        className="v4-formation v4-formation--hello"
+        data-dots="hello"
+        data-stage="contact"
+        aria-hidden="true"
+      >
+        <span className="v4-formation-fallback">hello</span>
+      </div>
+      <div className="v4-contact-direct" data-reveal>
+        <h3 className="v4-spread-title">
+          <Line>Hello.</Line>
+        </h3>
+        <a className="v4-email" href={`mailto:${email}`} data-cursor="Write">
+          {email}
+        </a>
+        <div className="v4-buttons">
+          <CopyEmail email={email} />
+          {socials.map((link) => (
+            <MagneticSocialPill
+              key={link.label}
+              label={link.label}
+              href={link.href}
+            />
+          ))}
+        </div>
+        <DoNotPress />
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <div className="v4-formation-spread v4-formation-spread--contact">
-        <div
-          ref={formationRef}
-          className="v4-formation v4-formation--hello"
-          data-dots="hello"
-          data-stage="contact"
-          aria-hidden="true"
-        >
-          <span className="v4-formation-fallback">hello</span>
-        </div>
-        <div className="v4-contact-direct" data-reveal>
-          <h3 className="v4-spread-title">
-            <Line>Hello.</Line>
-          </h3>
-          <a className="v4-email" href={`mailto:${email}`} data-cursor="Write">
-            {email}
-          </a>
-          <div className="v4-buttons">
-            <CopyEmail email={email} />
-            {socials.map((link) => (
-              <MagneticSocialPill
-                key={link.label}
-                label={link.label}
-                href={link.href}
-              />
-            ))}
-          </div>
-          <DoNotPress />
-        </div>
-      </div>
+      {opener ? (
+        <ChapterTransition id="contact">
+          {opener}
+          {heroSpread}
+        </ChapterTransition>
+      ) : (
+        heroSpread
+      )}
       <div className="v4-contact-grid" data-reveal>
         <form className="v4-form" onSubmit={onSubmit} noValidate>
           <div className="v4-form-fields">

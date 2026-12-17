@@ -80,61 +80,61 @@ export function CertificatesChapter() {
           titleId="certificates-title"
           meta={`${String(certificates.length).padStart(2, "0")} verified`}
         />
-      </ChapterTransition>
 
-      <div className="v4-formation-spread v4-formation-spread--certificates">
-        <div
-          className="v4-formation v4-formation--cards"
-          data-dots="certificates"
-          aria-hidden="true"
-        >
-          <span className="v4-formation-fallback">
-            {String(certificates.length).padStart(2, "0")}
-          </span>
-        </div>
-        <div className="v4-about-body" data-reveal>
-          <h3 className="v4-spread-title">
-            {certificates.length} events, buildathons and programs.
-          </h3>
-          <p>
-            Every certificate from competitions, buildathons and student
-            programs. Select any card to inspect the full record.
-          </p>
-          {kinds.length > 1 && (
-            <div
-              className="v4-certs-filters"
-              role="group"
-              aria-label="Filter certificates by type"
-            >
-              <button
-                type="button"
-                className="v4-chip"
-                aria-pressed={kindFilter === "all"}
-                onClick={() => {
-                  setSelected(null);
-                  setKindFilter("all");
-                }}
+        <div className="v4-formation-spread v4-formation-spread--certificates">
+          <div
+            className="v4-formation v4-formation--cards"
+            data-dots="certificates"
+            aria-hidden="true"
+          >
+            <span className="v4-formation-fallback">
+              {String(certificates.length).padStart(2, "0")}
+            </span>
+          </div>
+          <div className="v4-about-body" data-reveal>
+            <h3 className="v4-spread-title">
+              {certificates.length} events, buildathons and programs.
+            </h3>
+            <p>
+              Every certificate from competitions, buildathons and student
+              programs. Select any card to inspect the full record.
+            </p>
+            {kinds.length > 1 && (
+              <div
+                className="v4-certs-filters"
+                role="group"
+                aria-label="Filter certificates by type"
               >
-                All <sup>{certificates.length}</sup>
-              </button>
-              {kinds.map((k) => (
                 <button
-                  key={k}
                   type="button"
                   className="v4-chip"
-                  aria-pressed={kindFilter === k}
+                  aria-pressed={kindFilter === "all"}
                   onClick={() => {
                     setSelected(null);
-                    setKindFilter(k);
+                    setKindFilter("all");
                   }}
                 >
-                  {KIND_LABELS[k]}
+                  All <sup>{certificates.length}</sup>
                 </button>
-              ))}
-            </div>
-          )}
+                {kinds.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className="v4-chip"
+                    aria-pressed={kindFilter === k}
+                    onClick={() => {
+                      setSelected(null);
+                      setKindFilter(k);
+                    }}
+                  >
+                    {KIND_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </ChapterTransition>
 
       <ul className="v4-certs-grid" data-reveal>
         {visible.map((cert, i) => (
