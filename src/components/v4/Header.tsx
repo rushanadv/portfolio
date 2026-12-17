@@ -3,15 +3,18 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { site, socialLinks } from "@/content/site";
-import { holdSmoothScroll, scrollToElement } from "@/lib/lenis";
+import { holdSmoothScroll } from "@/lib/lenis";
 import { setSoundEnabled } from "@/lib/v4/sound";
 import {
-  useV4,
+  chapterRoutes,
+  sectionForPath,
   sectionLabels,
+  useV4,
   v4Sections,
   type V4Section,
 } from "@/lib/v4/store";
 import { LocalTime } from "./ContactBits";
+import { TransitionLink } from "./TransitionLink";
 import { useMagnetic } from "./useMagnetic";
 import { CommandPalette } from "./character/CommandPalette";
 import { ScrambleLabel } from "./character/ScrambleLabel";
@@ -20,7 +23,6 @@ const nav: V4Section[] = [...v4Sections];
 
 export function Header() {
   const live = useV4((state) => state.intro === "live");
-  const section = useV4((state) => state.section);
   const sound = useV4((state) => state.sound);
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,9 +33,8 @@ export function Header() {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const releaseScroll = useRef<(() => void) | null>(null);
 
-  const pathname = usePathname();
-  const home = pathname === "/";
-  const current: V4Section | null = home ? section : "projects";
+  const pathname = usePathname() || "/";
+  const current = sectionForPath(pathname);
 
   // Hide on scroll down past 80px, show on scroll up, at top, or when menu is open.
   useEffect(() => {
@@ -97,45 +98,30 @@ export function Header() {
     };
   }, [menuOpen]);
 
-  function handleMenuNav(id: V4Section) {
-    setMenuOpen(false);
-    if (home) {
-      const target = document.getElementById(id);
-      if (target) {
-        requestAnimationFrame(() => {
-          scrollToElement(target);
-          target.focus({ preventScroll: true });
-        });
-      }
-    }
-  }
-
   return (
     <>
       <header className="v4-header" data-hidden={hidden || undefined}>
-        <a
+        <TransitionLink
           className="v4-wordmark"
-          href={home ? "#me" : "/"}
-          data-cursor={home ? "Top" : "Home"}
+          href="/"
+          data-cursor={pathname === "/" ? "Top" : "Home"}
         >
           {site.name}
-        </a>
-        <nav aria-label="Sections">
+        </TransitionLink>
+        <nav aria-label="Chapters">
           {nav.map((id) => (
-            <a
+            <TransitionLink
               key={id}
-              href={home ? `#${id}` : `/#${id}`}
-              aria-current={
-                current === id ? (home ? "location" : "page") : undefined
-              }
+              href={chapterRoutes[id]}
+              aria-current={current === id ? "page" : undefined}
             >
               <ScrambleLabel>{sectionLabels[id]}</ScrambleLabel>
-            </a>
+            </TransitionLink>
           ))}
         </nav>
         <div className="v4-header-end">
           <LocalTime short />
-          <CommandPalette available={!home || live} />
+          <CommandPalette available={live} />
           <button
             ref={soundRef}
             type="button"
@@ -193,29 +179,23 @@ export function Header() {
             </button>
           </div>
 
-          <nav className="v4-menu-links" aria-label="Mobile sections">
+          <nav className="v4-menu-links" aria-label="Mobile chapters">
             {nav.map((id, i) => (
-              <a
+              <TransitionLink
                 key={id}
-                href={home ? `#${id}` : `/#${id}`}
-                onClick={(e) => {
-                  if (home) {
-                    e.preventDefault();
-                    handleMenuNav(id);
-                  } else {
-                    setMenuOpen(false);
-                  }
-                }}
+                href={chapterRoutes[id]}
+                aria-current={current === id ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
               >
                 <span className="v4-menu-num">0{i + 1}</span>
                 <span className="v4-line">
                   <span
-                    style={{ "--d": `${i * 0.08}s` } as React.CSSProperties}
+                    style={{ "--d": `${i * 0.025}s` } as React.CSSProperties}
                   >
                     <ScrambleLabel>{sectionLabels[id]}</ScrambleLabel>
                   </span>
                 </span>
-              </a>
+              </TransitionLink>
             ))}
           </nav>
 

@@ -122,7 +122,7 @@ export function CapabilityBoard({
                 data-matched={matched || undefined}
                 data-dimmed={needle !== null && !matched ? "true" : undefined}
               >
-                <Link href={`/work/${project.slug}`} data-cursor="View">
+                <Link href={`/projects/${project.slug}`} data-cursor="View">
                   {project.title}
                 </Link>
               </li>

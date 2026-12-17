@@ -72,5 +72,17 @@ export function bindAnchorLinks() {
 
 /** Routes that use the v4 design (and its shared chrome). */
 export function isV4Path(path: string) {
-  return path === "/" || path === "/work" || path.startsWith("/work/");
+  const clean = path.replace(/\/+$/, "") || "/";
+  return (
+    clean === "/" ||
+    clean === "/projects" ||
+    clean.startsWith("/projects/") ||
+    clean === "/certificates" ||
+    clean === "/robotics" ||
+    clean === "/open-source" ||
+    clean === "/track-record" ||
+    clean === "/contact" ||
+    clean === "/work" ||
+    clean.startsWith("/work/")
+  );
 }

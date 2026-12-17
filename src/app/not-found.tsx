@@ -47,7 +47,7 @@ export default function NotFound() {
           <Link href="/" className="v4-pill v4-pill--solid">
             Back home
           </Link>
-          <Link href="/work" className="v4-pill">
+          <Link href="/projects" className="v4-pill">
             All projects
           </Link>
         </div>

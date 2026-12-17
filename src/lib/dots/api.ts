@@ -10,7 +10,11 @@ type DotsListener<K extends DotsEventName> = (
   payload: DotsEventPayloads[K],
 ) => void;
 
-export type DotsMorphOptions = { duration?: number; holdMs?: number };
+export type DotsMorphOptions = {
+  duration?: number;
+  holdMs?: number;
+  cancelOnScroll?: boolean;
+};
 
 export interface DotsController {
   listFormations: () => string[];

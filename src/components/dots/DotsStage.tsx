@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { PerspectiveCamera } from "three";
@@ -40,7 +41,12 @@ import {
 } from "@/lib/dots/siteFormations";
 import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
-import { useV4, v4Signal } from "@/lib/v4/store";
+import {
+  sectionForPath,
+  sectionFormations,
+  useV4,
+  v4Signal,
+} from "@/lib/v4/store";
 import {
   elementToWorldInto,
   getStageBox,
@@ -156,6 +162,17 @@ export function DotsStage({
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const scene = useThree((state) => state.scene);
   const intro = useV4((state) => state.intro);
+  const routeFormation = useV4((state) => state.routeFormation);
+  const pathname = usePathname() || "/";
+
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+  const routeFormationRef = useRef(routeFormation);
+  routeFormationRef.current = routeFormation;
+  const prevPathRef = useRef<string | null>(null);
+  const beginOverrideRef = useRef<
+    ((id: string, opts?: DotsMorphOptions) => Promise<void>) | null
+  >(null);
 
   const engineRef = useRef<{
     sim: DotsSim;
@@ -276,6 +293,7 @@ export function DotsStage({
       startTime: number;
       duration: number;
       scrollYAtStart: number;
+      cancelOnScroll: boolean;
       holdUntil: number;
       done: boolean;
       resolve: () => void;
@@ -332,21 +350,39 @@ export function DotsStage({
 
     void (async () => {
       try {
-        const portrait = await resolveFormation("portrait", tierSpec.size);
+        const initialFormationId =
+          routeFormationRef.current ??
+          sectionFormations[sectionForPath(pathnameRef.current)];
+        const [portrait, initialForm] = await Promise.all([
+          resolveFormation("portrait", tierSpec.size),
+          initialFormationId !== "portrait"
+            ? resolveFormation(initialFormationId, tierSpec.size).catch(
+                () => null,
+              )
+            : Promise.resolve(null),
+        ]);
         if (disposed) return;
 
-        const heroEl = document.querySelector<HTMLElement>(
-          '[data-dots="portrait"]',
-        );
+        const startForm = initialForm ?? portrait;
+        const startId = initialForm ? initialFormationId : "portrait";
+        s.lastFromId = startId;
+        s.lastToId = startId;
+        s.lastFormedId = startId;
+
+        const heroEl =
+          document.querySelector<HTMLElement>(`[data-dots="${startId}"]`) ??
+          document.querySelector<HTMLElement>('[data-dots="portrait"]');
         const initialAnchor: SimAnchor = { x: 0, y: 0, width: 6, height: 6 };
         if (heroEl) {
           fitAnchorBoxInto(
             heroEl,
-            portrait.aspect,
+            startForm.aspect,
             initialAnchor,
             s.tempBox,
             initialAnchor,
           );
+        } else {
+          fitCenterFallbackInto(startForm.aspect, initialAnchor);
         }
         Object.assign(s.lastAnchorA, initialAnchor);
         Object.assign(s.lastAnchorB, initialAnchor);
@@ -354,15 +390,15 @@ export function DotsStage({
         const sim = new DotsSim(
           tierSpec.size,
           gl,
-          portrait.posData,
+          startForm.posData,
           initialAnchor,
-          portrait.posTex,
+          startForm.posTex,
           s.reducedMotion,
         );
         const points = new DotsPoints(
           tierSpec,
           gl,
-          portrait.colTex,
+          startForm.colTex,
           sim.impactA,
           sim.impactB,
         );
@@ -433,6 +469,7 @@ export function DotsStage({
               startTime,
               duration,
               scrollYAtStart: window.scrollY,
+              cancelOnScroll: opts?.cancelOnScroll ?? true,
               holdUntil:
                 opts?.holdMs === undefined
                   ? Infinity
@@ -442,12 +479,14 @@ export function DotsStage({
             };
           });
         };
+        beginOverrideRef.current = beginOverride;
 
         attachDotsController({
           listFormations,
           morphTo: async (id, opts) => {
             const request = ++revision;
             const originalY = window.scrollY;
+            const cancelOnScroll = opts?.cancelOnScroll ?? true;
             pendingId = id;
             try {
               await resolveFormation(id, tierSpec.size);
@@ -457,7 +496,7 @@ export function DotsStage({
             if (
               disposed ||
               request !== revision ||
-              Math.abs(window.scrollY - originalY) > 24
+              (cancelOnScroll && Math.abs(window.scrollY - originalY) > 24)
             )
               return;
             return beginOverride(id, opts);
@@ -582,6 +621,7 @@ export function DotsStage({
 
     return () => {
       disposed = true;
+      beginOverrideRef.current = null;
       motion.removeEventListener("change", updateMotion);
       attachDotsController(null);
       dotsRuntime.debugBlast = null;
@@ -660,14 +700,60 @@ export function DotsStage({
 
       bodyBlocksRef.current = [
         ...document.querySelectorAll<HTMLElement>(
-          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid, .v4-chapter-lead, .v4-certs-grid, .v4-robotics-list, .v4-oss-list",
+          ".v4-hero-intro, .v4-about-body, .v4-card-summary, .v4-board-wrap, .v4-contact-grid, .v4-chapter-lead, .v4-certs-grid, .v4-robotics-list, .v4-oss-list, .v4-case-story",
         ),
       ];
+
+      // Refresh an active route override's destination box once the incoming page mounts.
+      const s = stateRef.current;
+      if (s.override) {
+        const matched = anchorsRef.current.find(
+          (a) =>
+            resolveEffectiveId(a, dotsConfig.workMode, dotsConfig.certsMode) ===
+            s.override?.toId,
+        );
+        if (matched) s.override.toEl = matched.el;
+      }
+
       ScrollTrigger.refresh();
     };
 
+    const routeChanged =
+      prevPathRef.current !== null && prevPathRef.current !== pathname;
+    prevPathRef.current = pathname;
+
     ScrollTrigger.addEventListener("refresh", invalidateStageBoxes);
     buildAnchors();
+    let mountMorphRaf = 0;
+    if (routeChanged) {
+      mountMorphRaf = requestAnimationFrame(() => {
+        buildAnchors();
+        const s = stateRef.current;
+        const firstAnchor = anchorsRef.current[0];
+        const targetId = firstAnchor
+          ? resolveEffectiveId(
+              firstAnchor,
+              dotsConfig.workMode,
+              dotsConfig.certsMode,
+            )
+          : (routeFormationRef.current ??
+            sectionFormations[sectionForPath(pathname)]);
+        if (s.override?.toId === targetId) {
+          if (firstAnchor) s.override.toEl = firstAnchor.el;
+        } else if (s.lastFormedId !== targetId) {
+          if (s.reducedMotion) {
+            if (s.override && !s.override.done) s.override.resolve();
+            s.override = null;
+          } else {
+            void beginOverrideRef.current?.(targetId, {
+              duration: 720,
+              holdMs: 80,
+              cancelOnScroll: false,
+            });
+          }
+        }
+      });
+    }
     let resizeTimer = 0;
     const onResize = () => {
       invalidateStageBoxes();
@@ -680,6 +766,7 @@ export function DotsStage({
     if (main) observer.observe(main);
     for (const { el } of anchorsRef.current) observer.observe(el);
     return () => {
+      cancelAnimationFrame(mountMorphRaf);
       observer.disconnect();
       ScrollTrigger.removeEventListener("refresh", invalidateStageBoxes);
       invalidateStageBoxes();
@@ -689,7 +776,7 @@ export function DotsStage({
       pairsRef.current = [];
       bodyBlocksRef.current = [];
     };
-  }, [intro]);
+  }, [intro, pathname, routeFormation]);
 
   // Pointer & touch gestures: tap = blast, drag = repel, long-press (180ms) = attract.
   useEffect(() => {
@@ -889,17 +976,28 @@ export function DotsStage({
 
     if (
       s.override &&
-      (Math.abs(window.scrollY - s.override.scrollYAtStart) > 24 ||
+      ((s.override.cancelOnScroll &&
+        Math.abs(window.scrollY - s.override.scrollYAtStart) > 24) ||
         performance.now() >= s.override.holdUntil)
     ) {
       if (!s.override.done) s.override.resolve();
       s.override = null;
     }
 
-    let fromId = "portrait";
-    let toId = "portrait";
+    const singleAnchor = anchorsRef.current[0];
+    const fallbackRouteId =
+      routeFormationRef.current ??
+      sectionFormations[sectionForPath(pathnameRef.current)];
+    let fromId = singleAnchor
+      ? resolveEffectiveId(
+          singleAnchor,
+          dotsConfig.workMode,
+          dotsConfig.certsMode,
+        )
+      : fallbackRouteId;
+    let toId = fromId;
     let morphT = 0;
-    let elA: HTMLElement | null = anchorsRef.current[0]?.el ?? null;
+    let elA: HTMLElement | null = singleAnchor?.el ?? null;
     let elB: HTMLElement | null = elA;
 
     if (s.override) {
@@ -1116,7 +1214,12 @@ export function DotsStage({
       const ratio = (ix * iy) / formArea;
       if (ratio > maxOverlapRatio) maxOverlapRatio = ratio;
     }
-    const wantOpacity = maxOverlapRatio > 0.14 ? 0.38 : 1;
+    const wantOpacity =
+      fromId === "field" && toId === "field" && !s.override
+        ? 0.34
+        : maxOverlapRatio > 0.14
+          ? 0.38
+          : 1;
     s.opacity += (wantOpacity - s.opacity) * (1 - Math.exp(-dt * 6));
 
     // Hold-to-attract activates after 180ms of steady pointer down.

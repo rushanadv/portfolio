@@ -1,13 +1,18 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { dots } from "@/lib/dots/api";
-import { holdSmoothScroll, scrollToElement } from "@/lib/lenis";
+import { holdSmoothScroll } from "@/lib/lenis";
 import { setSoundEnabled } from "@/lib/v4/sound";
-import { sectionLabels, useV4, v4Sections } from "@/lib/v4/store";
+import {
+  chapterRoutes,
+  sectionLabels,
+  useV4,
+  v4Sections,
+} from "@/lib/v4/store";
+import { navigateWithTransition } from "../PageTransition";
 
 type Command = {
   id: string;
@@ -17,8 +22,6 @@ type Command = {
 };
 
 export function CommandPalette({ available }: { available: boolean }) {
-  const router = useRouter();
-  const home = usePathname() === "/";
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -72,7 +75,7 @@ export function CommandPalette({ available }: { available: boolean }) {
         dots.release();
       }
     };
-  }, [available, home]);
+  }, [available]);
 
   function open() {
     const node = dialog.current;
@@ -94,15 +97,7 @@ export function CommandPalette({ available }: { available: boolean }) {
       id: section,
       label: `${String(i + 1).padStart(2, "0")} — ${sectionLabels[section]}`,
       group: "Go to chapter",
-      run: () => {
-        const target = home ? document.getElementById(section) : null;
-        if (!target) {
-          router.push(`/#${section}`);
-          return;
-        }
-        scrollToElement(target);
-        target.focus({ preventScroll: true });
-      },
+      run: () => navigateWithTransition(chapterRoutes[section]),
     }));
 
     list.push(
@@ -136,7 +131,7 @@ export function CommandPalette({ available }: { available: boolean }) {
       },
     );
 
-    if (home && formed) {
+    if (formed) {
       list.push(
         {
           id: "blast",
@@ -175,12 +170,12 @@ export function CommandPalette({ available }: { available: boolean }) {
         id: `project-${project.slug}`,
         label: project.title,
         group: "Case file",
-        run: () => router.push(`/work/${project.slug}`),
+        run: () => navigateWithTransition(`/projects/${project.slug}`),
       });
     }
 
     return list;
-  }, [formed, home, router]);
+  }, [formed]);
 
   const results = commands.filter((command) =>
     query

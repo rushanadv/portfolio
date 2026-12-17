@@ -62,7 +62,7 @@ export function BuildsList({ builds }: { builds: BuildRow[] }) {
         {builds.map((project) => (
           <li key={project.slug} className="v4-build-item">
             <Link
-              href={`/work/${project.slug}`}
+              href={`/projects/${project.slug}`}
               className="v4-build-link"
               data-cursor="View"
               onPointerEnter={playTick}

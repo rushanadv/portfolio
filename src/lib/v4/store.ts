@@ -23,17 +23,59 @@ export const sectionLabels: Record<V4Section, string> = {
   contact: "Contact",
 };
 
+export const chapterRoutes: Record<V4Section, string> = {
+  me: "/",
+  projects: "/projects",
+  certificates: "/certificates",
+  robotics: "/robotics",
+  opensource: "/open-source",
+  "track-record": "/track-record",
+  contact: "/contact",
+};
+
+export const sectionFormations: Record<V4Section, string> = {
+  me: "portrait",
+  projects: "field",
+  certificates: "certificates",
+  robotics: "robotics",
+  opensource: "opensource",
+  "track-record": "hackathons",
+  contact: "hello",
+};
+
+export function sectionForPath(pathname: string): V4Section {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/") return "me";
+  if (
+    clean === "/projects" ||
+    clean.startsWith("/projects/") ||
+    clean === "/work" ||
+    clean.startsWith("/work/")
+  ) {
+    return "projects";
+  }
+  if (clean === "/certificates") return "certificates";
+  if (clean === "/robotics") return "robotics";
+  if (clean === "/open-source") return "opensource";
+  if (clean === "/track-record") return "track-record";
+  if (clean === "/contact") return "contact";
+  return "me";
+}
+
 type Intro = "loading" | "choice" | "live";
 
 interface V4State {
   intro: Intro;
   section: V4Section;
   sound: boolean;
+  /** Active page default formation requested via useFormation(). */
+  routeFormation: string | null;
   /** Loading tasks the preloader waits for: name → done. */
   tasks: Record<string, boolean>;
   setIntro: (intro: Intro) => void;
   setSection: (section: V4Section) => void;
   setSound: (sound: boolean) => void;
+  setRouteFormation: (formation: string | null) => void;
   addTask: (name: string) => void;
   finishTask: (name: string) => void;
 }
@@ -42,10 +84,12 @@ export const useV4 = create<V4State>((set) => ({
   intro: "loading",
   section: "me",
   sound: false,
+  routeFormation: null,
   tasks: {},
   setIntro: (intro) => set({ intro }),
   setSection: (section) => set({ section }),
   setSound: (sound) => set({ sound }),
+  setRouteFormation: (routeFormation) => set({ routeFormation }),
   addTask: (name) =>
     set((state) =>
       name in state.tasks

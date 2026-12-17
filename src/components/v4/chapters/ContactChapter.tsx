@@ -1,6 +1,7 @@
 import { site, socialLinks } from "@/content/site";
 import { ChapterCard } from "../ChapterCard";
 import { ContactFinale } from "../ContactFinale";
+import { PagePager } from "../PagePager";
 
 export function ContactChapter() {
   const year = new Date().getFullYear();
@@ -28,6 +29,7 @@ export function ContactChapter() {
           />
         }
       />
+      <PagePager current="contact" />
     </section>
   );
 }

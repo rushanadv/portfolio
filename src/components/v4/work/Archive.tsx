@@ -90,7 +90,7 @@ export function Archive({ projects }: { projects: ArchiveProject[] }) {
           {shown.map((project, i) => (
             <li key={project.slug} style={{ "--i": i } as React.CSSProperties}>
               <Link
-                href={`/work/${project.slug}`}
+                href={`/projects/${project.slug}`}
                 data-cursor="View"
                 onPointerEnter={playTick}
               >

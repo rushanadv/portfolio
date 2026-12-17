@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { site } from "@/content/site";
+import { RouteFormation } from "@/lib/dots/useFormation";
 import { playTick } from "@/lib/v4/sound";
 import { ChapterCard } from "../ChapterCard";
-import { ChapterTransition } from "../ChapterTransition";
+import { PagePager } from "../PagePager";
 import { ProjectsSpotlight, dispatchSpotlightExit } from "../ProjectsSpotlight";
 import { Line } from "../Reveal";
+import { TransitionLink } from "../TransitionLink";
 
 export function ProjectsChapter() {
   const featured = site.projects.filter((project) => project.featured);
@@ -22,70 +23,69 @@ export function ProjectsChapter() {
       aria-labelledby="projects-title"
       tabIndex={-1}
     >
-      <ChapterTransition id="projects">
-        <ChapterCard
-          num="02"
-          name="Projects"
-          emphasis="selected"
-          chapterId="projects"
-          titleId="projects-title"
-          meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
-        />
-        {lead && (
-          <div className="v4-projects-lead">
-            <div className="v4-projects-lead-card">
-              {lead.coverImage && (
-                <Link
-                  href={`/work/${lead.slug}`}
-                  className="v4-projects-lead-thumb"
+      <RouteFormation id="field" />
+      <ChapterCard
+        num="02"
+        name="Projects"
+        emphasis="selected"
+        chapterId="projects"
+        titleId="projects-title"
+        meta={`${String(site.projects.length).padStart(2, "0")} shipped`}
+      />
+      {lead && (
+        <div className="v4-projects-lead">
+          <div className="v4-projects-lead-card">
+            {lead.coverImage && (
+              <TransitionLink
+                href={`/projects/${lead.slug}`}
+                className="v4-projects-lead-thumb"
+                data-cursor="Open"
+                onClick={(event) =>
+                  dispatchSpotlightExit(event.clientX, event.clientY)
+                }
+              >
+                <Image
+                  src={lead.coverImage}
+                  alt={lead.coverAlt ?? `${lead.title} preview`}
+                  fill
+                  sizes="(max-width: 767px) 88vw, 280px"
+                />
+              </TransitionLink>
+            )}
+            <div className="v4-projects-lead-info">
+              <p className="v4-label">
+                01 / {String(featured.length).padStart(2, "0")} ·{" "}
+                {lead.origin?.label ?? "Project"} · {lead.year}
+              </p>
+              <h3>{lead.title}</h3>
+              <p>{lead.summary}</p>
+              <div className="v4-projects-lead-links">
+                <TransitionLink
+                  href={`/projects/${lead.slug}`}
+                  className="v4-card-cta"
                   data-cursor="Open"
                   onClick={(event) =>
                     dispatchSpotlightExit(event.clientX, event.clientY)
                   }
                 >
-                  <Image
-                    src={lead.coverImage}
-                    alt={lead.coverAlt ?? `${lead.title} preview`}
-                    fill
-                    sizes="(max-width: 767px) 88vw, 280px"
-                  />
-                </Link>
-              )}
-              <div className="v4-projects-lead-info">
-                <p className="v4-label">
-                  01 / {String(featured.length).padStart(2, "0")} ·{" "}
-                  {lead.origin?.label ?? "Project"} · {lead.year}
-                </p>
-                <h3>{lead.title}</h3>
-                <p>{lead.summary}</p>
-                <div className="v4-projects-lead-links">
-                  <Link
-                    href={`/work/${lead.slug}`}
-                    className="v4-card-cta"
+                  Case study <span aria-hidden="true">→</span>
+                </TransitionLink>
+                {lead.links.live && (
+                  <a
+                    href={lead.links.live}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="v4-spotlight-ext"
                     data-cursor="Open"
-                    onClick={(event) =>
-                      dispatchSpotlightExit(event.clientX, event.clientY)
-                    }
                   >
-                    Case study <span aria-hidden="true">→</span>
-                  </Link>
-                  {lead.links.live && (
-                    <a
-                      href={lead.links.live}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="v4-spotlight-ext"
-                      data-cursor="Open"
-                    >
-                      Live site <span aria-hidden="true">↗</span>
-                    </a>
-                  )}
-                </div>
+                    Live site <span aria-hidden="true">↗</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>
-        )}
-      </ChapterTransition>
+        </div>
+      )}
 
       <ProjectsSpotlight
         projects={featured.map((project) => ({
@@ -134,8 +134,8 @@ export function ProjectsChapter() {
                     ))}
                   </ul>
                   <div className="v4-typo-links">
-                    <Link
-                      href={`/work/${project.slug}`}
+                    <TransitionLink
+                      href={`/projects/${project.slug}`}
                       className="v4-card-cta"
                       data-cursor="Open"
                       onPointerEnter={playTick}
@@ -144,7 +144,7 @@ export function ProjectsChapter() {
                       }
                     >
                       Case study <span aria-hidden="true">→</span>
-                    </Link>
+                    </TransitionLink>
                     {project.links.live && (
                       <a
                         href={project.links.live}
@@ -175,14 +175,7 @@ export function ProjectsChapter() {
         </div>
       )}
 
-      <Link
-        className="v4-link-big"
-        href="/work"
-        data-cursor="Open"
-        onClick={(event) => dispatchSpotlightExit(event.clientX, event.clientY)}
-      >
-        See all projects <span aria-hidden="true">→</span>
-      </Link>
+      <PagePager current="projects" />
     </section>
   );
 }

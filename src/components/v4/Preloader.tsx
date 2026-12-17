@@ -1,22 +1,44 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { setSoundEnabled, storedSound } from "@/lib/v4/sound";
 import { useV4 } from "@/lib/v4/store";
 
 const minimumMs = 1500;
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /** Counts real loading (fonts, portrait, WebGL first frame), then asks about sound. */
 export function Preloader() {
   const intro = useV4((state) => state.intro);
   const [leaving, setLeaving] = useState(false);
-  // Coming back to the home page from /work: the visitor has already entered.
-  const [gone, setGone] = useState(() => useV4.getState().intro === "live");
+  const [gone, setGone] = useState(false);
   const count = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const second = useRef<HTMLButtonElement>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const store = useV4.getState();
+    let entered = store.intro === "live";
+    if (!entered) {
+      try {
+        entered = window.sessionStorage.getItem("v4-entered") === "1";
+      } catch {
+        entered = false;
+      }
+    }
+    if (!entered) return;
+    setGone(true);
+    if (store.intro !== "live") {
+      if (storedSound()) {
+        setSoundEnabled(true);
+        store.setSound(true);
+      }
+      store.setIntro("live");
+    }
+  }, []);
 
   // Built-in tasks: fonts and the portrait image.
   useEffect(() => {
@@ -94,6 +116,12 @@ export function Preloader() {
   }, [gone, intro]);
 
   function enter(sound: boolean) {
+    try {
+      window.sessionStorage.setItem("v4-entered", "1");
+    } catch {
+      // Ignore storage quota / privacy mode errors.
+    }
+    setSoundEnabled(sound);
     setSoundEnabled(sound);
     useV4.getState().setSound(sound);
     setLeaving(true);

@@ -12,7 +12,6 @@ import { dots } from "@/lib/dots/api";
 import { gsap, registerScrollTrigger } from "@/lib/gsap";
 import { scrollToElement } from "@/lib/lenis";
 import { playSuccess, playTick } from "@/lib/v4/sound";
-import { ChapterTransition } from "./ChapterTransition";
 import { CopyEmail, LocalTime, MagneticSocialPill } from "./ContactBits";
 import { Line } from "./Reveal";
 import { DoNotPress } from "./character/DoNotPress";
@@ -220,14 +219,8 @@ export function ContactFinale({
 
   return (
     <>
-      {opener ? (
-        <ChapterTransition id="contact">
-          {opener}
-          {heroSpread}
-        </ChapterTransition>
-      ) : (
-        heroSpread
-      )}
+      {opener}
+      {heroSpread}
       <div className="v4-contact-grid" data-reveal>
         <form className="v4-form" onSubmit={onSubmit} noValidate>
           <div className="v4-form-fields">

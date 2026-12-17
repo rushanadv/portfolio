@@ -6,7 +6,7 @@ import { certificates, type Certificate } from "@/content/certificates";
 import { holdSmoothScroll } from "@/lib/lenis";
 import { playTick } from "@/lib/v4/sound";
 import { ChapterCard } from "../ChapterCard";
-import { ChapterTransition } from "../ChapterTransition";
+import { PagePager } from "../PagePager";
 
 type CertKind = NonNullable<Certificate["kind"]>;
 
@@ -71,70 +71,68 @@ export function CertificatesChapter() {
       aria-labelledby="certificates-title"
       tabIndex={-1}
     >
-      <ChapterTransition id="certificates">
-        <ChapterCard
-          num="03"
-          name="Certificates"
-          emphasis="earned"
-          chapterId="certificates"
-          titleId="certificates-title"
-          meta={`${String(certificates.length).padStart(2, "0")} verified`}
-        />
+      <ChapterCard
+        num="03"
+        name="Certificates"
+        emphasis="earned"
+        chapterId="certificates"
+        titleId="certificates-title"
+        meta={`${String(certificates.length).padStart(2, "0")} verified`}
+      />
 
-        <div className="v4-formation-spread v4-formation-spread--certificates">
-          <div
-            className="v4-formation v4-formation--cards"
-            data-dots="certificates"
-            aria-hidden="true"
-          >
-            <span className="v4-formation-fallback">
-              {String(certificates.length).padStart(2, "0")}
-            </span>
-          </div>
-          <div className="v4-about-body" data-reveal>
-            <h3 className="v4-spread-title">
-              {certificates.length} events, buildathons and programs.
-            </h3>
-            <p>
-              Every certificate from competitions, buildathons and student
-              programs. Select any card to inspect the full record.
-            </p>
-            {kinds.length > 1 && (
-              <div
-                className="v4-certs-filters"
-                role="group"
-                aria-label="Filter certificates by type"
+      <div className="v4-formation-spread v4-formation-spread--certificates">
+        <div
+          className="v4-formation v4-formation--cards"
+          data-dots="certificates"
+          aria-hidden="true"
+        >
+          <span className="v4-formation-fallback">
+            {String(certificates.length).padStart(2, "0")}
+          </span>
+        </div>
+        <div className="v4-about-body" data-reveal>
+          <h3 className="v4-spread-title">
+            {certificates.length} events, buildathons and programs.
+          </h3>
+          <p>
+            Every certificate from competitions, buildathons and student
+            programs. Select any card to inspect the full record.
+          </p>
+          {kinds.length > 1 && (
+            <div
+              className="v4-certs-filters"
+              role="group"
+              aria-label="Filter certificates by type"
+            >
+              <button
+                type="button"
+                className="v4-chip"
+                aria-pressed={kindFilter === "all"}
+                onClick={() => {
+                  setSelected(null);
+                  setKindFilter("all");
+                }}
               >
+                All <sup>{certificates.length}</sup>
+              </button>
+              {kinds.map((k) => (
                 <button
+                  key={k}
                   type="button"
                   className="v4-chip"
-                  aria-pressed={kindFilter === "all"}
+                  aria-pressed={kindFilter === k}
                   onClick={() => {
                     setSelected(null);
-                    setKindFilter("all");
+                    setKindFilter(k);
                   }}
                 >
-                  All <sup>{certificates.length}</sup>
+                  {KIND_LABELS[k]}
                 </button>
-                {kinds.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className="v4-chip"
-                    aria-pressed={kindFilter === k}
-                    onClick={() => {
-                      setSelected(null);
-                      setKindFilter(k);
-                    }}
-                  >
-                    {KIND_LABELS[k]}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
-      </ChapterTransition>
+      </div>
 
       <ul className="v4-certs-grid" data-reveal>
         {visible.map((cert, i) => (
@@ -240,6 +238,7 @@ export function CertificatesChapter() {
           </div>
         )}
       </dialog>
+      <PagePager current="certificates" />
     </section>
   );
 }

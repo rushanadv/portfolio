@@ -73,7 +73,12 @@ export default async function RootLayout({
         <link rel="preload" as="image" href={site.avatar.image} />
       </head>
       <body>
-        {children}
+        <div className="v4" id="top">
+          <a className="v4-skip" href="#main">
+            Skip to content
+          </a>
+          {children}
+        </div>
         <V4Chrome />
         {process.env.VERCEL === "1" && <Analytics />}
       </body>

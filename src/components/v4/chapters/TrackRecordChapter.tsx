@@ -2,8 +2,8 @@ import { hackathonCount, site, type StackCategory } from "@/content/site";
 import type { ContributionCalendar } from "@/lib/contributionData";
 import { CapabilityBoard } from "../CapabilityBoard";
 import { ChapterCard } from "../ChapterCard";
-import { ChapterTransition } from "../ChapterTransition";
 import { GitHubActivity } from "../GitHubActivity";
+import { PagePager } from "../PagePager";
 import { Line } from "../Reveal";
 
 const categoryNames: Record<StackCategory, string> = {
@@ -40,41 +40,40 @@ export function TrackRecordChapter({
       aria-labelledby="track-record-title"
       tabIndex={-1}
     >
-      <ChapterTransition id="track-record">
-        <ChapterCard
-          num="06"
-          name="Track record"
-          emphasis="proven"
-          chapterId="track-record"
-          titleId="track-record-title"
-          meta={`${String(hackathonCount).padStart(2, "0")} hackathon builds`}
-        />
+      <ChapterCard
+        num="06"
+        name="Track record"
+        emphasis="proven"
+        chapterId="track-record"
+        titleId="track-record-title"
+        meta={`${String(hackathonCount).padStart(2, "0")} hackathon builds`}
+      />
 
-        <div className="v4-formation-spread v4-formation-spread--capabilities">
-          <div
-            className="v4-formation v4-formation--count"
-            data-dots="hackathons"
-            data-stage="capabilities"
-            aria-hidden="true"
-          >
-            <span className="v4-formation-fallback">{hackathonCount}</span>
-          </div>
-          <div className="v4-capabilities-copy" data-reveal>
-            <h3 className="v4-spread-title">
-              <Line>
-                What I work <em>with</em>
-              </Line>
-            </h3>
-            <p className="v4-label">
-              {hackathonCount}{" "}
-              {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
-            </p>
-          </div>
+      <div className="v4-formation-spread v4-formation-spread--capabilities">
+        <div
+          className="v4-formation v4-formation--count"
+          data-dots="hackathons"
+          data-stage="capabilities"
+          aria-hidden="true"
+        >
+          <span className="v4-formation-fallback">{hackathonCount}</span>
         </div>
-      </ChapterTransition>
+        <div className="v4-capabilities-copy" data-reveal>
+          <h3 className="v4-spread-title">
+            <Line>
+              What I work <em>with</em>
+            </Line>
+          </h3>
+          <p className="v4-label">
+            {hackathonCount}{" "}
+            {hackathonCount === 1 ? "hackathon build" : "hackathon builds"}
+          </p>
+        </div>
+      </div>
 
       <CapabilityBoard groups={groups} projects={projects} />
       <GitHubActivity calendar={calendar} />
+      <PagePager current="track-record" />
     </section>
   );
 }

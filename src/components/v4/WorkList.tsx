@@ -67,7 +67,7 @@ export function WorkList({
         {projects.map((project, i) => (
           <li key={project.slug} data-active={active === i || undefined}>
             <Link
-              href={`/work/${project.slug}`}
+              href={`/projects/${project.slug}`}
               data-cursor="View"
               onPointerEnter={() => {
                 setActive(i);

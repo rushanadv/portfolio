@@ -551,7 +551,7 @@ export function ProjectsSpotlight({
               </p>
               <div className="v4-spotlight-readout-actions">
                 <Link
-                  href={`/work/${activeProject.slug}`}
+                  href={`/projects/${activeProject.slug}`}
                   className="v4-card-cta"
                   data-cursor="Open"
                   onClick={handleLeaveToRoute}
@@ -654,7 +654,7 @@ export function ProjectsSpotlight({
 
                 <div className="v4-spotlight-actions">
                   <Link
-                    href={`/work/${activeProject.slug}`}
+                    href={`/projects/${activeProject.slug}`}
                     className="v4-card-cta"
                     data-cursor="Open"
                     onClick={handleLeaveToRoute}
