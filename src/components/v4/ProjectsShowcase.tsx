@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -8,52 +9,25 @@ import {
   useRef,
   useState,
 } from "react";
-import { site, type Project } from "@/content/site";
+import { site } from "@/content/site";
 import { dotsRuntime } from "@/lib/dots/config";
 import { useFormation } from "@/lib/dots/useFormation";
 import { holdSmoothScroll } from "@/lib/lenis";
-import { drawProjectPosterCanvas } from "@/lib/v4/projectPoster";
+import {
+  getProjectMedia,
+  showcaseProjects as projects,
+} from "@/lib/v4/projectMedia";
 import { playTick, playWhoosh } from "@/lib/v4/sound";
 import { v4Signal } from "@/lib/v4/store";
 import { navigateWithTransition } from "./PageTransition";
 import { TransitionLink } from "./TransitionLink";
+import { ProjectPoster } from "./work/ProjectPoster";
 
-const projects: Project[] = [...site.projects].sort(
-  (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
-);
 const TOTAL = projects.length;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function wrapIndex(i: number) {
   return ((i % TOTAL) + TOTAL) % TOTAL;
-}
-
-/** 2D poster preview for the CSS scroll-snap fallback strip. */
-function FallbackPoster({
-  project,
-  index,
-}: {
-  project: Project;
-  index: number;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const node = canvasRef.current;
-    if (!node) return;
-    drawProjectPosterCanvas(node, project, index, TOTAL);
-    if (document.fonts?.ready) {
-      void document.fonts.ready.then(() => {
-        if (canvasRef.current) {
-          drawProjectPosterCanvas(canvasRef.current, project, index, TOTAL);
-        }
-      });
-    }
-  }, [project, index]);
-
-  return (
-    <canvas ref={canvasRef} className="v4-strip-fb-poster" aria-hidden="true" />
-  );
 }
 
 /**
@@ -63,6 +37,7 @@ function FallbackPoster({
  */
 export function ProjectsShowcase() {
   useFormation("field");
+  const router = useRouter();
 
   const [useDomFallback, setUseDomFallback] = useState(false);
   const [domActiveIdx, setDomActiveIdx] = useState(0);
@@ -166,7 +141,9 @@ export function ProjectsShowcase() {
         return;
       }
 
-      // Center clicked panel cleanly and un-bend flat to fill the viewport.
+      router.prefetch(`/projects/${project.slug}`);
+
+      // Center the panel and complete the expansion before replacing the route.
       const stride = v4Signal.strip.stride || 8.6;
       const span = TOTAL * stride;
       const halfSpan = span * 0.5;
@@ -188,15 +165,20 @@ export function ProjectsShowcase() {
         v4Signal.strip.expandProgress = 1 - Math.pow(1 - raw, 3);
         if (raw < 1) {
           expandRafRef.current = requestAnimationFrame(step);
+        } else {
+          expandRafRef.current = 0;
+          expandTimerRef.current = window.setTimeout(() => {
+            navigateWithTransition(`/projects/${project.slug}`, () => {
+              v4Signal.strip.expanding = false;
+              v4Signal.strip.expandProgress = 0;
+              setExpandingSlug(null);
+            });
+          }, 32);
         }
       };
       expandRafRef.current = requestAnimationFrame(step);
-
-      expandTimerRef.current = window.setTimeout(() => {
-        navigateWithTransition(`/projects/${project.slug}`);
-      }, 320);
     },
-    [useDomFallback],
+    [router, useDomFallback],
   );
 
   const snapToIndex = useCallback((index: number) => {
@@ -543,7 +525,7 @@ export function ProjectsShowcase() {
           aria-label="Projects strip"
         >
           {projects.map((project, i) => {
-            const img = project.previewImage ?? project.coverImage;
+            const media = getProjectMedia(project);
             return (
               <TransitionLink
                 key={project.slug}
@@ -553,15 +535,15 @@ export function ProjectsShowcase() {
                 aria-label={`${project.title} — ${project.role}`}
               >
                 <div className="v4-strip-fb-media">
-                  {img ? (
+                  {media ? (
                     <Image
-                      src={img}
-                      alt={project.coverAlt ?? project.title}
+                      src={media.src}
+                      alt={media.alt}
                       fill
                       sizes="(max-width: 767px) 78vw, 44vw"
                     />
                   ) : (
-                    <FallbackPoster project={project} index={i} />
+                    <ProjectPoster project={project} index={i} total={TOTAL} />
                   )}
                 </div>
                 <div className="v4-strip-fb-label">

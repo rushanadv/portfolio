@@ -323,8 +323,7 @@ export function ensureSiteFormations() {
     tracking: -0.04,
   });
 
-  const featured = site.projects.filter((p) => p.featured);
-  for (const project of featured) {
+  for (const project of site.projects) {
     registerFormation(`project:${project.slug}`, {
       kind: "text",
       text: project.title,

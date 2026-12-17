@@ -29,13 +29,13 @@ const SECTION_TX_ID: Record<V4Section, number> = {
   contact: 7,
 };
 
-type NavigateListener = (href: string) => void;
+type NavigateListener = (href: string, onFailure?: () => void) => void;
 let activeNavigator: NavigateListener | null = null;
 
 /** Programmatic navigation with the same dots + type transition as TransitionLink. */
-export function navigateWithTransition(href: string) {
+export function navigateWithTransition(href: string, onFailure?: () => void) {
   if (activeNavigator) {
-    activeNavigator(href);
+    activeNavigator(href, onFailure);
   } else if (typeof window !== "undefined") {
     window.location.assign(href);
   }
@@ -147,7 +147,7 @@ export function PageTransition() {
       rafRef.current = requestAnimationFrame(tick);
     };
 
-    const startNavigation = (href: string) => {
+    const startNavigation: NavigateListener = (href, onFailure) => {
       const url = new URL(href, window.location.href);
       if (url.origin !== window.location.origin || !isV4Path(url.pathname)) {
         window.location.assign(url.href);
@@ -177,13 +177,13 @@ export function PageTransition() {
       pendingPathRef.current = url.pathname.replace(/\/+$/, "") || "/";
       router.prefetch(normalizedTarget);
 
-      // When expanding a strip panel directly into its detail route, push immediately over the expanding mesh.
+      // The expanded panel and the incoming banner already share a frame.
+      // Keep the new banner visible on its first paint instead of applying the outlet clip.
       const isStripExpand =
+        currentPathRef.current === "/projects" &&
         v4Signal.strip.expanding &&
-        (url.pathname.startsWith("/projects/") ||
-          url.pathname.startsWith("/work/"));
+        url.pathname === `/projects/${v4Signal.strip.lastSlug}`;
       if (isStripExpand) {
-        setPhase("out");
         dots
           .morphTo(toDest.formation, {
             duration: 420,
@@ -192,6 +192,12 @@ export function PageTransition() {
           })
           .catch(() => {});
         router.push(normalizedTarget, { scroll: true });
+        later(() => {
+          if (seq !== seqRef.current || !pendingPathRef.current) return;
+          pendingPathRef.current = null;
+          setDestTxId(0);
+          onFailure?.();
+        }, 3500);
         return;
       }
 

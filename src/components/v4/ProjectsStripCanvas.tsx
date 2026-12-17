@@ -14,15 +14,11 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { site, type Project } from "@/content/site";
+import { getProjectMedia, showcaseProjects } from "@/lib/v4/projectMedia";
 import type { DotsTier } from "@/lib/dots/tiers";
 import { createProjectPosterTexture } from "@/lib/v4/projectPoster";
 import { v4Signal } from "@/lib/v4/store";
 import { stageState } from "./stage/stageState";
-
-export const orderedStripProjects: Project[] = [...site.projects].sort(
-  (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
-);
 
 const STRIP_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -30,6 +26,7 @@ const STRIP_VERTEX = /* glsl */ `
   uniform vec2 uTargetSize;
   uniform float uWorldX;
   uniform float uOffsetY;
+  uniform float uTargetY;
   uniform float uRadius;
   uniform float uBend;
   uniform float uScale;
@@ -51,7 +48,7 @@ const STRIP_VERTEX = /* glsl */ `
 
     float x = mix(worldX, curvedX, uBend * (1.0 - uExpand));
     float z = mix(0.0, curvedZ, uBend * (1.0 - uExpand));
-    float y = local.y + mix(uOffsetY, 0.0, uExpand);
+    float y = local.y + mix(uOffsetY, uTargetY, uExpand);
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(x, y, z, 1.0);
   }
@@ -67,6 +64,7 @@ const STRIP_FRAGMENT = /* glsl */ `
   uniform float uExpand;
   uniform float uOpacity;
   uniform float uReducedMotion;
+  uniform vec2 uTargetFit;
 
   float sdRoundBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -77,13 +75,10 @@ const STRIP_FRAGMENT = /* glsl */ `
     vec2 uv = vUv;
     float imgA = max(0.01, uMapAspect.x);
     float boxA = max(0.01, uMapAspect.y);
-    if (imgA > boxA) {
-      float s = boxA / imgA;
-      uv.x = (uv.x - 0.5) * s + 0.5;
-    } else {
-      float s = imgA / boxA;
-      uv.y = (uv.y - 0.5) * s + 0.5;
-    }
+    vec2 coverScale = vec2(min(1.0, boxA / imgA), min(1.0, imgA / boxA));
+    vec2 fitScale = mix(coverScale, 1.0 / uTargetFit, uExpand);
+    uv = (vUv - 0.5) * fitScale + 0.5;
+    float inside = step(max(abs(uv.x - 0.5), abs(uv.y - 0.5)), 0.5);
 
     float edgeX = pow(abs(vUv.x - 0.5) * 2.0, 1.5);
     float shift = (1.0 - uReducedMotion) * (1.0 - uExpand) * edgeX * uRgbShift;
@@ -127,6 +122,14 @@ const STRIP_FRAGMENT = /* glsl */ `
     );
     col = mix(col, borderCol, border * mix(0.35, 0.85, uHover));
 
+    // At the handoff, use the same sRGB contrast and saturation as the DOM banner.
+    vec3 linearRgb = vec3(r, g, b);
+    vec3 srgb = mix(12.92 * linearRgb, 1.055 * pow(linearRgb, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), linearRgb));
+    vec3 graded = (srgb - 0.5) * 1.08 + 0.5;
+    graded = mix(vec3(dot(graded, vec3(0.213, 0.715, 0.072))), graded, 1.04);
+    col = mix(col, graded, smoothstep(0.45, 1.0, uExpand));
+    col = mix(vec3(0.043, 0.043, 0.047), col, inside);
+
     gl_FragColor = vec4(col, mask * uOpacity);
   }
 `;
@@ -146,8 +149,8 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     Array<{
       material: ShaderMaterial;
       hoverValue: number;
-      texture: Texture | null;
-      redraw?: () => void;
+      mesh: Mesh;
+      naturalSize: Vector2 | null;
     }>
   >([]);
   const smoothState = useRef({
@@ -167,17 +170,14 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
   useEffect(() => {
     let disposed = false;
     const loader = new TextureLoader();
-    const total = orderedStripProjects.length;
-    const createdTextures: Texture[] = [];
-    const createdMaterials: ShaderMaterial[] = [];
+    const total = showcaseProjects.length;
     const posterRedraws: Array<() => void> = [];
-    const meshes: Array<{ dispose: () => void }> = [];
 
     const maxAniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
     const group = new Group();
     group.renderOrder = 2;
 
-    panelsRef.current = orderedStripProjects.map((project, index) => {
+    const panels = showcaseProjects.map((project, index) => {
       const material = new ShaderMaterial({
         vertexShader: STRIP_VERTEX,
         fragmentShader: STRIP_FRAGMENT,
@@ -191,6 +191,8 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
           uTargetSize: { value: new Vector2(17.15, 10.72) },
           uWorldX: { value: 0 },
           uOffsetY: { value: 0 },
+          uTargetY: { value: 0 },
+          uTargetFit: { value: new Vector2(1, 1) },
           uRadius: { value: 22 },
           uBend: { value: 1 },
           uScale: { value: 1 },
@@ -203,7 +205,6 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
           uReducedMotion: { value: 0 },
         },
       });
-      createdMaterials.push(material);
 
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false;
@@ -211,82 +212,61 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
       mesh.renderOrder = 2;
       group.add(mesh);
 
-      const entry: {
-        material: ShaderMaterial;
-        hoverValue: number;
-        texture: Texture | null;
-        redraw?: () => void;
-        mesh: typeof mesh;
-      } = { material, hoverValue: 0, texture: null, mesh };
+      const panel = {
+        material,
+        hoverValue: 0,
+        mesh,
+        naturalSize: null as Vector2 | null,
+      };
+      const installTexture = (texture: Texture, aspect: number) => {
+        (material.uniforms.uMap.value as Texture).dispose();
+        material.uniforms.uMap.value = texture;
+        material.uniforms.uMapAspect.value.x = aspect;
+      };
 
-      const src = project.previewImage ?? project.coverImage;
-      if (src) {
-        loader.load(
-          src,
-          (tex) => {
-            if (disposed) {
-              tex.dispose();
-              return;
-            }
-            tex.colorSpace = SRGBColorSpace;
-            tex.minFilter = LinearFilter;
-            tex.magFilter = LinearFilter;
-            tex.anisotropy = maxAniso;
-            tex.generateMipmaps = false;
-            tex.needsUpdate = true;
-            const old = material.uniforms.uMap.value as Texture;
-            material.uniforms.uMap.value = tex;
-            old.dispose();
-            const img = tex.image as
-              { width?: number; height?: number } | undefined;
-            if (img?.width && img?.height) {
-              material.uniforms.uMapAspect.value.x = img.width / img.height;
-            }
-            entry.texture = tex;
-            createdTextures.push(tex);
-          },
-          undefined,
-          () => {
-            // Fall back cleanly to procedural poster texture if image fails.
-            if (disposed) return;
-            const { texture, redraw } = createProjectPosterTexture(
-              project,
-              index,
-              total,
-            );
-            const old = material.uniforms.uMap.value as Texture;
-            material.uniforms.uMap.value = texture;
-            old.dispose();
-            material.uniforms.uMapAspect.value.x = 1.6;
-            entry.texture = texture;
-            entry.redraw = redraw;
-            createdTextures.push(texture);
-            posterRedraws.push(redraw);
-          },
-        );
-      } else {
+      const showPoster = () => {
+        if (disposed) return;
         const { texture, redraw } = createProjectPosterTexture(
           project,
           index,
           total,
         );
-        const old = material.uniforms.uMap.value as Texture;
-        material.uniforms.uMap.value = texture;
-        old.dispose();
-        material.uniforms.uMapAspect.value.x = 1.6;
-        entry.texture = texture;
-        entry.redraw = redraw;
-        createdTextures.push(texture);
+        installTexture(texture, 1.6);
         posterRedraws.push(redraw);
+      };
+
+      const src = getProjectMedia(project)?.src;
+      if (src) {
+        loader.load(
+          src,
+          (texture) => {
+            if (disposed) {
+              texture.dispose();
+              return;
+            }
+            texture.colorSpace = SRGBColorSpace;
+            texture.minFilter = LinearFilter;
+            texture.magFilter = LinearFilter;
+            texture.anisotropy = maxAniso;
+            texture.generateMipmaps = false;
+            texture.needsUpdate = true;
+            const image = texture.image as HTMLImageElement;
+            panel.naturalSize = new Vector2(
+              image.naturalWidth,
+              image.naturalHeight,
+            );
+            installTexture(texture, image.naturalWidth / image.naturalHeight);
+          },
+          undefined,
+          showPoster,
+        );
+      } else {
+        showPoster();
       }
 
-      meshes.push({
-        dispose: () => {
-          mesh.visible = false;
-        },
-      });
-      return entry;
+      return panel;
     });
+    panelsRef.current = panels;
 
     scene.add(group);
     if (typeof document !== "undefined" && document.fonts?.ready) {
@@ -299,25 +279,17 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     return () => {
       disposed = true;
       scene.remove(group);
-      for (const m of meshes) m.dispose();
-      for (const mat of createdMaterials) {
-        const t = mat.uniforms.uMap.value as Texture | undefined;
-        t?.dispose();
-        mat.dispose();
+      for (const { material } of panels) {
+        (material.uniforms.uMap.value as Texture).dispose();
+        material.dispose();
       }
-      for (const tex of createdTextures) tex.dispose();
       geometry.dispose();
       panelsRef.current = [];
     };
   }, [geometry, gl, scene]);
 
-  useFrame((_, rawDelta) => {
-    const panels = panelsRef.current as Array<{
-      material: ShaderMaterial;
-      hoverValue: number;
-      texture: Texture | null;
-      mesh?: { visible: boolean; renderOrder: number };
-    }>;
+  useFrame(({ size }, rawDelta) => {
+    const panels = panelsRef.current;
     if (!panels.length) return;
 
     const dt = Math.min(rawDelta, 0.05);
@@ -326,6 +298,8 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
     const viewH = stageState.view.y;
     const aspect = viewW / Math.max(0.001, viewH);
     const isPhone = aspect < 0.78;
+    const compactBanner = size.width <= 767;
+    const bannerH = viewH * (compactBanner ? 0.44 : 1);
 
     const panelW = isPhone ? viewW * 0.76 : Math.min(viewW * 0.4, 6.45);
     const panelH = panelW / 1.6;
@@ -379,10 +353,8 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
       const visibleLimit = viewW * 0.92 + panelW;
       const isVisible = absDist <= visibleLimit || isExpandingThis;
 
-      if (panel.mesh) {
-        panel.mesh.visible = isVisible;
-        panel.mesh.renderOrder = isExpandingThis ? 10 : 2;
-      }
+      panel.mesh.visible = isVisible;
+      panel.mesh.renderOrder = isExpandingThis ? 10 : 2;
       if (!isVisible) {
         panel.hoverValue = 0;
         continue;
@@ -445,8 +417,24 @@ export function ProjectsStripCanvas({ tier }: { tier: DotsTier }) {
         : 1;
 
       u.uPlaneSize.value.set(panelW, panelH);
-      u.uTargetSize.value.set(viewW * 1.02, viewH * 1.02);
-      u.uMapAspect.value.y = 1.6;
+      u.uTargetSize.value.set(viewW, bannerH);
+      u.uTargetY.value = (viewH - bannerH) * 0.5;
+      const expand = isExpandingThis ? expandP : 0;
+      const width = panelW * scale * (1 - expand) + viewW * expand;
+      const height = panelH * scale * (1 - expand) + bannerH * expand;
+      const bannerAspect = viewW / bannerH;
+      const imageAspect = u.uMapAspect.value.x;
+      const nativeWidth = panel.naturalSize
+        ? panel.naturalSize.x / size.width
+        : 1;
+      const nativeHeight = panel.naturalSize
+        ? panel.naturalSize.y / (size.height * (compactBanner ? 0.44 : 1))
+        : 1;
+      u.uTargetFit.value.set(
+        Math.min(1, imageAspect / bannerAspect, nativeWidth),
+        Math.min(1, bannerAspect / imageAspect, nativeHeight),
+      );
+      u.uMapAspect.value.y = width / height;
       u.uWorldX.value = rawDeltaX;
       u.uOffsetY.value = offsetY;
       u.uRadius.value = activeRadius;
