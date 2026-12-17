@@ -54,6 +54,8 @@ Dates use `YYYY-MM` or `YYYY-MM-DD`. Development page loads warn for invalid dat
 - [src/lib/dots/shaders.ts](src/lib/dots/shaders.ts) — GLSL for `velocityFragmentShader`, `positionFragmentShader`, `pointsVertexShader`, and `pointsFragmentShader`.
 - [src/lib/dots/DotsSim.ts](src/lib/dots/DotsSim.ts) — Wraps `GPUComputationRenderer` ping-pong `FloatType` (with `HalfFloatType` fallback) position & velocity textures, 2-slot shockwave rings, per-seed spring/damping, analytic curl field, repel, attract, and scroll turbulence.
 - [src/lib/dots/DotsPoints.ts](src/lib/dots/DotsPoints.ts) — `THREE.Points` renderer reading `uPosTex`/`uVelTex`/`uColTexA`/`uColTexB`, handling size attenuation, brightness, high-tier dot contrast, accent sparks, and `AdditiveBlending` ↔ `NormalBlending` switching via `uTone`. Owns the transient impact-ring mesh driven by the same two shockwave slots.
+- [src/lib/dots/DotsSlabs.ts](src/lib/dots/DotsSlabs.ts) and [src/lib/dots/slabShaders.ts](src/lib/dots/slabShaders.ts) — Instanced pin-art renderer. Its box geometry reads the existing position and velocity textures using `gl_InstanceID`, so it needs neither a second sim nor per-pin CPU transforms.
+- [src/lib/dots/pinPortrait.ts](src/lib/dots/pinPortrait.ts) — Worker-safe regular-grid sampling of the portrait with edge-aware luminance relief.
 - [src/lib/dots/sampleBuffer.ts](src/lib/dots/sampleBuffer.ts) — Worker-safe RGBA importance sampler using a bijective `Z_{2^k}` stride permutation; turns excess particles (when shapes cover smaller areas) into faint drifting ambient dust.
 - [src/lib/dots/sampler.worker.ts](src/lib/dots/sampler.worker.ts) — Module Web Worker running `OffscreenCanvas` image decode/sampling and transferred `ImageData` buffer sampling off the main thread.
 - [src/lib/dots/formations.ts](src/lib/dots/formations.ts) — Formation registry (`registerFormation`, `resolveFormation`, `getCachedFormation`, `clearFormationCache`, `listFormations`).
@@ -187,6 +189,12 @@ To add a new chapter transition:
 `src/components/v4/character/` owns the native command dialog, visual-only label scrambling, pointer eye favicon, type-anywhere, the contact button, and the 45-second idle field. Particle commands are available when the homepage canvas is running. The archive and case pages offer navigation, sound and email through the same palette. Focus returns to the opener when the dialog closes. Typing effects ignore editable controls and modal dialogs.
 
 `showText` resolves a transient texture pair without registering or persisting the visitor's text. The stage keeps only the two transient formations currently referenced and disposes them on release, tier change or unmount. `DotsEmission` draws falling letter dots from a fixed GPU buffer in the existing R3F canvas, using the stage clock. The idle field releases back to the current scroll formation on input, tab visibility changes or reduced-motion preference.
+
+### Pin-art portrait
+
+The portrait reserves the first 156², 96², or 59² sim texels as a regular grid on high, mid, and low. Luminance sets tip depth and bone shading. The shader lights front and side faces separately, filters the face dots by projected pixel size, and applies a narrow red/cyan edge split. Simulated velocity extends and twists disturbed pins while steady pins keep their alignment. The mouse gives the portrait a local orbit around its DOM anchor. Touch uses device orientation only where the browser supplies it without a permission dialog.
+
+Over the portrait, the sim springs along the pin axes. Hover presses the field with a travelling ripple, taps send a wave, and a hold pulls nearby pins into a cone. The portrait fades to the existing points as it leaves. Non-portrait chapters still use Points, along with burst rings and emitted text. If an unlocked low tier falls below 55 FPS while drawing slabs, it keeps the point renderer before considering a 2D downgrade. Reduced motion keeps the relief static and crossfades it. The debug panel reports the active pin count and exposes width, length, and dot spacing.
 
 ### Sound and resource lifecycle
 

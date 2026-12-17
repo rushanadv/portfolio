@@ -37,6 +37,7 @@ function Driver({
     perf.current.frames = 0;
     perf.current.windowStart = performance.now();
     perf.current.downgraded = false;
+    dotsRuntime.renderPins = true;
   }, [tier]);
 
   useEffect(() => {
@@ -88,6 +89,17 @@ function Driver({
         if (elapsed >= 2000) {
           const fps = (p.frames * 1000) / elapsed;
           dotsRuntime.fps = Math.round(fps);
+          if (
+            !tierLocked &&
+            tier === "low" &&
+            fps < 55 &&
+            dotsRuntime.slabCount > 0
+          ) {
+            dotsRuntime.renderPins = false;
+            p.frames = 0;
+            p.windowStart = now;
+            return;
+          }
           if (!tierLocked && fps < 45) {
             p.downgraded = true;
             onDowngrade();
@@ -97,7 +109,7 @@ function Driver({
           p.windowStart = now;
         }
       }),
-    [tierLocked, contextLost, onDowngrade],
+    [tier, tierLocked, contextLost, onDowngrade],
   );
 
   return null;

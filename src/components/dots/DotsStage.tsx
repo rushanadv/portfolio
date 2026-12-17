@@ -20,6 +20,7 @@ import {
 } from "@/lib/dots/config";
 import { DotsEmission } from "@/lib/dots/DotsEmission";
 import { DotsPoints } from "@/lib/dots/DotsPoints";
+import { DotsSlabs } from "@/lib/dots/DotsSlabs";
 import {
   DotsSim,
   type SimAnchor,
@@ -160,6 +161,7 @@ export function DotsStage({
   const engineRef = useRef<{
     sim: DotsSim;
     points: DotsPoints;
+    slabs: DotsSlabs;
     tierSpec: (typeof DOTS_TIERS)[DotsTier];
     portrait: ResolvedFormation;
     emission?: DotsEmission;
@@ -176,6 +178,8 @@ export function DotsStage({
     reveal: 0,
     tiltX: 0,
     tiltY: 0,
+    deviceTiltX: 0,
+    deviceTiltY: 0,
     tone: 0,
     opacity: 1,
     prevPointerX: 0,
@@ -219,6 +223,8 @@ export function DotsStage({
       pointerVx: 0,
       pointerVy: 0,
       pointerActive: false,
+      pinMix: 0,
+      pinSpan: 1,
       attractX: 0,
       attractY: 0,
       attract: 0,
@@ -364,9 +370,10 @@ export function DotsStage({
           sim.impactA,
           sim.impactB,
         );
-        scene.add(points.mesh, points.impact);
+        const slabs = new DotsSlabs(tierSpec.size, portrait.colTex);
+        scene.add(points.mesh, points.impact, slabs.mesh);
 
-        engineRef.current = { sim, points, tierSpec, portrait };
+        engineRef.current = { sim, points, slabs, tierSpec, portrait };
 
         // Pre-warm remaining page formations off the critical render path.
         void preloadSiteFormations(tierSpec.size).catch(() => {});
@@ -589,13 +596,15 @@ export function DotsStage({
       dotsRuntime.debugSetCertsMode = null;
       dotsRuntime.debugSetToneMode = null;
       dotsRuntime.attractHold = false;
+      dotsRuntime.slabCount = 0;
       if (s.override && !s.override.done) s.override.resolve();
       s.override = null;
       for (const form of s.transient.values()) form.dispose();
       s.transient.clear();
       const eng = engineRef.current;
       if (eng) {
-        scene.remove(eng.points.mesh, eng.points.impact);
+        scene.remove(eng.points.mesh, eng.points.impact, eng.slabs.mesh);
+        eng.slabs.dispose();
         if (eng.emission) {
           scene.remove(eng.emission.mesh);
           eng.emission.dispose();
@@ -864,6 +873,28 @@ export function DotsStage({
       document.removeEventListener("selectionchange", onSelect);
       release();
     };
+  }, []);
+
+  useEffect(() => {
+    if (
+      !matchMedia("(pointer: coarse)").matches ||
+      typeof DeviceOrientationEvent === "undefined" ||
+      "requestPermission" in DeviceOrientationEvent
+    )
+      return;
+    const state = stateRef.current;
+    const orient = (event: DeviceOrientationEvent) => {
+      state.deviceTiltX = Math.max(
+        -0.08,
+        Math.min(0.08, ((event.beta ?? 45) - 45) / 200),
+      );
+      state.deviceTiltY = Math.max(
+        -0.1,
+        Math.min(0.1, (event.gamma ?? 0) / 160),
+      );
+    };
+    window.addEventListener("deviceorientation", orient, { passive: true });
+    return () => window.removeEventListener("deviceorientation", orient);
   }, []);
 
   useFrame((_, delta) => {
@@ -1153,13 +1184,29 @@ export function DotsStage({
     s.prevPointerY = pointerWorldY;
     s.hasPrevPointer = p.active;
 
+    const portraitA = fromId === "portrait";
+    const portraitB = toId === "portrait";
+    const pinMix =
+      !dotsRuntime.renderPins || txActiveNow
+        ? 0
+        : (portraitA ? 1 - morphT : 0) + (portraitB ? morphT : 0);
+    const slabMix =
+      s.reducedMotion && portraitA !== portraitB
+        ? Math.max(0, pinMix * 2 - 1)
+        : pinMix * pinMix * (3 - 2 * pinMix);
     const canTilt = p.active && !s.reducedMotion && tier !== "low";
     const idleMotion = s.reducedMotion ? 0 : idleBlend;
+    // Turn around the portrait anchor so the relative camera orbit cannot
+    // shift the DOM-aligned scene or the other chapters.
+    const orbitX = -0.065 + (canTilt ? -p.y * 0.11 : s.deviceTiltX);
+    const orbitY = 0.105 + (canTilt ? p.x * 0.14 : s.deviceTiltY);
     const wantTiltX =
-      (canTilt ? -p.y * 0.085 : 0) * (1 - idleMotion) +
+      (canTilt ? -p.y * 0.085 : 0) * (1 - pinMix) * (1 - idleMotion) +
+      (!s.reducedMotion ? orbitX * pinMix : 0) +
       Math.sin(s.time * 0.23) * 0.28 * idleMotion;
     const wantTiltY =
-      (canTilt ? p.x * 0.11 : 0) * (1 - idleMotion) +
+      (canTilt ? p.x * 0.11 : 0) * (1 - pinMix) * (1 - idleMotion) +
+      (!s.reducedMotion ? orbitY * pinMix : 0) +
       Math.sin(s.time * 0.19) * 0.5 * idleMotion;
     const tk = 1 - Math.exp(-dt * 5.5);
     s.tiltX += (wantTiltX - s.tiltX) * tk;
@@ -1200,6 +1247,8 @@ export function DotsStage({
     sp.pointerVx = s.pointerVx;
     sp.pointerVy = s.pointerVy;
     sp.pointerActive = p.active && !s.reducedMotion && idleMotion < 0.5;
+    sp.pinMix = pinMix;
+    sp.pinSpan = portraitA ? s.boxA.width : s.boxB.width;
     sp.attractX = s.attractPos.x;
     sp.attractY = s.attractPos.y;
     sp.attract = s.attractBlend;
@@ -1245,7 +1294,20 @@ export function DotsStage({
     pp.txProgress = txProgress;
     pp.txSimple = txSimple;
     pp.reducedMotion = s.reducedMotion;
-    pp.opacity = s.opacity;
+    pp.opacity = s.opacity * (1 - slabMix);
+    eng.points.mesh.visible = pp.opacity > 0.01;
+    eng.slabs.update(
+      pp.posTex,
+      pp.velTex,
+      eng.portrait.colTex,
+      sp.pinSpan,
+      s.tiltX,
+      s.tiltY,
+      slabMix * s.opacity * pp.reveal,
+      gl.getPixelRatio(),
+      s.tone,
+    );
+    dotsRuntime.slabCount = eng.slabs.mesh.visible ? eng.slabs.count : 0;
     eng.points.update(pp);
     eng.points.updateImpact(stageState.view, s.opacity, s.reducedMotion);
     eng.emission?.update(s.time, gl.getPixelRatio());

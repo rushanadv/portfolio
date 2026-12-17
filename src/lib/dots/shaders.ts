@@ -81,6 +81,8 @@ uniform float uCurlFreq;
 uniform vec2 uPointer;
 uniform vec2 uPointerVel;
 uniform float uPointerActive;
+uniform float uPinMix;
+uniform float uPinSpan;
 uniform float uRepelRadius;
 uniform float uRepelForce;
 uniform float uSwirlForce;
@@ -244,6 +246,35 @@ vec3 applyShockwave(vec4 shock, vec3 pos, float seed) {
     * ((ring * decay * 6.4 + core * 2.15) * strength);
 }
 
+float pinShock(vec4 hit, vec2 home) {
+  if (hit.z < 0.0 || hit.z > 0.9) return 0.0;
+  float offset = length(home - hit.xy) - hit.z * uShockSpeed;
+  float edge = max(0.04, uShockWidth * 0.55);
+  float band = 1.0 - smoothstep(0.0, edge, abs(offset));
+  return band * (1.0 - hit.z) * hit.w * 9.0;
+}
+
+vec3 pinSpring(vec3 pos, vec3 velocity, vec3 home) {
+  float span = max(0.1, uPinSpan);
+  vec2 d = home.xy - uPointer;
+  float radius = length(d) / span;
+  float press = (1.0 - smoothstep(0.015, 0.22, radius)) * uPointerActive;
+  float ripple = sin(radius * 94.0 - uTime * 11.0) *
+    smoothstep(0.045, 0.14, radius) * (1.0 - smoothstep(0.14, 0.31, radius));
+  home.z -= press * span * 0.22 * uRepelForce / 20.0 * (1.0 - uAttract);
+  home.z += ripple * span * 0.032 * uPointerActive * (1.0 - uAttract);
+
+  vec2 pullDelta = home.xy - uAttractPos;
+  float cone = 1.0 - smoothstep(0.0, 0.32, length(pullDelta) / span);
+  home.xy -= pullDelta * cone * uAttract * 0.34;
+  home.z += cone * uAttract * span * 0.54 * uAttractForce / 22.0;
+  vec3 acceleration = (home - pos) * uSpring * 2.25 - velocity * uDamping * 2.35;
+
+  acceleration.z += pinShock(uShock0, home.xy);
+  acceleration.z += pinShock(uShock1, home.xy);
+  return acceleration;
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / resolution.xy;
   vec4 pos = texture2D(texturePosition, uv);
@@ -280,6 +311,15 @@ void main() {
     uTxSimple,
     uTxAnchor
   );
+
+  vec3 pinAcceleration = vec3(0.0);
+  if (uPinMix > 0.001) pinAcceleration = pinSpring(pos.xyz, vel.xyz, home);
+  if (uPinMix >= 0.999) {
+    vec3 pinVelocity = clamp(vel.xyz + pinAcceleration * uDt, vec3(-18.0), vec3(18.0));
+    float pinEnergy = mix(vel.w, min(length(pinVelocity) / 4.0, 1.0), min(uDt * 12.0, 1.0));
+    gl_FragColor = vec4(pinVelocity, pinEnergy);
+    return;
+  }
 
   vec3 toHome = home - pos.xyz;
   float distHome = length(toHome);
@@ -353,7 +393,7 @@ void main() {
   acc += applyShockwave(uShock0, pos.xyz, seed);
   acc += applyShockwave(uShock1, pos.xyz, seed);
 
-  vec3 nextVel = vel.xyz + acc * uDt;
+  vec3 nextVel = vel.xyz + mix(acc, pinAcceleration, uPinMix) * uDt;
   float mag = length(nextVel);
   if (mag > 18.0) {
     nextVel = nextVel * (18.0 / mag);

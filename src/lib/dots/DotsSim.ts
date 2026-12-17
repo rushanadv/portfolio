@@ -34,6 +34,8 @@ export interface SimStepParams {
   pointerVx: number;
   pointerVy: number;
   pointerActive: boolean;
+  pinMix: number;
+  pinSpan: number;
   attractX: number;
   attractY: number;
   attract: number;
@@ -157,6 +159,8 @@ export class DotsSim {
       uPointer: { value: this.uPointer },
       uPointerVel: { value: this.uPointerVel },
       uPointerActive: { value: 0 },
+      uPinMix: { value: 0 },
+      uPinSpan: { value: 1 },
       uRepelRadius: { value: 1.2 },
       uRepelForce: { value: dotsConfig.repelForce },
       uSwirlForce: { value: dotsConfig.swirlForce },
@@ -257,6 +261,8 @@ export class DotsSim {
     vu.uCurlAmp.value = dotsConfig.curlAmp;
     vu.uCurlFreq.value = dotsConfig.curlFreq;
     vu.uPointerActive.value = params.pointerActive ? 1 : 0;
+    vu.uPinMix.value = params.pinMix;
+    vu.uPinSpan.value = params.pinSpan;
     vu.uRepelRadius.value = params.viewHeight * dotsConfig.repelRadiusPct;
     vu.uRepelForce.value = dotsConfig.repelForce;
     vu.uSwirlForce.value = dotsConfig.swirlForce;

@@ -22,6 +22,9 @@ export interface DotsConfig {
   orbitForce: number;
   scrollForce: number;
   pointSize: number;
+  pinWidth: number;
+  pinDepth: number;
+  pinDotSpacing: number;
   boneMix: number;
   depthScale: number;
   sampleMode: PortraitSampleMode;
@@ -46,6 +49,9 @@ export const DEFAULT_DOTS_CONFIG: DotsConfig = {
   orbitForce: 14,
   scrollForce: 1.35,
   pointSize: 1.0,
+  pinWidth: 0.87,
+  pinDepth: 1,
+  pinDotSpacing: 3,
   boneMix: 0.26,
   depthScale: 0.16,
   sampleMode: "bright",
@@ -62,7 +68,9 @@ export const dotsRuntime = {
   fps: 60,
   tier: "high" as GpuTier,
   count: 0,
+  slabCount: 0,
   attractHold: false,
+  renderPins: true,
   reducedMotion: false,
   tone: 0,
   fromId: "portrait",

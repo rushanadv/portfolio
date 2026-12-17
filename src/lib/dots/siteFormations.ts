@@ -302,7 +302,7 @@ export function ensureSiteFormations() {
     kind: "image",
     src: site.avatar.image,
     fit: "contain",
-    vignette: true,
+    pinGrid: true,
   });
 
   const formattedName = site.name.toUpperCase().split(/\s+/).join("\n");

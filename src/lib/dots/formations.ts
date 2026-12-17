@@ -7,6 +7,7 @@ import {
   UnsignedByteType,
 } from "three";
 import { dotsConfig } from "./config";
+import { samplePinPortrait } from "./pinPortrait";
 import {
   sampleRgbaBuffer,
   type PortraitSampleMode,
@@ -18,6 +19,7 @@ export type ImageFormationSource = {
   src: string;
   fit?: "contain" | "cover";
   vignette?: boolean;
+  pinGrid?: boolean;
   sampleMode?: PortraitSampleMode;
 };
 
@@ -218,6 +220,15 @@ async function sampleImageOnMain(source: ImageFormationSource, count: number) {
   ctx.drawImage(img, 0, 0, w, h);
 
   const imgData = ctx.getImageData(0, 0, w, h);
+  if (source.pinGrid)
+    return samplePinPortrait(
+      imgData.data,
+      w,
+      h,
+      count,
+      dotsConfig.sampleMode,
+      aspect,
+    );
   return sampleRgbaBuffer(imgData.data, w, h, count, {
     mode: source.sampleMode ?? dotsConfig.sampleMode,
     depthScale: dotsConfig.depthScale,
@@ -249,6 +260,7 @@ async function sampleImageSource(source: ImageFormationSource, count: number) {
           mode,
           depthScale: dotsConfig.depthScale,
           vignette: source.vignette ?? false,
+          pinGrid: source.pinGrid,
         });
       });
     } catch {
