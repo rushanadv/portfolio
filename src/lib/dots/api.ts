@@ -1,5 +1,3 @@
-import { listFormations } from "./formations";
-
 export type DotsEventName = "formed" | "morph" | "burst";
 
 export interface DotsEventPayloads {
@@ -15,6 +13,7 @@ type DotsListener<K extends DotsEventName> = (
 export type DotsMorphOptions = { duration?: number; holdMs?: number };
 
 export interface DotsController {
+  listFormations: () => string[];
   morphTo: (id: string, opts?: DotsMorphOptions) => Promise<void>;
   showText: (text: string, opts?: DotsMorphOptions) => Promise<void>;
   resume: (id?: string) => void;
@@ -89,7 +88,9 @@ export const dots = {
     };
   },
 
-  listFormations,
+  listFormations() {
+    return controller?.listFormations() ?? [];
+  },
 
   getState() {
     return controller?.getState() ?? { from: "portrait", to: "portrait", t: 0 };

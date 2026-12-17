@@ -71,11 +71,15 @@ export function GitHubActivity({
       </div>
 
       <GitHubTooltip>
+        <p className="v4-sr" id="github-activity-keyboard">
+          Use the arrow keys to browse days and weeks.
+        </p>
         <svg
           className="v4-gh-svg"
           viewBox={`0 0 ${width} ${height}`}
           role="group"
           aria-label={`GitHub contributions over the last 52 weeks: ${calendar.total} total, ${calendar.longestStreak} day longest streak`}
+          aria-describedby="github-activity-keyboard"
         >
           {slice.map((day, i) => {
             const slot = i + offset;
@@ -98,7 +102,7 @@ export function GitHubActivity({
                 fillOpacity={opacity}
                 data-tip={tip}
                 role="img"
-                tabIndex={0}
+                tabIndex={i === slice.length - 1 ? 0 : -1}
                 aria-label={tip}
                 className="v4-gh-dot"
               />

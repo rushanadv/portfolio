@@ -1,6 +1,21 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+
+const keyOffsets: Partial<Record<string, number>> = {
+  ArrowLeft: -7,
+  ArrowRight: 7,
+  ArrowUp: -1,
+  ArrowDown: 1,
+  Home: -Infinity,
+  End: Infinity,
+};
 
 export function GitHubTooltip({ children }: { children: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -27,16 +42,43 @@ export function GitHubTooltip({ children }: { children: ReactNode }) {
     });
   }
 
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    const offset = keyOffsets[event.key];
+    const current = event.target;
+    if (typeof offset !== "number" || !(current instanceof SVGElement)) return;
+    const cells = [
+      ...event.currentTarget.querySelectorAll<SVGElement>("[data-tip]"),
+    ];
+    const index = cells.indexOf(current);
+    if (index < 0) return;
+    event.preventDefault();
+    const next = cells[Math.min(cells.length - 1, Math.max(0, index + offset))];
+    if (next !== current) next.focus();
+  }
+
+  function focusDay(event: FocusEvent<HTMLDivElement>) {
+    const current = event.target;
+    const previous = event.currentTarget.querySelector<SVGElement>(
+      "[data-tip][tabindex='0']",
+    );
+    if (current instanceof SVGElement && current.hasAttribute("data-tip")) {
+      if (previous) previous.tabIndex = -1;
+      current.tabIndex = 0;
+    }
+    showFrom(current);
+  }
+
   return (
     <div
       ref={wrap}
       className="v4-gh-grid-wrap"
+      onKeyDown={navigate}
       onPointerOver={(e) => showFrom(e.target)}
       onPointerOut={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null))
           setTip(null);
       }}
-      onFocus={(e) => showFrom(e.target)}
+      onFocus={focusDay}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null))
           setTip(null);

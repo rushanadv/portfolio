@@ -56,8 +56,11 @@ export interface ResolvedFormation {
 }
 
 const registry = new Map<string, FormationSource>();
-const cache = new Map<string, Promise<ResolvedFormation>>();
-const resolvedMap = new Map<string, ResolvedFormation>();
+interface CacheEntry {
+  promise: Promise<ResolvedFormation>;
+  resolved?: ResolvedFormation;
+}
+const cache = new Map<number, Map<string, CacheEntry>>();
 
 let worker: Worker | null = null;
 let workerFailed = false;
@@ -398,9 +401,9 @@ async function samplePointsSource(
   };
 }
 
-function makeKey(id: string, size: number) {
-  const modeSuffix = id === "portrait" ? `:${dotsConfig.sampleMode}` : "";
-  return `${id}@${size}${modeSuffix}`;
+function formationKey(id: string) {
+  if (id !== "portrait") return id;
+  return dotsConfig.sampleMode === "dark" ? "portrait:dark" : "portrait:bright";
 }
 
 function toTextures(
@@ -474,37 +477,37 @@ export function resolveFormation(
   id: string,
   size: number,
 ): Promise<ResolvedFormation> {
-  const key = makeKey(id, size);
-  const existing = cache.get(key);
-  if (existing) return existing;
-
+  const key = formationKey(id);
   const source = registry.get(id);
   if (!source) {
     return Promise.reject(new Error(`Unknown formation "${id}"`));
   }
 
+  let formations = cache.get(size);
+  if (!formations) {
+    formations = new Map();
+    cache.set(size, formations);
+  }
+  const existing = formations.get(key);
+  if (existing) return existing.promise;
+
   const count = size * size;
   const promise = (async () => {
-    let sampled: {
-      posData: Float32Array;
-      colData: Uint8Array;
-      aspect: number;
-      boneMix: number;
-    };
-    if (source.kind === "image")
-      sampled = await sampleImageSource(source, count);
-    else if (source.kind === "text")
-      sampled = await sampleTextSource(source, count);
-    else sampled = await samplePointsSource(source, count);
+    if (source.kind === "image") return sampleImageSource(source, count);
+    if (source.kind === "text") return sampleTextSource(source, count);
+    return samplePointsSource(source, count);
+  })().then((sampled) => {
+    if (cache.get(size) !== formations) {
+      throw new Error("Formation cache released");
+    }
+    entry.resolved = toTextures(id, size, sampled);
+    return entry.resolved;
+  });
 
-    const resolved = toTextures(id, size, sampled);
-    resolvedMap.set(key, resolved);
-    return resolved;
-  })();
-
-  cache.set(key, promise);
+  const entry: CacheEntry = { promise };
+  formations.set(key, entry);
   promise.catch(() => {
-    cache.delete(key);
+    formations.delete(key);
   });
   return promise;
 }
@@ -523,16 +526,16 @@ export function getCachedFormation(
   id: string,
   size: number,
 ): ResolvedFormation | null {
-  return resolvedMap.get(makeKey(id, size)) ?? null;
+  return cache.get(size)?.get(formationKey(id))?.resolved ?? null;
 }
 
 /** Dispose cached formation DataTextures (and terminate worker on full unmount). */
 export function clearFormationCache(keepSize?: number) {
-  for (const [key, res] of resolvedMap) {
-    if (keepSize !== undefined && res.size === keepSize) continue;
-    res.dispose();
-    resolvedMap.delete(key);
-    cache.delete(key);
+  for (const [size, formations] of cache) {
+    if (size === keepSize) continue;
+    cache.delete(size);
+    for (const { resolved } of formations.values()) resolved?.dispose();
+    formations.clear();
   }
   if (keepSize === undefined && worker) {
     for (const [, job] of pendingJobs) {

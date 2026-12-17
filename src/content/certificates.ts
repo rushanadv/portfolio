@@ -1,3 +1,5 @@
+// Add a certificate here and put its image in public/img/certs/ as a WebP
+// around 1600 px wide. Use the corresponding /img/certs/ path below.
 export interface Certificate {
   slug: string;
   title: string;
@@ -5,6 +7,8 @@ export interface Certificate {
   team: string;
   image: string;
   note?: string;
+  date?: string;
+  kind?: "hackathon" | "course" | "award" | "other";
 }
 
 // Hackathon and program certificates, shown in the vault on the About section.

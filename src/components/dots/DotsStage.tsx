@@ -27,6 +27,7 @@ import {
   clearFormationCache,
   getCachedFormation,
   hasFormation,
+  listFormations,
   resolveFormation,
   resolveTextFormation,
   type ResolvedFormation,
@@ -40,6 +41,8 @@ import { registerScrollTrigger, ScrollTrigger } from "@/lib/gsap";
 import { useV4, v4Signal } from "@/lib/v4/store";
 import {
   elementToWorldInto,
+  getStageBox,
+  invalidateStageBoxes,
   stageState,
   type WorldBox,
 } from "@/components/v4/stage/stageState";
@@ -48,6 +51,7 @@ const HOLD_ATTRACT_MS = 180;
 
 interface AnchorEntry {
   baseId: string;
+  imageId: string;
   el: HTMLElement;
   triggerEl: HTMLElement;
 }
@@ -112,12 +116,11 @@ function fitCenterFallbackInto(aspect: number, out: SimAnchor) {
   }
 }
 
-function resolveEffectiveId(baseId: string, workMode: WorkDotsMode): string {
-  if (workMode === "image" && baseId.startsWith("project:")) {
-    const imgId = `project-image:${baseId.slice("project:".length)}`;
-    if (hasFormation(imgId)) return imgId;
-  }
-  return baseId;
+function resolveEffectiveId(
+  anchor: AnchorEntry,
+  workMode: WorkDotsMode,
+): string {
+  return workMode === "image" ? anchor.imageId : anchor.baseId;
 }
 
 export function DotsStage({
@@ -319,7 +322,7 @@ export function DotsStage({
         engineRef.current = { sim, points, tierSpec, portrait };
 
         // Pre-warm remaining page formations off the critical render path.
-        void preloadSiteFormations(tierSpec.size);
+        void preloadSiteFormations(tierSpec.size).catch(() => {});
         if (dotsConfig.workMode === "image") {
           for (const p of site.projects) {
             if (p.featured && p.coverImage) {
@@ -351,8 +354,7 @@ export function DotsStage({
         let pendingId: string | null = null;
         const findAnchor = (id: string) =>
           anchorsRef.current.find(
-            (anchor) =>
-              resolveEffectiveId(anchor.baseId, dotsConfig.workMode) === id,
+            (anchor) => resolveEffectiveId(anchor, dotsConfig.workMode) === id,
           )?.el ?? null;
         const beginOverride = (id: string, opts?: DotsMorphOptions) => {
           const fromA = dotsRuntime.morphT < 0.5;
@@ -388,6 +390,7 @@ export function DotsStage({
         };
 
         attachDotsController({
+          listFormations,
           morphTo: async (id, opts) => {
             const request = ++revision;
             const originalY = window.scrollY;
@@ -488,10 +491,12 @@ export function DotsStage({
         };
         dotsRuntime.debugSetSampleMode = (mode: PortraitSampleMode) => {
           dotsConfig.sampleMode = mode;
-          void resolveFormation("portrait", tierSpec.size).then((next) => {
-            if (disposed || !engineRef.current) return;
-            engineRef.current.portrait = next;
-          });
+          void resolveFormation("portrait", tierSpec.size)
+            .then((next) => {
+              if (disposed || !engineRef.current) return;
+              engineRef.current.portrait = next;
+            })
+            .catch(() => {});
         };
         dotsRuntime.debugSetWorkMode = (mode: WorkDotsMode) => {
           dotsConfig.workMode = mode;
@@ -557,7 +562,15 @@ export function DotsStage({
         const trigSel = el.getAttribute("data-dots-trigger");
         const triggerEl =
           (trigSel ? document.querySelector<HTMLElement>(trigSel) : null) ?? el;
-        entries.push({ baseId, el, triggerEl });
+        const imageId = baseId.startsWith("project:")
+          ? `project-image:${baseId.slice("project:".length)}`
+          : baseId;
+        entries.push({
+          baseId,
+          imageId: hasFormation(imageId) ? imageId : baseId,
+          el,
+          triggerEl,
+        });
       }
       anchorsRef.current = entries;
 
@@ -582,14 +595,23 @@ export function DotsStage({
       ScrollTrigger.refresh();
     };
 
+    ScrollTrigger.addEventListener("refresh", invalidateStageBoxes);
     buildAnchors();
     let resizeTimer = 0;
     const onResize = () => {
+      invalidateStageBoxes();
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 100);
     };
     window.addEventListener("resize", onResize, { passive: true });
+    const observer = new ResizeObserver(onResize);
+    const main = document.querySelector("#main");
+    if (main) observer.observe(main);
+    for (const { el } of anchorsRef.current) observer.observe(el);
     return () => {
+      observer.disconnect();
+      ScrollTrigger.removeEventListener("refresh", invalidateStageBoxes);
+      invalidateStageBoxes();
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
       pairsRef.current.forEach((p) => p.st.kill());
@@ -825,7 +847,7 @@ export function DotsStage({
       const pairs = pairsRef.current;
       const y = window.scrollY;
       if (y <= pairs[0].st.start) {
-        fromId = resolveEffectiveId(pairs[0].a.baseId, dotsConfig.workMode);
+        fromId = resolveEffectiveId(pairs[0].a, dotsConfig.workMode);
         toId = fromId;
         morphT = 0;
         elA = pairs[0].a.el;
@@ -839,8 +861,8 @@ export function DotsStage({
           if (y <= end) {
             const raw = Math.max(0, Math.min(1, (y - start) / (end - start)));
             morphT = Math.max(0, Math.min(1, (raw - 0.16) / 0.68));
-            fromId = resolveEffectiveId(p.a.baseId, dotsConfig.workMode);
-            toId = resolveEffectiveId(p.b.baseId, dotsConfig.workMode);
+            fromId = resolveEffectiveId(p.a, dotsConfig.workMode);
+            toId = resolveEffectiveId(p.b, dotsConfig.workMode);
             elA = p.a.el;
             elB = p.b.el;
             matched = true;
@@ -849,7 +871,7 @@ export function DotsStage({
         }
         if (!matched) {
           const last = pairs[pairs.length - 1];
-          fromId = resolveEffectiveId(last.b.baseId, dotsConfig.workMode);
+          fromId = resolveEffectiveId(last.b, dotsConfig.workMode);
           toId = fromId;
           morphT = 0;
           elA = last.b.el;
@@ -974,19 +996,23 @@ export function DotsStage({
     const formArea = Math.max(1, activeHalfW * 2 * activeHalfH * 2);
 
     let maxOverlapRatio = 0;
+    const scrollY = window.scrollY;
+    const scrollX = window.scrollX;
     const blocks = bodyBlocksRef.current;
     for (let i = 0; i < blocks.length; i++) {
-      const r = blocks[i].getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= innerHeight || r.width <= 0) continue;
+      const r = getStageBox(blocks[i]);
+      const top = r.top - scrollY;
+      const bottom = r.bottom - scrollY;
+      if (bottom <= 0 || top >= innerHeight || r.width <= 0) continue;
       const ix = Math.max(
         0,
-        Math.min(activeCx + activeHalfW, r.right) -
-          Math.max(activeCx - activeHalfW, r.left),
+        Math.min(activeCx + activeHalfW, r.right - scrollX) -
+          Math.max(activeCx - activeHalfW, r.left - scrollX),
       );
       const iy = Math.max(
         0,
-        Math.min(activeCy + activeHalfH, r.bottom) -
-          Math.max(activeCy - activeHalfH, r.top),
+        Math.min(activeCy + activeHalfH, bottom) -
+          Math.max(activeCy - activeHalfH, top),
       );
       const ratio = (ix * iy) / formArea;
       if (ratio > maxOverlapRatio) maxOverlapRatio = ratio;

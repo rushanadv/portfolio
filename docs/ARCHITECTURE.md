@@ -27,13 +27,21 @@ Portfolio web application for Rushan Advani, built with Next.js App Router, Reac
   - `Contact.tsx`, `ContactBits.tsx`, `ContactFinale.tsx` — Contact links, form validation, magnetic send control, live IST footer clock, and cropped oversized wordmark
   - `stage/` (`Stage.tsx`, `StageCanvas.tsx`, `stageState.ts`) — GPU tier detection (`2d` / `low` / `mid` / `high`), `IntersectionObserver` + visibility pause, WebGL context loss/restore, and adaptive FPS downgrade
   - `work/` (`Archive.tsx`, `CaseCover.tsx`, `PageFooter.tsx`, `TypeCover.tsx`) — Archive filters, typography fallback cover, and sticky case-study media
-- `src/content/` — Static portfolio data (`site.ts`, `certificates.ts`)
+- `src/content/` — Static portfolio data, future chapter slots, and development validation.
 - `src/lib/` — Shared utilities:
   - `dots/` — GPGPU simulation, formation registry, worker sampler, imperative API, tiers, shaders, and config (see **v3 — Dots engine** below)
   - `v4/` (`store.ts`, `page.ts`, `sound.ts`) — Zustand state, reveal observer, anchor smooth-scrolling, route matching, and Howler cue playback (80ms cooldown)
   - `githubStats.ts`, `githubContributions.ts`, `contributionData.ts` — Server-side GitHub profile & contribution calendar fetching/summarization
   - `contactFields.ts`, `findProjectPreview.ts`, `gpuTier.ts`, `gsap.ts`, `lenis.ts`, `siteUrl.ts` — Validation, preview discovery, GPU benchmarking (`/public/gpu`), GSAP/Lenis wiring, and canonical URL helper
 - `src/styles/v4/v4.css` — All v4/v3 component, layout, animation, responsive, and `prefers-reduced-motion` styles; base tokens and resets live in `src/app/globals.css`.
+
+## Adding your content
+
+- **Certificates** live in `src/content/certificates.ts`. Give each item a unique `slug`, the certificate `title`, the issuing `host`, the `team`, and an `image` URL. Put the WebP in `public/img/certs/` at around 1600 px wide and use its `/img/certs/…` URL. Add a `note`, `date`, or `kind` when you have the details. Kinds are `hackathon`, `course`, `award`, and `other`.
+- **Robotics** entries go in `src/content/robotics.ts`. Use a unique `slug`, a `title`, a `date`, and a short `summary`. Put photos in `public/img/robotics/` and list the corresponding `/img/robotics/…` URLs in `images`. Optional `links` pair each `label` with an `href`. Set `roboticsStatus` to `"live"` when the chapter is ready to publish.
+- **Open source** entries go in `src/content/openSource.ts`. Use `repo` in `owner/name` form and a direct `url` to each contribution. Add its `title`, `date`, `summary`, and `kind` (`pr`, `issue`, `package`, or `maintainer`). For PRs, `merged` is optional. Set `openSourceStatus` to `"live"` when the chapter is ready to publish. These status flags are available to the upcoming chapter layout.
+
+Dates use `YYYY-MM` or `YYYY-MM-DD`. Development page loads warn for invalid dates, image URLs outside `/img/`, and duplicates within a list. Open source uses the contribution URL as its identity, so one repo can have several entries. The production build omits this validator.
 
 ## v3 — Dots engine
 
@@ -146,7 +154,13 @@ Featured cards call `dots.pulse()` when entered by pointer or focus while their 
 
 `src/components/v4/character/` owns the native command dialog, visual-only label scrambling, pointer eye favicon, type-anywhere, the contact button, and the 45-second idle field. Particle commands are available when the homepage canvas is running. The archive and case pages offer navigation, sound and email through the same palette. Focus returns to the opener when the dialog closes. Typing effects ignore editable controls and modal dialogs.
 
-`showText` resolves a transient texture pair without registering or persisting the visitor's text. The stage keeps only the two formations currently referenced and disposes the transient textures on release, tier change or unmount. `DotsEmission` draws falling letter dots from a fixed GPU buffer in the existing R3F canvas, using the stage clock. The idle field releases back to the current scroll formation on input, tab visibility changes or reduced-motion preference. The fourth contact-button press dispatches `signal:chaos-climax` for C3 sound wiring.
+`showText` resolves a transient texture pair without registering or persisting the visitor's text. The stage keeps only the two transient formations currently referenced and disposes them on release, tier change or unmount. `DotsEmission` draws falling letter dots from a fixed GPU buffer in the existing R3F canvas, using the stage clock. The idle field releases back to the current scroll formation on input, tab visibility changes or reduced-motion preference.
+
+### Sound and resource lifecycle
+
+`V4Shell` binds `src/lib/v4/sound.ts` after the site goes live. Bursts use a low-pitched section blip, cross-section morphs get at most one whoosh per section change, and settled formations tick. The fourth contact-button press emits `signal:chaos-climax` before the burst and reserves the next cue slot for the ding. A single 80 ms gate covers one-shot sounds, and the audio pack loads only after sound opt-in. The 2D fallback uses the section blip on section change.
+
+The stage caches anchor and body-copy bounds in document coordinates, refreshing them on resize and ScrollTrigger refresh. A formation cache lookup uses the grid size and an existing identifier. Clearing a size releases its textures and prevents pending samples for that size from creating new textures after teardown. The interface in `dots/api.ts` gets its formation list from the loaded controller, keeping Three.js in the lazy stage chunk.
 
 ### Events, tiers & reduced motion
 

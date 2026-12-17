@@ -206,7 +206,7 @@ export function CommandPalette({ available }: { available: boolean }) {
       <button
         type="button"
         className="v4-command-trigger"
-        aria-label="Open commands"
+        aria-label="⌘K Open commands"
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K"
         onClick={open}
@@ -238,7 +238,7 @@ export function CommandPalette({ available }: { available: boolean }) {
             <button
               ref={closeButton}
               type="button"
-              aria-label="Close commands"
+              aria-label="Esc: close commands"
               onClick={() => dialog.current?.close()}
             >
               Esc

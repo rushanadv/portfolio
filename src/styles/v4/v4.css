@@ -418,7 +418,7 @@ html:not([data-v4-live]) .v4-header {
     opacity 0.8s var(--ease) 0.35s,
     transform 0.45s var(--ease);
 }
-.v4-header[data-hidden] {
+.v4-header[data-hidden]:not(:has(:focus-visible)) {
   transform: translateY(-100%);
 }
 .v4-menu-btn {

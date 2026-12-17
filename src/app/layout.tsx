@@ -44,9 +44,26 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  if (process.env.NODE_ENV === "development") {
+    const [
+      { validateContent },
+      { certificates },
+      { robotics },
+      { openSource },
+    ] = await Promise.all([
+      import("@/content/validate"),
+      import("@/content/certificates"),
+      import("@/content/robotics"),
+      import("@/content/openSource"),
+    ]);
+    for (const problem of validateContent(certificates, robotics, openSource)) {
+      console.warn(problem);
+    }
+  }
+
   return (
     <html
       lang="en"

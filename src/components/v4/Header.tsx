@@ -136,7 +136,7 @@ export function Header() {
             type="button"
             className="v4-sound"
             aria-pressed={sound}
-            aria-label="Sound"
+            aria-label={sound ? "Sound on" : "Sound off"}
             data-cursor={sound ? "Mute" : "Sound"}
             onClick={() => {
               setSoundEnabled(!sound);
