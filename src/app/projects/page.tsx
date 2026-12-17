@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   return (
-    <main id="main" className="v4-page v4-chapter-page" tabIndex={-1}>
+    <main id="main" className="v4-page v4-strip-page" tabIndex={-1}>
       <ProjectsChapter />
     </main>
   );

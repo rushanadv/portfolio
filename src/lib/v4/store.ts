@@ -120,7 +120,7 @@ export const v4Signal = {
     lens: 0,
     formationId: "project-image:docsdrive",
   },
-  /** Scrubbed chapter transition state (driven synchronously by ChapterTransition). */
+  /** Scrubbed transition state. */
   transition: {
     id: 0,
     progress: 0,
@@ -128,5 +128,22 @@ export const v4Signal = {
     simple: 0,
     anchorX: 0,
     anchorY: 0,
+  },
+  /** Curved projects strip showcase state (updated per-frame without React re-renders). */
+  strip: {
+    active: false,
+    scrollOffset: 0,
+    targetOffset: 0,
+    stride: 8.6,
+    velocity: 0,
+    hoverIndex: -1,
+    focusIndex: -1,
+    activeIndex: 0,
+    expanding: false,
+    expandIndex: -1,
+    expandProgress: 0,
+    lastSlug: null as string | null,
+    reducedMotion: false,
+    useDomFallback: false,
   },
 };

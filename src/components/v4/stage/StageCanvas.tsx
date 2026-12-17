@@ -1,9 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { advance, Canvas, useThree } from "@react-three/fiber";
 import { MathUtils, PerspectiveCamera } from "three";
 import { DotsStage } from "@/components/dots/DotsStage";
+import { ProjectsStripCanvas } from "@/components/v4/ProjectsStripCanvas";
 import { dotsRuntime } from "@/lib/dots/config";
 import { DOTS_TIERS, type DotsTier } from "@/lib/dots/tiers";
 import { onScrollFrame } from "@/lib/lenis";
@@ -119,6 +121,13 @@ export default function StageCanvas({
   const cleanupRef = useRef<(() => void) | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [contextKey, setContextKey] = useState(0);
+  const pathname = (usePathname() || "/").replace(/\/+$/, "") || "/";
+  const onProjects = pathname === "/projects";
+  const isDesktopLow =
+    tier === "low" &&
+    typeof window !== "undefined" &&
+    !window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+  const showStrip = onProjects && !isDesktopLow;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -184,7 +193,14 @@ export default function StageCanvas({
           onDowngrade={onDowngrade}
         />
         {!contextLost && (
-          <DotsStage key={contextKey} tier={tier} onFallback2d={onFallback2d} />
+          <>
+            <DotsStage
+              key={contextKey}
+              tier={tier}
+              onFallback2d={onFallback2d}
+            />
+            {showStrip && <ProjectsStripCanvas tier={tier} />}
+          </>
         )}
       </Canvas>
     </div>

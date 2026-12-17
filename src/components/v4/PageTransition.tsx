@@ -177,6 +177,24 @@ export function PageTransition() {
       pendingPathRef.current = url.pathname.replace(/\/+$/, "") || "/";
       router.prefetch(normalizedTarget);
 
+      // When expanding a strip panel directly into its detail route, push immediately over the expanding mesh.
+      const isStripExpand =
+        v4Signal.strip.expanding &&
+        (url.pathname.startsWith("/projects/") ||
+          url.pathname.startsWith("/work/"));
+      if (isStripExpand) {
+        setPhase("out");
+        dots
+          .morphTo(toDest.formation, {
+            duration: 420,
+            holdMs: 80,
+            cancelOnScroll: false,
+          })
+          .catch(() => {});
+        router.push(normalizedTarget, { scroll: true });
+        return;
+      }
+
       if (reduced) {
         setPhase("out");
         void dots

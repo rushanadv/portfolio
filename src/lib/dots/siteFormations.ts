@@ -386,29 +386,27 @@ export function ensureSiteFormations() {
     tracking: -0.03,
   });
 
-  // Procedural spherical Fibonacci field for screensaver / easter eggs.
+  // Wide sparse ambient starfield for /projects backdrop & screensaver.
   registerFormation("field", {
     kind: "points",
     build: (count) => {
       const positions = new Float32Array(count * 4);
       const colors = new Uint8Array(count * 4);
-      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const rng = mulberry32(0x4649454c);
       for (let i = 0; i < count; i++) {
-        const y = 1 - (i / Math.max(1, count - 1)) * 2;
-        const r = Math.sqrt(Math.max(0, 1 - y * y));
-        const theta = goldenAngle * i;
         const p4 = i * 4;
-        positions[p4] = Math.cos(theta) * r * 0.42;
-        positions[p4 + 1] = y * 0.42;
-        positions[p4 + 2] = Math.sin(theta) * r * 0.25;
+        positions[p4] = (rng() - 0.5) * 2.2;
+        positions[p4 + 1] = (rng() - 0.5) * 1.4;
+        positions[p4 + 2] = (rng() - 0.5) * 0.7;
         positions[p4 + 3] =
           0.001 + (((i * 2654435761) >>> 0) / 4294967296) * 0.998;
-        colors[p4] = 236;
-        colors[p4 + 1] = 233;
-        colors[p4 + 2] = 226;
-        colors[p4 + 3] = 200;
+        const accent = rng() < 0.08;
+        colors[p4] = accent ? 255 : 236;
+        colors[p4 + 1] = accent ? 79 : 233;
+        colors[p4 + 2] = accent ? 31 : 226;
+        colors[p4 + 3] = Math.round((0.18 + rng() * 0.45) * 255);
       }
-      return { positions, colors, aspect: 1, boneMix: 1 };
+      return { positions, colors, aspect: 1.65, boneMix: 1 };
     },
   });
 }

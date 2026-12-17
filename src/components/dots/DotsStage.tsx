@@ -1216,7 +1216,7 @@ export function DotsStage({
     }
     const wantOpacity =
       fromId === "field" && toId === "field" && !s.override
-        ? 0.34
+        ? 0.28
         : maxOverlapRatio > 0.14
           ? 0.38
           : 1;
