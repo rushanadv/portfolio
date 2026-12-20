@@ -549,7 +549,11 @@
   }
 
   .channels a {
-    grid-template-columns: 5ch minmax(0, 1fr) minmax(0, 0.48fr) 4ch;
+    grid-template-columns: 5ch minmax(0, 1fr) minmax(0, 0.44fr) clamp(
+        6rem,
+        9vw,
+        10rem
+      );
     gap: 0.45em;
     min-height: 0;
     height: 100%;
@@ -567,6 +571,24 @@
   .channels small {
     overflow-wrap: anywhere;
     line-height: 1.2;
+  }
+
+  .channelYear {
+    display: flex;
+    gap: 0.45em;
+  }
+
+  .channelYear > :last-child {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .originLabel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
   }
 
   .monitor {

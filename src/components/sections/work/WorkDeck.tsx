@@ -452,7 +452,7 @@ export function WorkDeck() {
                         <span className={styles.channelYear}>
                           {entry.origin && (
                             <span className={styles.originLabel}>
-                              {entry.origin.label} ·{" "}
+                              {entry.origin.label}
                             </span>
                           )}
                           <span>
