@@ -21,8 +21,6 @@ export interface Project {
   previewImage?: string;
   previewAlt?: string;
   accentTheme: Theme;
-  coverVideo?: string;
-  previewVideo?: string;
   caseStudy?: {
     problem?: string;
     process?: string;

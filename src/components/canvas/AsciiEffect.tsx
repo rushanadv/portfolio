@@ -91,7 +91,6 @@ export interface AsciiEffectProps {
   eyes?: AsciiEyes;
   onFirstFrame?: () => void;
   project?: AsciiProjectSignal;
-  frameCapture?: { request?: (canvas: HTMLCanvasElement) => void };
 }
 
 function createUniforms() {
@@ -175,7 +174,6 @@ export function AsciiEffect({
   eyes,
   onFirstFrame,
   project,
-  frameCapture,
 }: AsciiEffectProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -403,11 +401,9 @@ export function AsciiEffect({
       ascii.eyeScramble.value = safe ? 0 : eyes.scramble;
       ascii.eyeWink.value = eyes.wink;
     }
-    const capture = frameCapture?.request;
     const liveFace = Boolean(
       sceneSignal &&
       !safe &&
-      !capture &&
       intro.introState === "live" &&
       scrollSignal.section < 1 &&
       !destructSignal.warning &&
@@ -448,12 +444,10 @@ export function AsciiEffect({
       (pointer.position.y - 0.5) * 2 * Number(pointer.inside),
       follow,
     );
-    const god = Boolean(
-      sceneSignal && !safe && terminalSignal.godMode && !capture,
-    );
+    const god = Boolean(sceneSignal && !safe && terminalSignal.godMode);
     ascii.godMode.value = Number(god);
     ascii.fireworksAge.value =
-      sceneSignal && !safe && !capture
+      sceneSignal && !safe
         ? Math.min(2, performance.now() / 1000 - terminalSignal.fireworksAt)
         : 2;
     ascii.cellHeight.value =
@@ -464,7 +458,7 @@ export function AsciiEffect({
       ) * (reduced ? 1.45 : 1);
     if (project) {
       ascii.projectFrame.value.copy(project.frame);
-      ascii.sceneReveal.value = capture || god ? 0 : clamp01(project.reveal);
+      ascii.sceneReveal.value = god ? 0 : clamp01(project.reveal);
       ascii.scrollScramble.value = safe ? 0 : project.scramble;
       const [phosphor, glow] = palette[project.theme ?? theme];
       const blend = 1 - Math.exp(-6 * step);
@@ -473,7 +467,7 @@ export function AsciiEffect({
     }
     const terrain = terrainSignal.frame;
     const terrainFrame =
-      sceneSignal && intro.terrainActive && terrain.ready && !capture && !god;
+      sceneSignal && intro.terrainActive && terrain.ready && !god;
     if (terrainFrame) {
       ascii.projectFrame.value.set(
         terrain.left,
@@ -486,15 +480,14 @@ export function AsciiEffect({
       ascii.scrollScramble.value = 0;
     }
     ascii.supersample.value = reduced || !enableBloom ? 0 : 1;
-    ascii.sceneColorMix.value =
-      capture || god
-        ? 0
-        : clamp01(
-            Math.max(
-              settings.colorMix,
-              project?.cellSize ? 1 : (project?.reveal ?? 0),
-            ),
-          );
+    ascii.sceneColorMix.value = god
+      ? 0
+      : clamp01(
+          Math.max(
+            settings.colorMix,
+            project?.cellSize ? 1 : (project?.reveal ?? 0),
+          ),
+        );
     ascii.lensRadius.value = Math.max(1, settings.lensRadius);
     ascii.lensStrength.value =
       settings.lensRadius <= 0 ? 0 : clamp01(settings.lensStrength);
@@ -566,10 +559,6 @@ export function AsciiEffect({
 
     if (visible) {
       composer.current.render(step);
-      if (capture && frameCapture) {
-        delete frameCapture.request;
-        capture(gl.domElement);
-      }
       if (!rendered.current) {
         rendered.current = true;
         onFirstFrame?.();

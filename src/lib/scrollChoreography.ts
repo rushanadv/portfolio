@@ -3,7 +3,7 @@ import { portraitTransition } from "./portraitTransition";
 import { gsap, ScrollTrigger } from "./gsap";
 import { startSmoothScroll, scrollSignal, readLenisVelocity } from "./lenis";
 import { createDecryptPainter } from "./decryption";
-import { playChannelCue, playSound, setAudioProgress } from "./audio";
+import { playSound, setAudioProgress } from "./audio";
 import { resetWorkSignal, workSignal } from "./workSignal";
 import { sectionIds, useSiteStore } from "@/store/useSiteStore";
 
@@ -35,7 +35,6 @@ export function startChoreography() {
   )
     return;
   const nodes = sections as HTMLElement[];
-  const channels = [...work.querySelectorAll<HTMLElement>(".project-channel")];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let cleanup: (() => void) | undefined;
   let initial = true;
@@ -124,33 +123,27 @@ export function startChoreography() {
     const paintBiography = createDecryptPainter(about);
     if (enhanced) main.dataset.choreography = "active";
     const stopSmooth = enhanced ? startSmoothScroll() : undefined;
-    const pins = enhanced
-      ? [about, ...channels].map((section) =>
-          ScrollTrigger.create({
-            trigger: section,
-            pin: section.querySelector<HTMLElement>("[data-scroll-pin]")!,
-            start: "top top",
-            end: "bottom bottom",
-            pinSpacing: false,
-            invalidateOnRefresh: true,
-          }),
-        )
-      : [];
+    const aboutPin = enhanced
+      ? ScrollTrigger.create({
+          trigger: about,
+          pin: about.querySelector<HTMLElement>("[data-scroll-pin]")!,
+          start: "top top",
+          end: "bottom bottom",
+          pinSpacing: false,
+          invalidateOnRefresh: true,
+        })
+      : null;
     const timelinePosition = { progress: 0 };
     let viewport = 1;
     let end = 1;
     let starts: number[] = [];
-    let projectStarts: number[] = [];
     let tunnelStart = 0;
-    let previousChannel = -1;
     let tunnelAudible = false;
-    let changedAt = 0;
 
     const measure = () => {
       viewport = document.documentElement.clientHeight;
       end = Math.max(1, ScrollTrigger.maxScroll(window));
       starts = nodes.map(top);
-      projectStarts = channels.map(top);
       tunnelStart = top(tunnel) - viewport * 0.18;
     };
 
@@ -179,36 +172,6 @@ export function startChoreography() {
               starts[1] + viewport * 1.55,
             ),
       );
-      const next =
-        position < projectStarts[0] - viewport * 0.28 ||
-        position > starts[3] - viewport * 0.4
-          ? -1
-          : projectStarts.findLastIndex(
-              (from) => position >= from - viewport * 0.28,
-            );
-      workSignal.index = next;
-      if (previousChannel !== next) {
-        const now = performance.now();
-        if ((previousChannel >= 0 || cinematic) && next >= 0 && playing) {
-          workSignal.wipe = 1;
-          if (now - changedAt > 200 && useSiteStore.getState().soundOn)
-            playChannelCue();
-          changedAt = now;
-        }
-        previousChannel = next;
-      }
-      if (next < 0) {
-        workSignal.lock = 0;
-        return;
-      }
-      const progress = local(
-        position,
-        projectStarts[next],
-        projectStarts[next + 1] ?? starts[3],
-      );
-      workSignal.lock =
-        smooth((progress - 0.1) / 0.22) *
-        (1 - smooth((progress - 0.83) / 0.17));
     };
 
     const update = (self: ScrollTrigger) => {
@@ -288,7 +251,7 @@ export function startChoreography() {
       document.documentElement.style.removeProperty("--title-track");
       tracker.kill();
       master?.kill();
-      pins.forEach((pin) => pin.kill());
+      aboutPin?.kill();
       stopSmooth?.();
       delete main.dataset.choreography;
       about.querySelectorAll<HTMLElement>("[data-word]").forEach((word) => {

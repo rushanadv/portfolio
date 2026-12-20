@@ -16,9 +16,7 @@ import { SiteInterface } from "@/components/shell/SiteInterface";
 import { Stack } from "@/components/sections/soon/Stack";
 import { DoNotPress } from "@/components/sections/contact/DoNotPress";
 import { Terminal } from "@/components/sections/contact/Terminal";
-import { features } from "@/lib/features";
 import { WorkDeck } from "@/components/sections/work/WorkDeck";
-import { Work } from "@/components/sections/work/Work";
 import { SignalTerrain } from "@/components/sections/terrain/SignalTerrain";
 
 import { OpenSource } from "@/components/sections/open-source/OpenSource";
@@ -76,7 +74,7 @@ export default async function Home() {
         <div className="scroll-tunnel" aria-hidden="true" />
         <About />
         <MotionMarquee />
-        {features.workDeck ? <WorkDeck /> : <Work />}
+        <WorkDeck />
         {calendar && (
           <SignalTerrain calendar={calendar} username={contributionUsername} />
         )}

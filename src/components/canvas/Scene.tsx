@@ -11,18 +11,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Canvas } from "@react-three/fiber";
-import { Vector2, Vector4 } from "three";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { MathUtils, Vector2, Vector4 } from "three";
 import type { AvatarAsset } from "@/lib/avatarAssets";
 import type { ContributionCalendar } from "@/lib/contributionData";
 import { finishBootAsset, markSceneFallback } from "@/lib/bootPreload";
 import { createAsciiControls } from "@/lib/asciiControls";
 import { observeRenderVisibility } from "@/lib/renderVisibility";
-import { projectFrameCapture } from "@/lib/projectTransfer";
+import { workSignal } from "@/lib/workSignal";
 import { heroSignal } from "@/lib/heroSignal";
 import { AsciiEffect, type AsciiProjectSignal } from "./AsciiEffect";
 import { GlyphTunnel } from "./GlyphTunnel";
-import { ProjectWorld } from "./ProjectWorld";
 import { AvatarBust } from "./AvatarBust";
 import { site } from "@/content/site";
 import { PortfolioGlyphField } from "./PortfolioGlyphField";
@@ -35,6 +34,19 @@ const StackPhysics = lazy(() => import("./StackPhysics"));
 function TerrainSlot({ calendar }: { calendar: ContributionCalendar }) {
   const active = useSiteStore((state) => state.terrainActive);
   return active ? <ContributionTerrain calendar={calendar} /> : null;
+}
+
+function ScrollGlyphScramble({ display }: { display: AsciiProjectSignal }) {
+  useFrame((_, dt) => {
+    const step = Math.min(dt, 0.08);
+    display.scramble = Math.min(0.72, Math.abs(workSignal.velocity) / 2700);
+    workSignal.velocity = MathUtils.damp(workSignal.velocity, 0, 8, step);
+    display.reveal = MathUtils.damp(display.reveal, 0, 5.5, step);
+    display.cellSize = undefined;
+    display.theme = undefined;
+  });
+
+  return null;
 }
 
 function StackSlot({ display }: { display: AsciiProjectSignal }) {
@@ -137,7 +149,7 @@ function PortfolioScene({
       <color attach="background" args={["#000000"]} />
       <GlyphTunnel light={light} />
       <PortfolioGlyphField />
-      <ProjectWorld display={project} />
+      <ScrollGlyphScramble display={project} />
       {calendar && <TerrainSlot calendar={calendar} />}
       {!site.stackComingSoon && <StackSlot display={project} />}
       <AvatarBust
@@ -152,7 +164,6 @@ function PortfolioScene({
         sceneSignal={heroSignal}
         eyes={eyes}
         project={project}
-        frameCapture={projectFrameCapture}
         onFirstFrame={onFirstFrame}
         onQualityChange={(quality) => {
           if (calendar)

@@ -362,7 +362,7 @@ export function WorkDeck() {
   }, [noFlash, phase, tune]);
 
   if (!project) return null;
-  const cover = projectCover(project, index);
+  const cover = projectCover(project);
   return (
     <section
       id="work"
@@ -549,7 +549,7 @@ export function WorkDeck() {
           </div>
         </div>
         <ol className={styles.carousel} aria-label="Featured projects">
-          {featuredProjects.map((entry, i) => (
+          {featuredProjects.map((entry) => (
             <li
               key={entry.slug}
               style={
@@ -562,7 +562,7 @@ export function WorkDeck() {
                 <div className={styles.mobileCover}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={projectCover(entry, i)}
+                    src={projectCover(entry)}
                     alt={entry.coverAlt ?? ""}
                     width={1000}
                     height={680}

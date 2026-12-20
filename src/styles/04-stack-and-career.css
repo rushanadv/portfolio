@@ -533,11 +533,6 @@ html[data-signal-god] .scene-fallback pre {
 .git-empty .read-link {
   justify-self: start;
 }
-[data-portrait-transition] .work-media :is(img, video) {
-  transform: perspective(850px) rotateX(var(--cover-x, 0deg))
-    rotateY(var(--cover-y, 0deg)) scale(1.025);
-  transition: transform 240ms ease-out;
-}
 [data-portrait-transition] #about-title {
   clip-path: inset(0 calc((1 - var(--arrival, 1)) * 100%) 0 0);
 }

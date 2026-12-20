@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: project.summary,
       images: [
         {
-          url: projectCover(project, site.projects.indexOf(project)),
+          url: projectCover(project),
           alt: project.coverAlt || project.title,
         },
       ],
@@ -43,8 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const index = site.projects.findIndex((entry) => entry.slug === slug);
-  const project = site.projects[index];
+  const project = site.projects.find((entry) => entry.slug === slug);
   if (!project) notFound();
   const theme = themes[project.accentTheme];
   const caseStudy = project.caseStudy;
@@ -73,7 +72,7 @@ export default async function ProjectPage({ params }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="case-cover-image"
-            src={projectCover(project, index)}
+            src={projectCover(project)}
             alt={project.coverAlt || ""}
             width={1000}
             height={680}
