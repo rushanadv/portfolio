@@ -92,6 +92,7 @@
 /* Phase 16 part 4: Contact uplink */
 .contact-extras {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin-block: 1.2rem;
 }
@@ -128,6 +129,7 @@
   letter-spacing: 0.14em;
 }
 .transmit strong {
+  overflow-wrap: anywhere;
   font:
     700 clamp(1.2rem, 2.2vw, 1.8rem) / 1.1 var(--font-display),
     sans-serif;
@@ -290,7 +292,7 @@
 .flow-rail a[aria-current] span,
 .flow-rail a:hover span,
 .flow-rail a:focus-visible span {
-  max-width: 10ch;
+  max-width: 13ch;
   opacity: 1;
 }
 @media (max-width: 900px) {

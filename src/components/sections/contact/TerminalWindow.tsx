@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, type FormEvent } from "react";
 import { playSound } from "@/lib/audio";
+import { certificates } from "@/content/certificates";
+import { openSource } from "@/content/openSource";
+import { robotics } from "@/content/robotics";
 import { site, socialLinks } from "@/content/site";
 import { contactLimits, validateContactField } from "@/lib/contactFields";
 import { launchGlyphFireworks } from "@/lib/terminalEffects";
@@ -16,6 +19,9 @@ const commands = {
   about: "Read my bio",
   projects: "Browse selected work",
   stack: "See what I build with",
+  opensource: "Read the contribution log",
+  robotics: "Read the robotics log",
+  certificates: "List certificates",
   contact: "Send a message",
   socials: "Open social links",
   resume: "Download the PDF",
@@ -71,6 +77,22 @@ function runCommand(value: string) {
       printTerminal(site.stack.map(({ name }) => name).join(" / "), {
         links: [{ label: "Stack →", section: "stack" }],
       });
+      return;
+    case "opensource":
+      printTerminal(
+        openSource.map(({ title, repo }) => `${title} · ${repo}`).join(" / "),
+        {
+          links: [{ label: "Open source →", section: "open-source" }],
+        },
+      );
+      return;
+    case "robotics":
+      printTerminal(robotics.map(({ title }) => title).join(" / "), {
+        links: [{ label: "Robotics →", section: "robotics" }],
+      });
+      return;
+    case "certificates":
+      printTerminal(certificates.map(({ title }) => title).join("\n"));
       return;
     case "contact":
       set({ mode: "name", submissionId: crypto.randomUUID() });

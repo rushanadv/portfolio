@@ -1,0 +1,87 @@
+.section {
+  position: relative;
+  padding: clamp(8rem, 16vh, 12rem) var(--gutter);
+  background: #050607f2;
+  border-block: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.section header,
+.log {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.section header p {
+  font-size: max(12px, 0.76rem);
+}
+
+.section h2 {
+  font:
+    850 clamp(2.6rem, 7vw, 6rem) / 1.05 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+
+.log {
+  margin-top: 2.5rem;
+  padding-left: clamp(1rem, 4vw, 3rem);
+  border-left: 1px solid var(--phosphor);
+  list-style: none;
+}
+
+.entry {
+  position: relative;
+  display: grid;
+  gap: 0.95rem;
+  padding: 1.25rem clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  background: #050607;
+  overflow-wrap: anywhere;
+}
+
+.entry + .entry {
+  margin-top: 1rem;
+}
+
+.meta,
+.diff,
+.areas,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.8rem;
+}
+
+.meta code,
+.links a {
+  color: var(--phosphor);
+}
+
+.entry h3 {
+  font:
+    750 clamp(1.3rem, 3vw, 2.25rem) / 1.15 var(--font-display),
+    sans-serif;
+}
+
+.areas {
+  list-style: none;
+}
+
+.areas li {
+  border: 1px solid var(--line);
+  padding: 0.2rem 0.5rem;
+}
+
+.links a {
+  display: inline-flex;
+  gap: 0.35em;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+}

@@ -42,6 +42,20 @@ export function CommandPalette() {
         hint: "github",
         run: go("signal-log" as Section),
       },
+      {
+        id: "open-source",
+        group: "go",
+        label: "Open source",
+        run: go("open-source"),
+      },
+      { id: "robotics", group: "go", label: "Robotics", run: go("robotics") },
+      { id: "stack", group: "go", label: "Stack", run: go("stack") },
+      {
+        id: "experience",
+        group: "go",
+        label: "Experience",
+        run: go("experience"),
+      },
       { id: "contact", group: "go", label: "Contact", run: go("contact") },
       {
         id: "vault",

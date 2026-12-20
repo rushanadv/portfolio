@@ -10,6 +10,8 @@ const labels: Partial<Record<Section, string>> = {
   about: "ABOUT",
   work: "WORK",
   "signal-log": "TERRAIN",
+  "open-source": "OPEN SOURCE",
+  robotics: "ROBOTICS",
   stack: "STACK",
   experience: "EXPERIENCE",
   contact: "CONTACT",
@@ -21,6 +23,8 @@ const hues: Record<Section, number> = {
   about: 0,
   work: 22,
   "signal-log": 0,
+  "open-source": 8,
+  robotics: -9,
   stack: -18,
   experience: -18,
   contact: 12,
@@ -28,6 +32,8 @@ const hues: Record<Section, number> = {
 type Variant = "scan" | "glitch" | "roll";
 const boundaries: [string, Variant][] = [
   ["work", "scan"],
+  ["open-source", "scan"],
+  ["robotics", "roll"],
   ["stack", "glitch"],
   ["contact", "roll"],
 ];

@@ -1,0 +1,130 @@
+.section {
+  position: relative;
+  padding: clamp(8rem, 16vh, 12rem) var(--gutter);
+  background: #050607f2;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.section header,
+.entries {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.section header p,
+.meta {
+  color: var(--phosphor);
+  font-size: max(12px, 0.76rem);
+}
+
+.section h2 {
+  font:
+    850 clamp(2.6rem, 7vw, 6rem) / 1.05 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+
+.entries {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  background: #050607;
+}
+
+.copy,
+.photos {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.copy h3 {
+  font:
+    750 clamp(1.45rem, 3vw, 2.5rem) / 1.1 var(--font-display),
+    sans-serif;
+}
+
+.result {
+  color: var(--phosphor);
+}
+
+.media {
+  min-width: 0;
+}
+
+.media[data-has-video="true"] {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.photo button,
+.video button,
+.photoDialog button {
+  color: var(--phosphor);
+  border: 1px solid var(--line);
+  min-height: 44px;
+  background: #050607;
+  font-size: max(12px, 0.75rem);
+  cursor: pointer;
+}
+
+.photo img,
+.video video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.video button {
+  width: 100%;
+}
+
+.photoDialog {
+  width: max-content;
+  max-width: 92vw;
+  max-height: 94svh;
+  margin: auto;
+  overflow: auto;
+  padding: 0.7rem;
+  background: #050607;
+  color: var(--ink);
+  border: 1px solid var(--phosphor);
+}
+
+.photoDialog::backdrop {
+  background: #050607eb;
+}
+
+.photoDialog form {
+  text-align: right;
+}
+
+.photoDialog button {
+  padding-inline: 0.75rem;
+}
+
+.photoDialog img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 78svh;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

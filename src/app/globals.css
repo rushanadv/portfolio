@@ -830,6 +830,8 @@ body:has(.boot[data-state="gate"]) :is(.content-layer, .hud) {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-content: space-between;
+    gap: 0.3rem;
+    white-space: nowrap;
   }
   .hud-controls {
     justify-self: end;
