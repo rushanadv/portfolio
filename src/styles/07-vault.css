@@ -1,7 +1,4 @@
 /* Certificate vault */
-.id-vault {
-  padding: 0 1rem 1rem;
-}
 .vault-trigger {
   display: flex;
   width: 100%;

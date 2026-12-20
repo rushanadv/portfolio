@@ -49,9 +49,6 @@
 .dossier dd time {
   font-variant-numeric: tabular-nums;
 }
-.dossier-muted {
-  color: var(--muted);
-}
 .dossier-status i {
   display: inline-block;
   width: 6px;

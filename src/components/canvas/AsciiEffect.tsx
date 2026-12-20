@@ -41,11 +41,9 @@ import { asciiCrtFragment } from "@/shaders/asciiCrt";
 import { terminalSignal } from "@/lib/terminalSignal";
 import { useSiteStore } from "@/store/useSiteStore";
 
-export { createAsciiControls, type AsciiControls } from "@/lib/asciiControls";
-
 const clamp01 = (value: number) => MathUtils.clamp(value, 0, 1);
 
-export type AsciiQuality = "full" | "reduced";
+type AsciiQuality = "full" | "reduced";
 
 interface AsciiSceneSignal {
   hover: number;
@@ -73,7 +71,7 @@ export interface AsciiProjectSignal {
   theme?: Theme;
 }
 
-export interface AsciiEffectProps {
+interface AsciiEffectProps {
   /** Glyph height in CSS pixels. */
   cellSize?: number;
   charset?: string;
