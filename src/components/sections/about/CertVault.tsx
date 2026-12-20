@@ -533,7 +533,10 @@ export function CertVault({
                 <>
                   <strong>{active.title}</strong>
                   <span>
-                    {active.host} · Team {active.team}
+                    {active.host}
+                    {active.team === "Solo"
+                      ? " · Solo"
+                      : active.team && ` · Team ${active.team}`}
                   </span>
                   {active.note && <small>{active.note}</small>}
                 </>
