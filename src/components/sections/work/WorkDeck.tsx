@@ -7,6 +7,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -129,6 +130,10 @@ class PreviewBoundary extends Component<
 export function WorkDeck() {
   const section = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const channelWindow = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const centered = useRef(0);
+  const pointer = useRef({ x: -1, y: -1 });
   const links = useRef<Array<HTMLAnchorElement | null>>([]);
   const active = useRef(0);
   const [index, setIndex] = useState(0);
@@ -140,24 +145,72 @@ export function WorkDeck() {
   const monitor = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
+  const centerChannel = useCallback((next: number, immediate: boolean) => {
+    const viewport = channelWindow.current;
+    const strip = track.current;
+    const row = links.current[next]?.parentElement;
+    if (!viewport || !strip || !row) return;
+    const windowed = matchMedia(desktop).matches;
+    const max = windowed
+      ? Math.max(0, strip.offsetHeight - viewport.clientHeight)
+      : 0;
+    const offset = gsap.utils.clamp(
+      0,
+      max,
+      row.offsetTop + (row.offsetHeight - viewport.clientHeight) / 2,
+    );
+    viewport.dataset.moreAbove = String(offset > 1);
+    viewport.dataset.moreBelow = String(max - offset > 1);
+    gsap.killTweensOf(strip, "y");
+    if (!windowed) {
+      gsap.set(strip, { clearProps: "transform" });
+    } else if (immediate) {
+      gsap.set(strip, { y: -offset });
+    } else {
+      gsap.to(strip, { y: -offset, duration: 0.44, ease: "power3.out" });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    const viewport = channelWindow.current;
+    const strip = track.current;
+    if (!viewport || !strip) return;
+    const refresh = () => centerChannel(centered.current, true);
+    const observer = new ResizeObserver(refresh);
+    observer.observe(viewport);
+    const media = matchMedia(desktop);
+    media.addEventListener("change", refresh);
+    refresh();
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", refresh);
+      gsap.killTweensOf(strip, "y");
+    };
+  }, [centerChannel]);
+
+  useLayoutEffect(() => {
     const row = links.current[index]?.parentElement;
     const node = bar.current;
     if (!row || !node) return;
-    const place = {
-      y: row.offsetTop,
-      height: row.offsetHeight,
-    };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      gsap.set(node, place);
-      return;
-    }
+    const place = () => ({ y: row.offsetTop, height: row.offsetHeight });
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let position = place();
     const animation = gsap.to(node, {
-      ...place,
-      duration: 0.55,
-      ease: "expo.out",
+      ...position,
+      duration: calm ? 0 : 0.42,
+      ease: "power3.out",
     });
+    const observer = new ResizeObserver(() => {
+      const measured = place();
+      if (measured.y === position.y && measured.height === position.height)
+        return;
+      position = measured;
+      animation.kill();
+      gsap.set(node, measured);
+    });
+    observer.observe(row);
     return () => {
+      observer.disconnect();
       animation.kill();
     };
   }, [index]);
@@ -207,13 +260,20 @@ export function WorkDeck() {
     monitor.current?.style.setProperty("--tilt-y", "0deg");
   }, []);
 
-  const tune = useCallback((next: number) => {
-    if (next === active.current) return;
-    active.current = next;
-    setIndex(next);
-    // Each channel gets its own pitch so switching feels like turning a dial.
-    playSound("channel-switch", undefined, 0.88 + (next % 4) * 0.09);
-  }, []);
+  const tune = useCallback(
+    (next: number, input: "scroll" | "pointer" | "focus") => {
+      if (input !== "pointer") {
+        centered.current = next;
+        centerChannel(next, input === "focus");
+      }
+      if (next === active.current) return;
+      active.current = next;
+      setIndex(next);
+      // Each channel gets its own pitch so switching feels like turning a dial.
+      playSound("channel-switch", undefined, 0.88 + (next % 4) * 0.09);
+    },
+    [centerChannel],
+  );
 
   useEffect(() => {
     const node = section.current;
@@ -260,6 +320,7 @@ export function WorkDeck() {
       updateEffects();
       const playhead = { value: 0 };
       let previous = -1;
+      let scrollMoved = false;
       const tween = gsap.to(playhead, {
         value: 1,
         ease: "none",
@@ -268,18 +329,25 @@ export function WorkDeck() {
             featuredProjects.length - 1,
             Math.floor(playhead.value * featuredProjects.length),
           );
-          if (channel !== previous) {
+          if (
+            channel !== previous ||
+            (scrollMoved && active.current !== channel)
+          ) {
             previous = channel;
-            tune(channel);
+            tune(channel, "scroll");
           }
+          scrollMoved = false;
         },
         scrollTrigger: {
           trigger: node,
           pin: pinned,
           start: "top top",
-          end: () => "+=" + window.innerHeight * 0.35 * featuredProjects.length,
+          end: () => "+=" + window.innerHeight * 0.3 * featuredProjects.length,
           scrub: 1.2,
           anticipatePin: 1,
+          onUpdate: () => {
+            scrollMoved = true;
+          },
         },
       });
       return () => {
@@ -294,7 +362,7 @@ export function WorkDeck() {
   }, [noFlash, phase, tune]);
 
   if (!project) return null;
-  const cover = projectCover(project, index);
+  const cover = projectCover(project);
   return (
     <section
       id="work"
@@ -309,6 +377,7 @@ export function WorkDeck() {
         style={
           {
             "--channel-accent": themes[project.accentTheme].phosphor,
+            "--channels": featuredProjects.length,
           } as React.CSSProperties
         }
       >
@@ -325,62 +394,77 @@ export function WorkDeck() {
         </h2>
         <div className={styles.grid}>
           <div className={styles.list}>
-            <span className={styles.bar} ref={bar} aria-hidden="true" />
-            <ol className={styles.channels} aria-label="Featured channels">
-              {featuredProjects.map((entry, i) => (
-                <li
-                  key={entry.slug}
-                  style={
-                    {
-                      "--entry-accent": themes[entry.accentTheme].phosphor,
-                    } as React.CSSProperties
-                  }
-                >
-                  <Link
-                    data-cursor="open"
-                    href={`/work/${entry.slug}`}
-                    aria-current={i === index ? "true" : undefined}
-                    ref={(node) => {
-                      links.current[i] = node;
-                    }}
-                    onPointerEnter={(event) => {
-                      if (event.pointerType === "mouse") tune(i);
-                    }}
-                    onFocus={() => tune(i)}
-                    onClick={() => tune(i)}
-                    onKeyDown={(event) => {
-                      const offsets: Record<string, number> = {
-                        ArrowUp: -1,
-                        ArrowLeft: -1,
-                        ArrowDown: 1,
-                        ArrowRight: 1,
-                      };
-                      const offset = offsets[event.key];
-                      if (!offset) return;
-                      event.preventDefault();
-                      links.current[
-                        (i + offset + featuredProjects.length) %
-                          featuredProjects.length
-                      ]?.focus();
-                    }}
-                  >
-                    <span>CH.{String(i + 1).padStart(2, "0")}</span>
-                    <strong>{entry.title}</strong>
-                    <small>{entry.role}</small>
-                    <span className={styles.channelYear}>
-                      {entry.origin && (
-                        <span className={styles.originLabel}>
-                          {entry.origin.label} ·{" "}
+            <div className={styles.channelWindow} ref={channelWindow}>
+              <div className={styles.track} ref={track}>
+                <span className={styles.bar} ref={bar} aria-hidden="true" />
+                <ol className={styles.channels} aria-label="Featured channels">
+                  {featuredProjects.map((entry, i) => (
+                    <li
+                      key={entry.slug}
+                      style={
+                        {
+                          "--entry-accent": themes[entry.accentTheme].phosphor,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <Link
+                        data-cursor="open"
+                        href={`/work/${entry.slug}`}
+                        aria-current={i === index ? "true" : undefined}
+                        ref={(node) => {
+                          links.current[i] = node;
+                        }}
+                        onPointerMove={(event) => {
+                          if (
+                            event.pointerType !== "mouse" ||
+                            (!event.movementX && !event.movementY)
+                          )
+                            return;
+                          const { clientX, clientY } = event;
+                          if (
+                            pointer.current.x === clientX &&
+                            pointer.current.y === clientY
+                          )
+                            return;
+                          pointer.current = { x: clientX, y: clientY };
+                          tune(i, "pointer");
+                        }}
+                        onFocus={() => tune(i, "focus")}
+                        onKeyDown={(event) => {
+                          const offsets: Record<string, number> = {
+                            ArrowUp: -1,
+                            ArrowLeft: -1,
+                            ArrowDown: 1,
+                            ArrowRight: 1,
+                          };
+                          const offset = offsets[event.key];
+                          if (!offset) return;
+                          event.preventDefault();
+                          links.current[
+                            (i + offset + featuredProjects.length) %
+                              featuredProjects.length
+                          ]?.focus({ preventScroll: true });
+                        }}
+                      >
+                        <span>CH.{String(i + 1).padStart(2, "0")}</span>
+                        <strong>{entry.title}</strong>
+                        <small>{entry.role}</small>
+                        <span className={styles.channelYear}>
+                          {entry.origin && (
+                            <span className={styles.originLabel}>
+                              {entry.origin.label}
+                            </span>
+                          )}
+                          <span>
+                            {entry.year} <b aria-hidden="true">↗</b>
+                          </span>
                         </span>
-                      )}
-                      <span>
-                        {entry.year} <b aria-hidden="true">↗</b>
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </div>
           <div className={styles.output}>
             <div
@@ -450,9 +534,12 @@ export function WorkDeck() {
               ))}
             </ul>
             <div className={styles.actions}>
-              {project.links.live && (
-                <a href={project.links.live} data-magnet>
-                  [ VISIT ↗ ]
+              {(project.links.live || project.links.source) && (
+                <a
+                  href={project.links.live || project.links.source}
+                  data-magnet
+                >
+                  {project.links.live ? "[ VISIT ↗ ]" : "[ SOURCE ↗ ]"}
                 </a>
               )}
               <Link href={`/work/${project.slug}`} data-magnet>
@@ -462,7 +549,7 @@ export function WorkDeck() {
           </div>
         </div>
         <ol className={styles.carousel} aria-label="Featured projects">
-          {featuredProjects.map((entry, i) => (
+          {featuredProjects.map((entry) => (
             <li
               key={entry.slug}
               style={
@@ -475,7 +562,7 @@ export function WorkDeck() {
                 <div className={styles.mobileCover}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={projectCover(entry, i)}
+                    src={projectCover(entry)}
                     alt={entry.coverAlt ?? ""}
                     width={1000}
                     height={680}

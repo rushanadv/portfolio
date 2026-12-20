@@ -168,9 +168,7 @@ export function InterfacePolish() {
       if (motion.matches || !pointer.matches || event.pointerType === "touch")
         return;
       const control = controlAt(event.target);
-      const magnet = control?.matches(
-        "button, .read-link, .work-case, [href^='mailto:']",
-      )
+      const magnet = control?.matches("button, .read-link, [href^='mailto:']")
         ? control
         : null;
       if (magnetic !== magnet) {

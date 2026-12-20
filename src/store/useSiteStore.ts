@@ -8,6 +8,8 @@ export const sectionIds = [
   "about",
   "work",
   "signal-log",
+  "open-source",
+  "robotics",
   "stack",
   "experience",
   "contact",

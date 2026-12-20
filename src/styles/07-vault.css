@@ -1,7 +1,4 @@
 /* Certificate vault */
-.id-vault {
-  padding: 0 1rem 1rem;
-}
 .vault-trigger {
   display: flex;
   width: 100%;
@@ -82,7 +79,7 @@
 }
 .vault-table {
   position: absolute;
-  inset: 0;
+  inset: 76px 0 94px;
   perspective: 1200px;
   transform-style: preserve-3d;
 }
@@ -111,7 +108,9 @@
 .vault-face img {
   display: block;
   width: 100%;
+  aspect-ratio: 1500 / 1060;
   height: auto;
+  object-fit: contain;
   user-select: none;
 }
 .vault-foil {
@@ -283,8 +282,33 @@
   }
 }
 @media (max-width: 760px) {
+  .vault-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4rem;
+    padding: 0.7rem 0.85rem;
+  }
   .vault-modes {
-    display: none;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .vault-modes button {
+    padding-inline: 0.5rem;
+  }
+  .vault-table {
+    inset-block-start: 100px;
+  }
+  .vault-caption {
+    padding-inline: 0.85rem;
+  }
+  .vault-caption strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.8rem;
+    letter-spacing: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

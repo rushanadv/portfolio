@@ -2,7 +2,7 @@ export interface Certificate {
   slug: string;
   title: string;
   host: string;
-  team: string;
+  team?: string;
   image: string;
   note?: string;
 }
@@ -59,5 +59,18 @@ export const certificates: Certificate[] = [
     team: "Solo",
     image: "/img/certs/google.webp",
     note: "Built an original game concept with Gemini and Nano Banana.",
+  },
+  {
+    slug: "nsut",
+    title: "REDLINE - ARES x Google Developer Groups NSUT, Shunya 2026",
+    host: "Netaji Subhas University of Technology (NSUT), Delhi",
+    image: "/img/certs/nsut.webp",
+  },
+  {
+    slug: "mits",
+    title: "IEEE HackSynapse 2026 National Level 36-Hours Hackathon",
+    host: "Madhav Institute of Technology and Science",
+    team: "Solo",
+    image: "/img/certs/mits.webp",
   },
 ];

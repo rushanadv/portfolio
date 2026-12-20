@@ -1,5 +1,6 @@
 .contact {
   align-content: center;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(1.3rem, 4vw, 3rem);
   background: linear-gradient(165deg, #05060770, #050607f0 60%);
 }

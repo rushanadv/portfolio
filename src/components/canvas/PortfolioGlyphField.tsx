@@ -51,7 +51,6 @@ export function PortfolioGlyphField() {
         live &&
         !terrainActive &&
         activeSection !== "stack" &&
-        workSignal.index < 0 &&
         (workSignal.tunnel === 0 || workSignal.tunnel > 0.93) &&
         uniforms.uSection.value > 0.62;
   });

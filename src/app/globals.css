@@ -166,8 +166,7 @@ a {
   box-shadow: 0 0 9px var(--phosphor-glow);
 }
 .hero h1,
-.section-copy h2,
-.project-page h1 {
+.section-copy h2 {
   font-family: var(--font-display), sans-serif;
   font-weight: 850;
   letter-spacing: -0.083em;
@@ -245,13 +244,11 @@ a {
 .section-copy {
   max-width: min(600px, 55vw);
 }
-.section-copy h2,
-.project-page h1 {
+.section-copy h2 {
   font-size: clamp(2rem, 5.8vw, 6rem);
   margin: 0 0 0.45em -0.06em;
   overflow-wrap: anywhere;
 }
-.section-lead,
 .timeline {
   font-size: clamp(0.92rem, 1.25vw, 1.2rem);
   line-height: 1.85;
@@ -263,45 +260,6 @@ a {
 }
 .section-copy > .muted {
   margin-top: 1rem;
-}
-.work-list,
-.data-list {
-  margin-top: 1.4rem;
-  border-top: 1px solid var(--line);
-}
-.project-link,
-.data-list > div {
-  display: grid;
-  gap: 0.8rem;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  min-height: 62px;
-}
-.project-link {
-  grid-template-columns: 2ch 1fr 4ch 1ch;
-  padding: 0.5rem 0.35rem;
-}
-.project-link:hover,
-.project-link:focus-visible {
-  background: color-mix(in srgb, var(--phosphor) 7%, var(--background));
-  color: var(--phosphor);
-}
-.project-link strong {
-  font-weight: 650;
-}
-.project-link small {
-  display: block;
-  margin-top: 3px;
-}
-.project-index,
-.project-year,
-.project-link small,
-.data-list dd {
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-.data-list > div {
-  grid-template-columns: 1fr auto;
 }
 .timeline > li {
   border-left: 1px solid var(--phosphor);
@@ -332,24 +290,6 @@ a {
 .project-stack li {
   border: 1px solid var(--line);
   padding: 0.3rem 0.5rem;
-}
-.project-page {
-  min-height: 100svh;
-  padding: 6vh var(--gutter) 100px;
-}
-.project-page article {
-  padding-top: clamp(4rem, 13vh, 10rem);
-}
-.project-page .identity {
-  margin-bottom: 0.9rem;
-}
-.project-page .read-link {
-  margin-top: 0;
-}
-.project-cover {
-  margin-top: 1.8rem;
-  max-width: 100%;
-  height: auto;
 }
 
 .hud {
@@ -830,6 +770,8 @@ body:has(.boot[data-state="gate"]) :is(.content-layer, .hud) {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-content: space-between;
+    gap: 0.3rem;
+    white-space: nowrap;
   }
   .hud-controls {
     justify-self: end;

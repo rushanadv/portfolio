@@ -37,8 +37,11 @@ export function GlyphText({ text, label }: { text: string; label: string }) {
 
     const build = () => {
       const ratio = Math.min(devicePixelRatio, 2);
-      width = node.clientWidth;
-      height = node.clientHeight;
+      const nextWidth = node.clientWidth;
+      const nextHeight = node.clientHeight;
+      if (!nextWidth || !nextHeight) return;
+      width = nextWidth;
+      height = nextHeight;
       node.width = width * ratio;
       node.height = height * ratio;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);

@@ -1,4 +1,3 @@
-import { Manifesto } from "@/components/sections/interludes/Manifesto";
 import { MotionMarquee } from "@/components/sections/interludes/Interludes";
 import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
@@ -17,10 +16,11 @@ import { SiteInterface } from "@/components/shell/SiteInterface";
 import { Stack } from "@/components/sections/soon/Stack";
 import { DoNotPress } from "@/components/sections/contact/DoNotPress";
 import { Terminal } from "@/components/sections/contact/Terminal";
-import { features } from "@/lib/features";
 import { WorkDeck } from "@/components/sections/work/WorkDeck";
-import { Work } from "@/components/sections/work/Work";
 import { SignalTerrain } from "@/components/sections/terrain/SignalTerrain";
+
+import { OpenSource } from "@/components/sections/open-source/OpenSource";
+import { Robotics } from "@/components/sections/robotics/Robotics";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -32,8 +32,9 @@ export default async function Home() {
     getGithubStats(),
     getGithubContributions(),
   ]);
-  const stackChapter = calendar ? "05" : "04";
-  const experienceChapter = calendar ? "06" : "05";
+  const firstNewChapter = calendar ? 5 : 4;
+  const chapter = (offset: number) =>
+    String(firstNewChapter + offset).padStart(2, "0");
   const avatarAssets = findAvatarAssets();
   const person = {
     "@context": "https://schema.org",
@@ -73,23 +74,24 @@ export default async function Home() {
         <div className="scroll-tunnel" aria-hidden="true" />
         <About />
         <MotionMarquee />
-        {features.workDeck ? <WorkDeck /> : <Work />}
-        <Manifesto />
+        <WorkDeck />
         {calendar && (
           <SignalTerrain calendar={calendar} username={contributionUsername} />
         )}
+        <OpenSource chapter={chapter(0)} />
+        <Robotics chapter={chapter(1)} />
         {site.stackComingSoon && site.experience.length === 0 ? (
           <div className="coming-soon-band">
-            <Stack chapter={stackChapter} />
-            <Experience chapter={experienceChapter} />
+            <Stack chapter={chapter(2)} />
+            <Experience chapter={chapter(3)} />
           </div>
         ) : (
           <>
-            <Stack chapter={stackChapter} />
-            <Experience chapter={experienceChapter} />
+            <Stack chapter={chapter(2)} />
+            <Experience chapter={chapter(3)} />
           </>
         )}
-        <Terminal chapter={calendar ? "07" : "06"} />
+        <Terminal chapter={chapter(4)} />
         <DoNotPress />
       </main>
       <Footer />

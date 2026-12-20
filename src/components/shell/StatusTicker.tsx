@@ -1,5 +1,6 @@
 "use client";
 
+import { featuredProjects } from "@/lib/projectMedia";
 import { useEffect, useRef } from "react";
 import { useSiteStore, type Section } from "@/store/useSiteStore";
 
@@ -11,12 +12,17 @@ const lines: Record<Section, string[]> = {
     "go on, type something",
   ],
   about: ["reading the dossier", "cursor over the dark, there are secrets"],
-  work: ["4 channels broadcasting", "hover the monitor"],
+  work: [
+    `${featuredProjects.length} channels broadcasting`,
+    "hover the monitor",
+  ],
   "signal-log": ["a year of commits, rendered in text"],
+  "open-source": ["reading the git log", "diff incoming"],
+  robotics: ["checking the sensors", "robot footage available"],
   stack: ["still compiling", "learning in public"],
   experience: ["awaiting first commit"],
   contact: ["uplink open", "scatter the letters", "type help in the terminal"],
-} as Record<Section, string[]>;
+};
 
 export function StatusTicker() {
   const section = useSiteStore((state) => state.activeSection);

@@ -14,8 +14,8 @@ import { SignalControls } from "./SignalControls";
 const navigation = [
   ["about", "About"],
   ["work", "Work"],
-  ["stack", "Stack"],
-  ["experience", "Experience"],
+  ["open-source", "Open source"],
+  ["robotics", "Robotics"],
   ["contact", "Contact"],
 ] as const;
 

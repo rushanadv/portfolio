@@ -31,16 +31,13 @@ let voice: { howl: Howl; id: number } | null = null;
 let captionTimeout: number | undefined;
 let scrollEnergy = 0;
 let previousScroll = 0;
-let contour = 0;
 let bootFinished = false;
-let crashed = false;
-let riser: { howl: Howl; id: number } | undefined;
 let hideTimer = 0;
 type DestructMix = "normal" | "duck" | "silence" | "blast" | "muffled";
 let destructMix: DestructMix = "normal";
 const soundtrackVolume = () =>
   destructMix === "normal"
-    ? voice || crashed
+    ? voice
       ? 0.08
       : 0.22
     : destructMix === "duck"
@@ -109,54 +106,12 @@ export function stopDestructCues(ids: string[]) {
 function updateFilter() {
   if (!bedFilter || !Howler.ctx) return;
   const base = /^\/work\/?$/.test(location.pathname) ? 4200 : 2500;
-  const cutoff =
-    contour > 0.12 && contour < 0.99
-      ? 1500 + (10500 * (contour - 0.12)) / 0.87
-      : base + (12000 - base) * scrollEnergy;
+  const cutoff = base + (12000 - base) * scrollEnergy;
   bedFilter.frequency.setTargetAtTime(
     destructMix === "muffled" ? 350 : cutoff,
     Howler.ctx.currentTime,
     0.2,
   );
-}
-
-export function updateContourAudio(progress: number) {
-  const previous = contour;
-  contour = progress;
-  updateFilter();
-  if (previous < 0.12 && progress >= 0.12 && progress < 0.45 && audible()) {
-    const asset =
-      manifest?.sounds["tr-dive"] ?? manifest?.sounds["contour-riser"];
-    if (asset) {
-      const howl = track(asset);
-      const id = howl.play();
-      riser = { howl, id };
-      howl.once(
-        "end",
-        () => {
-          if (riser?.id === id) riser = undefined;
-        },
-        id,
-      );
-    }
-  }
-  if (riser) {
-    const { howl, id } = riser;
-    if (progress < previous || progress < 0.12 || progress >= 0.45) {
-      howl.fade(readVolume(howl, id), 0, 260, id);
-      howl.once("fade", () => howl.stop(id), id);
-      riser = undefined;
-    } else {
-      const advance = Math.max(0, Math.min(1, (progress - 0.12) / 0.33));
-      howl.rate(0.85 + advance * 0.3, id);
-      howl.volume(0.12 + advance * 0.18, id);
-    }
-  }
-}
-
-export function setCrashAudio(active: boolean) {
-  crashed = active;
-  mix();
 }
 
 let bedFilter: BiquadFilterNode | undefined;
@@ -718,7 +673,7 @@ function mix() {
   bed.howl.fade(
     readVolume(bed.howl, bed.id),
     soundtrackVolume(),
-    voice || crashed ? 180 : 1500,
+    voice ? 180 : 1500,
     bed.id,
   );
   updateFilter();
@@ -858,48 +813,12 @@ export function bindAudioLifecycle() {
   };
 }
 
-export function stopCue() {
+function stopCue() {
   for (const sound of tracks.values()) sound.stop();
   bedFilter?.disconnect();
   music = [];
-  riser = undefined;
   voice = null;
   caption(null);
 }
 
 export const playCue = () => playSound("ui-click");
-export const playChannelCue = () => playSound("channel-switch");
-
-export function playVoiceOnce(id: string, fallback?: string) {
-  if (!audible()) return;
-  const queue = (assets: AudioManifest | null) => {
-    if (
-      !audible() ||
-      !(assets?.sounds[id] || (fallback && assets?.sounds[fallback]))
-    )
-      return;
-    try {
-      if (sessionStorage.getItem(`signal:voice:${id}`)) return;
-      sessionStorage.setItem(`signal:voice:${id}`, "1");
-    } catch {}
-    playSound(id, fallback);
-  };
-  if (manifest) queue(manifest);
-  else void readManifest().then(queue);
-}
-
-export function setIgnitionAudio(silent: boolean) {
-  Howler.mute(silent || !audible());
-}
-
-export function endIgnitionAudio() {
-  for (const [name, howl] of tracks) {
-    if (
-      name.includes("/ig-") ||
-      name.includes("/vo-detected.") ||
-      name.includes("/vo-decrypt.")
-    )
-      howl.stop();
-  }
-  setIgnitionAudio(false);
-}

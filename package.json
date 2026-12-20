@@ -20,7 +20,6 @@
     "@fontsource-variable/unbounded": "^5.2.8",
     "@react-three/drei": "^10.0.0",
     "@react-three/fiber": "^9.0.0",
-    "@react-three/postprocessing": "^3.0.0",
     "@react-three/rapier": "^2.0.0",
     "@vercel/analytics": "^2.0.1",
     "detect-gpu": "^5.0.70",
@@ -36,7 +35,6 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.80.0",
     "@eslint/eslintrc": "^3.3.0",
     "@gltf-transform/cli": "^4.5.1",
     "@tailwindcss/postcss": "^4.1.0",
@@ -47,10 +45,8 @@
     "@types/three": "~0.179.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.0",
-    "leva": "^0.10.1",
     "prettier": "^3.5.0",
     "tailwindcss": "^4.1.0",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.0"
   },
   "overrides": {
