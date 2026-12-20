@@ -9,7 +9,7 @@
 }
 
 .section header,
-.log {
+.graph {
   max-width: 64rem;
   margin-inline: auto;
 }
@@ -25,11 +25,100 @@
   letter-spacing: -0.065em;
 }
 
-.log {
+.graph {
+  --log-indent: clamp(1rem, 4vw, 3rem);
+  position: relative;
   margin-top: 2.5rem;
-  padding-left: clamp(1rem, 4vw, 3rem);
-  border-left: 1px solid var(--phosphor);
+  padding-left: var(--log-indent);
+}
+
+.log {
   list-style: none;
+}
+
+.rail,
+.pulse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.rail {
+  bottom: 0.72rem;
+  width: 1px;
+  background: var(--phosphor);
+  transform-origin: top;
+}
+
+.pulse {
+  color: var(--phosphor);
+  margin-left: -0.25em;
+  opacity: 0;
+}
+
+.node {
+  position: absolute;
+  left: calc(0px - var(--log-indent) - 5px);
+  top: 1.7rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--phosphor);
+}
+
+.node span {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  background: var(--phosphor);
+  opacity: 0;
+}
+
+.head {
+  margin-top: 1.1rem;
+  color: var(--phosphor);
+  font-size: 0.85rem;
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.cells span {
+  width: 8px;
+  height: 12px;
+  background: color-mix(in srgb, var(--phosphor) 67%, var(--background));
+  transform-origin: bottom;
+}
+
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.4rem;
+}
+
+.selection p {
+  flex: 1 1 20rem;
+}
+
+.stamp {
+  flex: none;
+  display: inline-grid;
+  padding: 0.3rem 0.7rem;
+  border: 3px double currentColor;
+  color: var(--phosphor);
+  transform: rotate(-3deg);
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+.stamp strong {
+  font-family: var(--font-display), sans-serif;
 }
 
 .entry {
