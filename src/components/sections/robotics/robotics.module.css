@@ -128,3 +128,125 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.demo {
+  min-width: 0;
+  margin-top: 0.45rem;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px), var(--background);
+  background-size: 24px 24px;
+  color: var(--phosphor);
+}
+
+.demo svg {
+  display: block;
+  width: 100%;
+}
+
+.demo svg :is(line, path, rect) {
+  stroke: currentColor;
+  stroke-width: 1.5px;
+}
+
+.demo svg :is(path, line) {
+  fill: none;
+}
+
+.demo svg rect {
+  fill: var(--background);
+}
+
+.demo text {
+  fill: currentColor;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-size: 16px;
+}
+
+.demo .trackHalo {
+  stroke-width: 9;
+  stroke-opacity: 0.18;
+}
+
+.demo .track {
+  stroke-dasharray: 2 2;
+}
+
+.demo .bench {
+  stroke-opacity: 0.55;
+}
+
+.demo .benchLabel {
+  font-size: 12px;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.65em;
+  padding: 0.45rem 0.55rem;
+  background: var(--background);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.readout code {
+  white-space: pre;
+}
+
+.video {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  outline: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  background: #030506;
+}
+
+.screen::after,
+.noise {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, #0004 3px 4px),
+    radial-gradient(ellipse, transparent 40%, #0008);
+}
+
+.noise {
+  opacity: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--phosphor) 58%, transparent) 0 1px,
+    #0008 1px 4px,
+    transparent 4px 6px
+  );
+}
+
+.media[data-has-video="true"] .photo button {
+  border: 4px solid color-mix(in srgb, var(--ink) 45%, var(--background));
+  border-bottom-width: 10px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-no-flash]))
+    .media[data-has-video="true"]
+    .photo
+    button {
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :global(html:not([data-no-flash]))
+    .media[data-has-video="true"]
+    .photo
+    button:is(:hover, :focus-visible) {
+    transform: translateY(-4px);
+  }
+}

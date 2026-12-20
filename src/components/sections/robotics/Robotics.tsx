@@ -1,6 +1,7 @@
 import { robotics } from "@/content/robotics";
 import { RevealTitle } from "@/components/ui/RevealTitle";
 import { FightVideo, RobotPhoto } from "./RoboticsMedia";
+import { RobotDemo } from "./RobotDemo";
 import styles from "./robotics.module.css";
 
 export function Robotics({ chapter }: { chapter: string }) {
@@ -19,7 +20,11 @@ export function Robotics({ chapter }: { chapter: string }) {
       </header>
       <div className={styles.entries}>
         {robotics.map((entry) => (
-          <article key={entry.slug} className={styles.entry}>
+          <article
+            key={entry.slug}
+            className={styles.entry}
+            data-robot={entry.slug}
+          >
             <div className={styles.copy}>
               <p className={styles.meta}>
                 {[entry.displayDate, entry.event, entry.round]
@@ -30,8 +35,10 @@ export function Robotics({ chapter }: { chapter: string }) {
               {entry.built && <p>{entry.built}</p>}
               {entry.result && <p className={styles.result}>{entry.result}</p>}
               <p>{entry.summary}</p>
+              {entry.slug === "irc-2024-stage-1" && <RobotDemo kind="line" />}
             </div>
-            {(entry.video || entry.media?.length) && (
+            {entry.slug === "irc-2024-stage-2" && <RobotDemo kind="arm" />}
+            {(entry.video || !!entry.media?.length) && (
               <div
                 className={styles.media}
                 data-has-video={Boolean(entry.video)}

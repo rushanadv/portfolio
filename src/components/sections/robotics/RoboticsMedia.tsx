@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { RoboticsMedia, RoboticsVideo } from "@/content/robotics";
+import { useSiteStore } from "@/store/useSiteStore";
+import { FightMonitorMotion } from "./FightMonitorMotion";
 import styles from "./robotics.module.css";
 
 export function RobotPhoto({ photo }: { photo: RoboticsMedia }) {
@@ -52,13 +54,15 @@ export function FightVideo({ video }: { video: RoboticsVideo }) {
   const visible = useRef(false);
   const preference = useRef<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
+  const live = useSiteStore((state) => state.introState === "live");
+  const noFlash = useSiteStore((state) => state.noFlash);
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
+    if (!node || !live) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
-      const wantsPlayback = preference.current ?? !reduce.matches;
+      const wantsPlayback = preference.current ?? (!reduce.matches && !noFlash);
       if (wantsPlayback && visible.current && !document.hidden) {
         void node.play().catch(() => {});
       } else {
@@ -67,7 +71,7 @@ export function FightVideo({ video }: { video: RoboticsVideo }) {
     };
     const observer = new IntersectionObserver(
       ([entry]) => {
-        visible.current = entry.isIntersecting;
+        visible.current = entry.intersectionRatio >= 0.15;
         sync();
       },
       { threshold: 0.15 },
@@ -77,28 +81,33 @@ export function FightVideo({ video }: { video: RoboticsVideo }) {
     document.addEventListener("visibilitychange", sync);
     return () => {
       observer.disconnect();
+      visible.current = false;
       reduce.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
       node.pause();
     };
-  }, []);
+  }, [live, noFlash]);
 
   return (
     <div className={styles.video}>
-      <video
-        ref={ref}
-        src={video.src}
-        poster={video.poster}
-        width={video.width}
-        height={video.height}
-        muted
-        loop
-        playsInline
-        preload="none"
-        aria-label="COMFEST combat robot fight footage"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      />
+      <div className={styles.screen}>
+        <FightMonitorMotion />
+        <video
+          ref={ref}
+          src={video.src}
+          poster={video.poster}
+          width={video.width}
+          height={video.height}
+          muted
+          loop
+          playsInline
+          preload="none"
+          aria-label="COMFEST combat robot fight footage"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
+        <span className={styles.noise} data-fight-noise="" aria-hidden="true" />
+      </div>
       <button
         type="button"
         data-cursor="play"
