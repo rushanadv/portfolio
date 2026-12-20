@@ -120,7 +120,7 @@ export function FightVideo({ video }: { video: RoboticsVideo }) {
           else node.pause();
         }}
       >
-        {playing ? "[ Pause fight video ]" : "[ Play fight video ]"}
+        {playing ? "[ Pause video ]" : "[ Play video ]"}
       </button>
     </div>
   );

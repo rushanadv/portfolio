@@ -1,4 +1,3 @@
-import { Manifesto } from "@/components/sections/interludes/Manifesto";
 import { MotionMarquee } from "@/components/sections/interludes/Interludes";
 import type { Metadata } from "next";
 import { site, socialLinks } from "@/content/site";
@@ -78,7 +77,6 @@ export default async function Home() {
         <About />
         <MotionMarquee />
         {features.workDeck ? <WorkDeck /> : <Work />}
-        <Manifesto />
         {calendar && (
           <SignalTerrain calendar={calendar} username={contributionUsername} />
         )}

@@ -18,7 +18,7 @@
 | `sections/hero`        | The glyph portrait hero                                                                                                                                                                    |
 | `sections/about`       | About, the dossier, the certificate vault                                                                                                                                                  |
 | `sections/work`        | Work deck, archive, origin stamps, case-page choreography                                                                                                                                  |
-| `sections/interludes`  | Between-section moments: marquee + coming-soon (`Interludes.tsx`), `Manifesto`                                                                                                             |
+| `sections/interludes`  | Between-section moments: marquee + coming-soon (`Interludes.tsx`)                                                                                                                          |
 | `sections/terrain`     | GitHub contributions "signal terrain"                                                                                                                                                      |
 | `sections/open-source` | Open-source git log, contribution links and scroll-driven diff display                                                                                                                     |
 | `sections/robotics`    | Robotics event records, scroll-driven glyph demos, photo dialogs and fight video                                                                                                           |
