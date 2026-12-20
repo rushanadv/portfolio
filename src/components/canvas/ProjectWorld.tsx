@@ -12,6 +12,7 @@ import {
   type Mesh,
   type Texture,
 } from "three";
+import { features } from "@/lib/features";
 import { projectCover } from "@/lib/projectMedia";
 import { projectFrame, workSignal } from "@/lib/workSignal";
 import { projectFragment, projectVertex } from "@/shaders/projectMedia";
@@ -57,22 +58,24 @@ export function ProjectWorld({ display }: { display: AsciiProjectSignal }) {
     let active = true;
     const textures = images.current;
     const videoCache = videos.current;
-    const loader = new TextureLoader();
-    site.projects.forEach((project, i) =>
-      loader.load(
-        projectCover(project, i),
-        (texture) => {
-          if (!active) {
-            texture.dispose();
-            return;
-          }
-          texture.colorSpace = SRGBColorSpace;
-          textures.set(i, texture);
-        },
-        undefined,
-        () => {},
-      ),
-    );
+    if (!features.workDeck) {
+      const loader = new TextureLoader();
+      site.projects.forEach((project, i) =>
+        loader.load(
+          projectCover(project, i),
+          (texture) => {
+            if (!active) {
+              texture.dispose();
+              return;
+            }
+            texture.colorSpace = SRGBColorSpace;
+            textures.set(i, texture);
+          },
+          undefined,
+          () => {},
+        ),
+      );
+    }
     const pause = () => {
       if (document.hidden) {
         current.current?.pause();

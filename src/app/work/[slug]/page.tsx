@@ -49,17 +49,13 @@ export default async function ProjectPage({ params }: Props) {
   const theme = themes[project.accentTheme];
   const caseStudy = project.caseStudy;
   const sections = [
-    ["Problem", caseStudy?.problem || project.summary],
     [
-      "Process",
-      caseStudy?.process ||
-        "[Describe how you approached the work and the decisions you made.]",
+      caseStudy?.problem ? "Problem" : "Overview",
+      caseStudy?.problem || project.summary,
     ],
-    [
-      "Result",
-      caseStudy?.result || "[Describe what shipped and what changed.]",
-    ],
-  ];
+    ["Process", caseStudy?.process],
+    ["Result", caseStudy?.result],
+  ] as const;
 
   return (
     <main
@@ -104,12 +100,19 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </header>
         <div className="case-body">
-          {sections.map(([title, text]) => (
-            <section key={title} className="case-section" aria-label={title}>
-              <RevealTitle>{title}</RevealTitle>
-              <DecryptText text={text} />
-            </section>
-          ))}
+          {sections.map(
+            ([title, text]) =>
+              text && (
+                <section
+                  key={title}
+                  className="case-section"
+                  aria-label={title}
+                >
+                  <RevealTitle>{title}</RevealTitle>
+                  <DecryptText text={text} />
+                </section>
+              ),
+          )}
           {project.previewImage && (
             <section className="case-section" aria-labelledby="case-inside">
               <h2 id="case-inside">Inside</h2>

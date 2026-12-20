@@ -157,6 +157,8 @@
   }
   .title {
     grid-area: title;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .role {
     grid-area: role;

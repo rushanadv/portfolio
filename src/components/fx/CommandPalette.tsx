@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { scrollToSection } from "@/lib/lenis";
@@ -23,6 +24,7 @@ const go = (section: Section) => () => scrollToSection(section);
 
 /** ⌘K / Ctrl+K: jump anywhere, switch theme, toggle sound, open the vault. */
 export function CommandPalette() {
+  const router = useRouter();
   const live = useSiteStore((state) => state.introState === "live");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -91,6 +93,13 @@ export function CommandPalette() {
         label: `Theme: ${themes[key].label}`,
         run: () => press(`.hud button[aria-label="${themes[key].label}"]`),
       });
+    for (const project of site.projects)
+      list.push({
+        id: `case-${project.slug}`,
+        group: "case",
+        label: `Case file: ${project.title}`,
+        run: () => router.push(`/work/${project.slug}`),
+      });
     for (const project of site.projects.filter((p) => p.links.live))
       list.push({
         id: `visit-${project.slug}`,
@@ -100,7 +109,7 @@ export function CommandPalette() {
         run: () => window.open(project.links.live, "_blank", "noopener"),
       });
     return list;
-  }, []);
+  }, [router]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

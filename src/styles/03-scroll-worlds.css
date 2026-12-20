@@ -226,6 +226,7 @@
 }
 .case-hero {
   position: relative;
+  overflow: clip;
   display: flex;
   min-height: 100svh;
   align-items: end;
@@ -244,7 +245,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(0deg, #050607 3%, #050607b8 29%, transparent 72%),
+    linear-gradient(0deg, #050607 3%, #050607db 32%, transparent 77%),
+    linear-gradient(180deg, #050607a6, transparent 29%),
     linear-gradient(90deg, #0506077d, transparent 74%);
   pointer-events: none;
   content: "";
@@ -256,8 +258,12 @@
   margin-top: 0;
   background: var(--background);
 }
+.case-identity {
+  min-width: 0;
+}
 .case-identity h1 {
   font-size: clamp(2.8rem, 8.4vw, 9rem);
+  overflow-wrap: anywhere;
 }
 .case-origin-label {
   margin-bottom: 0.5rem;

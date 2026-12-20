@@ -69,7 +69,7 @@ export function useBootPreload(enabled: boolean, typed = false) {
       5500,
     );
     void Promise.allSettled(
-      site.projects.map((project, index) => {
+      site.projects.slice(0, 4).map((project, index) => {
         const image = new Image();
         image.src = projectCover(project, index);
         return image.decode();
