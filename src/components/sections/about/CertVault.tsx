@@ -21,14 +21,6 @@ interface Place {
   scale: number;
 }
 
-function cardWidth(width: number, mode: Mode) {
-  if (width < 760)
-    return width * (mode === "TABLE" || mode === "WALL" ? 0.42 : 0.5);
-  return mode === "RING" || mode === "SPIRAL"
-    ? Math.min(width * 0.2, 300)
-    : Math.min(width * 0.2, 340);
-}
-
 /** Target transform of one card for a layout. `spin` is the rotation of ring and spiral layouts. */
 function placeFor(
   mode: Mode,
@@ -37,38 +29,40 @@ function placeFor(
   height: number,
   spin: number,
 ): Place & { width: number } {
-  const w = cardWidth(width, mode);
-  const h = w * 0.707;
-  const cx = width / 2 - w / 2;
-  const cy = height / 2 - h / 2 - 10;
+  const compact = width < 760;
   if (mode === "RING" || mode === "SPIRAL") {
     const angle = (index / count) * Math.PI * 2 + spin;
-    const radius = Math.min(width * (mode === "RING" ? 0.38 : 0.28), 520);
+    const radius = Math.min(width * (mode === "RING" ? 0.34 : 0.27), 440);
+    const w = Math.min(width * (compact ? 0.46 : 0.2), 280, height * 0.44);
+    const spread =
+      mode === "SPIRAL" ? Math.min(48, (height * 0.47) / (count - 1)) : 0;
     return {
       width: w,
-      x: cx + Math.sin(angle) * radius,
-      y:
-        mode === "RING"
-          ? cy
-          : cy +
-            (index - (count - 1) / 2) * Math.min(58, (height - 280) / count),
-      z: Math.cos(angle) * radius - radius * 0.3,
+      x: (width - w) / 2 + Math.sin(angle) * radius,
+      y: (height - w * 0.707) / 2 + (index - (count - 1) / 2) * spread,
+      z: Math.cos(angle) * radius - radius * 0.45,
       ry: (angle * 180) / Math.PI,
       rot: 0,
       scale: 1,
     };
   }
-  const compact = width < 760;
-  const cols = compact ? 2 : 4;
+  const cols = compact ? 2 : count > 8 ? 5 : 4;
   const rows = Math.ceil(count / cols);
+  const gap = compact ? 14 : 22;
+  const w = Math.min(
+    (width - gap * (cols + 1)) / cols,
+    (height - gap * (rows + 1)) / (rows * 0.707),
+    280,
+  );
+  const h = w * 0.707;
   const gapX = (width - cols * w) / (cols + 1);
-  const gapY = (height - 130 - rows * h) / (rows + 1);
+  const gapY = (height - rows * h) / (rows + 1);
   const row = Math.floor(index / cols);
   const inRow = row === rows - 1 ? count - row * cols : cols;
   const col = index % cols;
   const offset = ((cols - inRow) * (w + gapX)) / 2;
   const x = gapX + col * (w + gapX) + offset;
-  const y = 70 + gapY + row * (h + gapY);
+  const y = gapY + row * (h + gapY);
   if (mode === "WALL")
     return {
       width: w,
@@ -83,7 +77,7 @@ function placeFor(
     width: w,
     x,
     y,
-    z: ((index * 11) % 5) * 12,
+    z: ((index * 11) % 5) * 2,
     ry: 0,
     rot: ((index * 37) % 13) - 6,
     scale: 1,
@@ -155,7 +149,7 @@ export function CertVault({
             card,
             {
               x: origin.current.x - place.width / 2,
-              y: origin.current.y,
+              y: origin.current.y - (table.current?.offsetTop ?? 0),
               scale: 0.12,
               rotation: -240 + i * 60,
               rotationY: 0,
@@ -264,6 +258,12 @@ export function CertVault({
       timers.push(door as unknown as gsap.core.Tween);
     }
 
+    const resize = () => {
+      if (focusRef.current === null && !doorNode.current)
+        apply(modeRef.current, { duration: 0.15, stagger: 0 });
+    };
+    window.addEventListener("resize", resize);
+
     const cancel = (event: Event) => {
       event.preventDefault();
       close();
@@ -332,6 +332,7 @@ export function CertVault({
     window.addEventListener("keydown", keys);
 
     return () => {
+      window.removeEventListener("resize", resize);
       timers.forEach((t) => t.kill());
       gsap.ticker.remove(tick);
       window.removeEventListener("pointermove", parallax);
@@ -385,11 +386,11 @@ export function CertVault({
     const place = placeFor(modeRef.current, index, w, h, spin.current.value);
     const scale = Math.min(
       (w * 0.78) / place.width,
-      ((h - 180) * 0.9) / (place.width * 0.707),
+      (h * 0.76) / (place.width * 0.707),
     );
     gsap.to(card, {
       x: w / 2 - place.width / 2,
-      y: h / 2 - (place.width * 0.707) / 2 - 20,
+      y: h / 2 - (place.width * 0.707) / 2,
       scale,
       rotation: 0,
       rotationY: 0,
