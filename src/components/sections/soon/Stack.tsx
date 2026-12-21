@@ -13,12 +13,11 @@ type OrientationConstructor = typeof DeviceOrientationEvent & {
 
 export function Stack({ chapter = "04" }: { chapter?: string }) {
   if (!site.stackComingSoon) return <InteractiveStack chapter={chapter} />;
-  const focus = new Set(["Three.js", "GLSL", "Next.js", "TypeScript"]);
+  const writing = site.stack
+    .filter(({ level }) => level !== "Learning")
+    .map(({ name }) => name);
   const learning = site.stack
-    .filter(({ name }) => focus.has(name))
-    .sort(
-      (a, b) => Number(b.level === "Learning") - Number(a.level === "Learning"),
-    )
+    .filter(({ level }) => level === "Learning")
     .map(({ name }) => name);
 
   return (
@@ -35,7 +34,10 @@ export function Stack({ chapter = "04" }: { chapter?: string }) {
         <RevealTitle id="stack-title">Stack</RevealTitle>
       </div>
       <ComingSoon once>
-        <p>&gt; still compiling… learning {learning.join(" · ")}</p>
+        {writing.length > 0 && <p>&gt; writing {writing.join(" · ")}</p>}
+        {learning.length > 0 && (
+          <p>&gt; still compiling… learning {learning.join(" · ")}</p>
+        )}
         <StackLoader />
       </ComingSoon>
     </section>
