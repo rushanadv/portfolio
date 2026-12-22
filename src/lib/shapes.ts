@@ -27,7 +27,7 @@ function random(seed: number) {
 const rgb = (hex: string) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-async function pixels(src: string, size: number) {
+export async function pixels(src: string, size: number) {
   const image = new Image();
   image.src = src;
   await image.decode();

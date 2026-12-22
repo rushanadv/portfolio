@@ -21,7 +21,8 @@ import { breakUp, pieces, touches, watchHold } from "./burst";
 import { buildShape, type Shape } from "./shapes";
 import { atlas, glyphOf } from "./glyphs";
 import { keepPace } from "./pace";
-import { hearMusic, hum, play, readLevel, setTone } from "./sound";
+import { makeEarphones } from "./earphones";
+import { hearMusic, hum, play, readLevel, setTone, wearing } from "./sound";
 import {
   edge,
   frontAt,
@@ -33,11 +34,24 @@ import {
 
 const cameraZ = 4;
 
+/** How the visitor's pointer turns whatever is on stage. The face also nods. */
+const headpose = /* glsl */ `
+  uniform vec2 uLook;
+  uniform float uNod;
+  vec3 headpose(vec3 p, vec4 at) {
+    float ry = at.w + uLook.x * 0.3 + sin(uTime * 0.35) * 0.07;
+    float rx = -uLook.y * 0.2 + cos(uTime * 0.27) * 0.03 + uNod;
+    p.xz = mat2(cos(ry), -sin(ry), sin(ry), cos(ry)) * p.xz;
+    p.yz = mat2(cos(rx), sin(rx), -sin(rx), cos(rx)) * p.yz;
+    return p * at.z + vec3(at.xy, 0.0);
+  }
+`;
+
 const vertexShader = /* glsl */ `
   attribute vec4 placeA, placeB, seed;
   attribute vec4 colorA, colorB; // a is the character
   uniform float uMix, uForm, uTime, uLevel, uPixels, uPress, uVelocity, uAlphaA, uAlphaB;
-  uniform vec2 uPointer, uLook;
+  uniform vec2 uPointer;
   uniform vec3 uMusic;
   uniform vec4 uBeats;
   uniform float uFace, uLive, uAbout, uRead, uClear;
@@ -50,13 +64,7 @@ const vertexShader = /* glsl */ `
   varying vec3 vColor;
   varying float vGlyph, vAlpha;
 
-  vec3 pose(vec3 p, vec4 at) {
-    float ry = at.w + uLook.x * 0.3 + sin(uTime * 0.35) * 0.07;
-    float rx = -uLook.y * 0.2 + cos(uTime * 0.27) * 0.03;
-    p.xz = mat2(cos(ry), -sin(ry), sin(ry), cos(ry)) * p.xz;
-    p.yz = mat2(cos(rx), sin(rx), -sin(rx), cos(rx)) * p.yz;
-    return p * at.z + vec3(at.xy, 0.0);
-  }
+  ${headpose}
 
   // Pulled apart: each piece moves and turns as one solid thing.
   vec3 burst(vec3 p, float amount) {
@@ -75,8 +83,8 @@ const vertexShader = /* glsl */ `
   }
 
   void main() {
-    vec3 a = pose(burst(placeA.xyz, uBurst * (1.0 - uBurstB)), uPoseA);
-    vec3 b = pose(burst(placeB.xyz, uBurst * uBurstB), uPoseB);
+    vec3 a = headpose(burst(placeA.xyz, uBurst * (1.0 - uBurstB)), uPoseA);
+    vec3 b = headpose(burst(placeB.xyz, uBurst * uBurstB), uPoseB);
     // Typeset: the edge of the rising sheet picks up each line as it passes.
     float start = clamp(a.y * 0.5 + 0.5, 0.0, 1.0) * 0.44 + seed.x * 0.14;
     // The same shape in a new place is a camera move: nothing comes apart.
@@ -292,6 +300,10 @@ export async function startField(
     uPointer: { value: new Vector2(9, 9) },
     uLook: { value: new Vector2() },
     uFace: { value: 0 },
+    /** Whether shape A and shape B are the face. */
+    uSide: { value: new Vector2() },
+    /** With earphones in, the head goes with the drums. */
+    uNod: { value: 0 },
     /** 1 while music plays: the face rests a little darker, so hits show. */
     uLive: { value: 0 },
     /** How far the introduction is on stage, and the height it has been read to. */
@@ -352,6 +364,9 @@ export async function startField(
   sheet.frustumCulled = false;
   sheet.renderOrder = -1;
   world.add(sheet, points);
+  const earphones = await makeEarphones(uniforms, headpose, fragmentShader);
+  world.add(earphones.points);
+  let nod = 0;
   const sheetColour = new Color();
   stage.sheet = true;
   renderer.setClearColor(new Color(0), 0);
@@ -604,6 +619,10 @@ export async function startField(
       (scenes[from].shape === "portrait" ? 1 - mix : 0) +
       (scenes[to].shape === "portrait" ? mix : 0);
     uniforms.uFace.value = face * stage.form;
+    uniforms.uSide.value.set(
+      scenes[from].shape === "portrait" ? 1 : 0,
+      scenes[to].shape === "portrait" ? 1 : 0,
+    );
     uniforms.uAbout.value =
       (scenes[from].id === "about" ? 1 - mix : 0) +
       (scenes[to].id === "about" && to !== from ? mix : 0);
@@ -622,6 +641,16 @@ export async function startField(
     const beats = uniforms.uBeats.value.addScalar(delta);
     if (heard.beats !== beatsSeen) {
       beatsSeen = heard.beats;
+      beats.set(0, beats.x, beats.y, beats.z);
+      if (wearing()) nod = 1;
+    }
+    nod *= Math.exp(-6 * delta);
+    uniforms.uNod.value +=
+      (nod * 0.05 * face - uniforms.uNod.value) * (1 - Math.exp(-16 * delta));
+    const seen = face > 0.5 && stage.fade > 0.05 && stage.form > 0.7;
+    if (earphones.frame(wearing(), delta, seen)) {
+      void play("grip", 0.3);
+      // They click in, and the face answers with one ring.
       beats.set(0, beats.x, beats.y, beats.z);
     }
     const whole = face > 0.02 || (scenes[from].throttled && mix < 0.5);
@@ -699,6 +728,7 @@ export async function startField(
       observer.disconnect();
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
+      earphones.stop();
       geometry.dispose();
       material.dispose();
       uniforms.uAtlas.value.dispose();
