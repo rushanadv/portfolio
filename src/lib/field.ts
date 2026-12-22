@@ -17,7 +17,7 @@ import {
 import { scenes, type Pose } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { buildShape, type Shape } from "./shapes";
-import { readLevel } from "./sound";
+import { hum, play, readLevel } from "./sound";
 import { paintStage, stage, updateStage } from "./stage";
 
 const letters =
@@ -79,7 +79,8 @@ const vertexShader = /* glsl */ `
     float base = floor(seed.w * 64.0);
     vGlyph = mod(base + floor(uTime * (2.0 + seed.y * 7.0)) * step(0.08, churn) * (1.0 + floor(seed.z * 5.0)), 64.0);
     vColor = mix(colorA, colorB, m);
-    vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather);
+    vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather)
+      * smoothstep(0.0002, 0.003, size);
   }
 `;
 
@@ -169,6 +170,9 @@ export async function startField(
     ] as const) {
       const current = geometry.getAttribute(name) as BufferAttribute;
       if (current) {
+        // Name the whole range: a machine may add its own smaller one this frame.
+        current.clearUpdateRanges();
+        current.addUpdateRange(0, array.length);
         current.array.set(array);
         current.needsUpdate = true;
       } else {
@@ -256,6 +260,53 @@ export async function startField(
   const setPose = (value: Vector4, pose: Pose) =>
     value.set(pose.x * aspect, pose.y, pose.s, pose.r ?? 0);
 
+  /** Seconds each machine has been running, and how much power it has. */
+  const running = new Map<number, { time: number; power: number }>();
+  const operate = (delta: number) => {
+    const { from, to, mix } = stage;
+    let loud: { name: string; volume: number } | null = null;
+    for (const [index, side, share] of [
+      [from, "A", from === to ? 1 : 1 - mix],
+      [to, "B", from === to ? 0 : mix],
+    ] as const) {
+      const shape = ready.get(index);
+      if (!shape?.move || (side === "A" ? boundA : boundB) !== index) continue;
+      if (share <= 0) {
+        running.delete(index);
+        continue;
+      }
+      const state = running.get(index) ?? { time: 0, power: 0 };
+      running.set(index, state);
+      state.power +=
+        ((share > 0.6 ? 1 : 0) - state.power) * (1 - Math.exp(-3 * delta));
+      const before = state.time;
+      state.time += delta * state.power;
+      const place = geometry.getAttribute(`place${side}`) as BufferAttribute;
+      shape.move(place.array as Float32Array, state.time);
+      place.addUpdateRange(0, shape.moving! * 4);
+      place.needsUpdate = true;
+
+      const { machine } = shape;
+      if (machine?.shake)
+        uniforms[`uPose${side}`].value.y += machine.shake(state.time);
+      // The yellow title scene shares the combat robot, but stays quiet.
+      if (!scenes[index].sound || stage.fade < 0.3) continue;
+      if (machine?.hum)
+        loud = {
+          name: machine.hum.name,
+          volume: machine.hum.volume * state.power * stage.fade,
+        };
+      if (machine?.cues && state.power > 0.5) {
+        const { period, at } = machine.cues;
+        const start = before % period;
+        const end = start + state.time - before;
+        for (const [when, name, volume] of at)
+          if (when >= start && when < end) void play(name, volume);
+      }
+    }
+    hum(loud?.name ?? null, loud?.volume ?? 0);
+  };
+
   let previousY = window.scrollY;
   let slow = 0;
   let stopped = false;
@@ -303,6 +354,7 @@ export async function startField(
     const tall = aspect < 0.9;
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
+    operate(delta);
     uniforms.uAlphaA.value = scenes[from].alpha ?? 1;
     uniforms.uAlphaB.value = scenes[to].alpha ?? 1;
 
@@ -336,6 +388,7 @@ export async function startField(
     frame,
     stop() {
       stopped = true;
+      hum(null, 0);
       observer.disconnect();
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);

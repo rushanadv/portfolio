@@ -736,27 +736,6 @@
   .machine .act-card img {
     aspect-ratio: auto;
   }
-  /* The line is laid as the robot arrives, and taken up behind it. */
-  .track {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: -1;
-    clip-path: inset(
-      0 calc(max(0, -1 * var(--d, -1)) * 220%) 0
-        calc(max(0, var(--d, -1)) * 220%)
-    );
-  }
-  .track path {
-    fill: none;
-    stroke: var(--own-ink);
-    stroke-width: 15px;
-    vector-effect: non-scaling-stroke;
-  }
-  .track-tall {
-    display: none;
-  }
   .exp .robotics .act:last-child {
     margin-bottom: 0;
   }
@@ -1270,15 +1249,6 @@
     .arena-fight :is(h3, .fight-video) {
       grid-column: 1;
     }
-    .track path {
-      stroke-width: 10px;
-    }
-    .track-wide {
-      display: none;
-    }
-    .track-tall {
-      display: inline;
-    }
     .drawer {
       grid-template-columns: 1fr;
     }
@@ -1379,9 +1349,6 @@
     & .arena figure,
     & .arena figure > div {
       position: relative;
-    }
-    & .track {
-      display: none;
     }
     & .commits-stage {
       gap: 3rem;

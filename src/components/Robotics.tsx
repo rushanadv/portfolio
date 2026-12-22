@@ -50,23 +50,6 @@ export function Robotics() {
               aria-labelledby={`title-${machine.id}`}
               style={own(machine.id)}
             >
-              {machine.id === "line-follower" && (
-                <svg
-                  className="track"
-                  viewBox="0 0 1000 600"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    className="track-wide"
-                    d="M-20 352 C 150 352 270 362 318 296 S 352 96 424 112 S 420 292 512 290"
-                  />
-                  <path
-                    className="track-tall"
-                    d="M-20 372 C 220 372 260 312 480 312 S 760 372 1020 352"
-                  />
-                </svg>
-              )}
               <p className="act-origin">
                 <span className="tag">
                   {machine.result ?? machine.round ?? "Robowar"}

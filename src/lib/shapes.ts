@@ -1,11 +1,16 @@
 import type { ContributionDay } from "./contributionData";
 import { site } from "@/content/site";
 import type { Scene } from "@/content/scenes";
+import { machines, type Machine, type Mover, type Pen } from "./machines";
 
 export interface Shape {
   /** x, y, z, size for each character. */
   place: Float32Array;
   color: Uint8Array;
+  machine?: Machine;
+  /** Writes the moving characters, which come first, into `place`. */
+  move?: (place: Float32Array, time: number) => void;
+  moving?: number;
 }
 
 function random(seed: number) {
@@ -129,6 +134,88 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
   return finish(dots, count, scene);
 }
 
+/** Typeset a robot: its moving parts are characters that know where they belong each frame. */
+function fromMachine(
+  scene: Scene,
+  count: number,
+  machine: Machine,
+  { width, height, data }: ImageData,
+): Shape {
+  const lo = rgb(scene.lo);
+  const hi = rgb(scene.hi);
+  const zoom = 1280 / width;
+  const tall = height * zoom;
+  const movers = new Map<Dot, Mover>();
+  const still: Dot[] = [];
+  const dotAt = (x: number, y: number, tone: number, cell: number): Dot => [
+    (x - 640) / 640,
+    (tall / 2 - y) / 640,
+    (tone - 0.4) * 0.12,
+    (cell / 640) * (0.75 + tone * 1.05),
+    lo[0] + (hi[0] - lo[0]) * tone,
+    lo[1] + (hi[1] - lo[1]) * tone,
+    lo[2] + (hi[2] - lo[2]) * tone,
+  ];
+  // A rough pass counts the characters; the next one is spaced to use them all.
+  let cell = 14;
+  for (let pass = 0; pass < 6; pass++) {
+    movers.clear();
+    still.length = 0;
+    for (let y = cell / 2; y < tall; y += cell)
+      for (let x = cell / 2; x < 1280; x += cell) {
+        const i = (Math.floor(y / zoom) * width + Math.floor(x / zoom)) * 4;
+        const light =
+          (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) /
+          255;
+        if (!(light > 0.055)) continue;
+        const role = machine.adopt(x, y);
+        if (role === false) continue;
+        const tone = Math.min(1, Math.pow(light, 0.8) * 1.15);
+        const dot = dotAt(x, y, tone, cell);
+        if (role) movers.set(dot, role);
+        else still.push(dot);
+      }
+    machine.build(
+      cell,
+      (tone, mover) => movers.set(dotAt(0, 0, tone, cell), mover),
+      count < 12000,
+    );
+    const used = (movers.size + still.length) / (count * 0.95);
+    if (pass > 0 && used <= 1) break;
+    cell *= Math.sqrt(used) * (pass > 0 ? 1.01 : 1);
+  }
+  const next = random(count);
+  const order = [...movers.keys()];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const rest = finish(still, count - order.length, scene);
+  const place = new Float32Array(count * 4);
+  const color = new Uint8Array(count * 3);
+  const sizes = new Float32Array(order.length);
+  order.forEach((dot, i) => {
+    place.set(dot.slice(0, 4), i * 4);
+    color.set(dot.slice(4), i * 3);
+    sizes[i] = dot[3];
+  });
+  place.set(rest.place, order.length * 4);
+  color.set(rest.color, order.length * 3);
+  const run = order.map((dot) => movers.get(dot)!);
+  const pen: Pen = { x: 0, y: 0, size: 1 };
+  const move = (out: Float32Array, time: number) => {
+    machine.tick(time);
+    for (let i = 0; i < run.length; i++) {
+      run[i](pen);
+      out[i * 4] = (pen.x - 640) / 640;
+      out[i * 4 + 1] = (tall / 2 - pen.y) / 640;
+      out[i * 4 + 3] = sizes[i] * pen.size;
+    }
+  };
+  move(place, 0);
+  return { place, color, machine, move, moving: run.length };
+}
+
 /** A year of commits as a landscape: one column per day, as tall as that day's work. */
 function fromCommits(scene: Scene, count: number, days: ContributionDay[]) {
   const lo = rgb(scene.lo);
@@ -179,5 +266,13 @@ export async function buildShape(
 ): Promise<Shape> {
   if (scene.shape === "dust") return finish([], count, scene);
   if (scene.shape === "commits") return fromCommits(scene, count, days);
+  const machine = machines[scene.shape];
+  if (machine)
+    return fromMachine(
+      scene,
+      count,
+      machine(),
+      await pixels(`/img/objects/${scene.shape}.webp`, 640),
+    );
   return fromImage(scene, count);
 }
