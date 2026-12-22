@@ -21,6 +21,8 @@ export interface Scene {
   alpha?: number;
   /** File in /public/sound, played when the scene settles. */
   sound?: string;
+  /** Its machine runs only as fast as `stage.throttle` says. */
+  throttled?: boolean;
   /** Low-pass cutoff for the music, in Hz. */
   tone: number;
 }
@@ -205,6 +207,19 @@ export const scenes: Scene[] = [
     hi: "#ffd65c",
     wide: { x: 0.36, y: 0.16, s: 1.0 },
     tall: { x: 0, y: 0.24, s: 0.46 },
+    sound: "robot",
+    tone: 1400,
+  },
+  {
+    id: "duel",
+    shape: "robot",
+    ground: "#0c0b0a",
+    ink: "#ffc21a",
+    lo: "#8a6400",
+    hi: "#ffd65c",
+    wide: { x: 0.1, y: 0.1, s: 1.12 },
+    tall: { x: 0, y: 0.06, s: 0.5 },
+    throttled: true,
     sound: "robot",
     tone: 1400,
   },

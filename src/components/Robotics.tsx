@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { robotics } from "@/content/robotics";
 import { scenes, sceneIndex } from "@/content/scenes";
+import { Duel } from "./Duel";
 import { FightVideo } from "./FightVideo";
 import { Roll } from "./Roll";
 import { Zoom } from "./Zoom";
@@ -11,7 +11,7 @@ const own = (id: string) => {
   return { "--own-ground": ground, "--own-ink": ink } as React.CSSProperties;
 };
 
-/** Three machines on one pinned stage, then the arena itself. */
+/** Three machines on one pinned stage, then the arena itself and the way into the game. */
 export function Robotics() {
   const [line, arm, combat] = robotics;
   const [arena, award] = combat.media!;
@@ -102,11 +102,6 @@ export function Robotics() {
                           : "See the certificate"}
                       </Roll>
                     </Zoom>
-                    {machine.id === "combat" && (
-                      <Link className="text-button" href="/robot">
-                        Drive it yourself
-                      </Link>
-                    )}
                   </div>
                 )}
               </div>
@@ -129,14 +124,9 @@ export function Robotics() {
         <div className="arena-fight">
           <h3>Then it got loud.</h3>
           <FightVideo {...combat.video!} />
-          <div className="arena-turn">
-            <h3>Your turn.</h3>
-            <Link className="button" href="/robot">
-              <Roll>Drive my robot</Roll>
-            </Link>
-          </div>
         </div>
       </div>
+      <Duel style={own("duel")} />
     </section>
   );
 }

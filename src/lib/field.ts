@@ -284,8 +284,9 @@ export async function startField(
       }
       const state = running.get(index) ?? { time: 0, power: 0 };
       running.set(index, state);
+      const wish = scenes[index].throttled ? stage.throttle : 1;
       state.power +=
-        ((share > 0.6 ? 1 : 0) - state.power) * (1 - Math.exp(-3 * delta));
+        ((share > 0.6 ? wish : 0) - state.power) * (1 - Math.exp(-3 * delta));
       const before = state.time;
       state.time += delta * state.power;
       const place = geometry.getAttribute(`place${side}`) as BufferAttribute;
@@ -368,7 +369,8 @@ export async function startField(
       beatsSeen = heard.beats;
       beats.set(0, beats.x, beats.y, beats.z);
     }
-    const push = face > 0.02 ? 0 : press;
+    const whole = face > 0.02 || (scenes[from].throttled && mix < 0.5);
+    const push = whole ? 0 : press;
     uniforms.uPress.value +=
       (push - uniforms.uPress.value) * (1 - Math.exp(-5.6 * delta));
     uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-12 * delta));

@@ -15,6 +15,8 @@ export const stage = {
   /** Fades the characters behind reading sections. */
   fade: 1,
   velocity: 0,
+  /** Power of the robot in the way into the game. */
+  throttle: 1,
   entered: false,
 };
 
