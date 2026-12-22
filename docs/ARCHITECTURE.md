@@ -34,3 +34,10 @@ Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`
 ## Services
 
 The contact form needs `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `CONTACT_TO_EMAIL`. Without them it asks visitors to use the email address. Contributions come from GitHub and refresh hourly.
+
+## Search and security
+
+- `src/lib/structuredData.ts` tells search engines that this site, the GitHub profile and the LinkedIn profile are one person. The name, its spellings and the description live in `src/content/site.ts`.
+- `next.config.ts` sends the security headers. The content policy allows only this site's own files, so a new outside script, font, image or API must be added there first.
+- `/api/contact` accepts messages only from this site, limits each visitor, and quietly drops messages that fill in the hidden field.
+- `public/.well-known/security.txt` expires on 1 December 2027. Renew the date before then.
