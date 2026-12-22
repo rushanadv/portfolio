@@ -6,7 +6,6 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `src/content/`                  | All copy and facts. `scenes.ts` holds the shape, colours, position and sound of each scene                |
 | `src/lib/stage.ts`              | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables |
-| `src/lib/settle.ts`             | When scrolling stops between two scenes, carries on to the next complete one                              |
 | `src/lib/shapes.ts`             | Turns a picture or the commit history into positions and colours for the characters                       |
 | `src/lib/field.ts`              | Draws the characters with three.js                                                                        |
 | `src/lib/sound.ts`              | Web Audio. Loads nothing until the first click or key                                                     |
@@ -24,7 +23,6 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 - `data-pin="id"`: on `<main>` of other pages, holds one scene.
 - `data-reading`: fades the characters behind text. With the value `tall`, only on phones.
 - `data-progress`: gets `--p` from 0 to 1 while it scrolls through the screen.
-- `data-rest`: the part of a section the page settles on. Without it, the whole section is a resting place.
 - `data-flow`: the header steps aside while reading down this section.
 
 ## Adding a project

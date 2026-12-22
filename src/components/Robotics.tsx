@@ -115,12 +115,7 @@ export function Robotics() {
         </div>
       </div>
       <div className="arena" data-flow="" data-reading="" style={own("combat")}>
-        <div
-          className="arena-run"
-          data-progress=""
-          data-rest=""
-          suppressHydrationWarning
-        >
+        <div className="arena-run" data-progress="" suppressHydrationWarning>
           <figure>
             <div>
               <Image {...arena} alt={arena.alt} sizes="100vw" />

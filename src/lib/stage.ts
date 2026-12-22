@@ -27,8 +27,6 @@ let articles: { index: number; element: HTMLElement; last: number }[] = [];
 let reading: { top: number; bottom: number; strength: number }[] = [];
 let flow: { top: number; bottom: number }[] = [];
 let runs: { element: HTMLElement; top: number; length: number }[] = [];
-/** Where the page may rest: the stretch in which each section is complete. */
-let rests: { from: number; to: number; free: boolean }[] = [];
 let away = false;
 let lastY = 0;
 let settled = -1;
@@ -93,26 +91,6 @@ export function measureStage() {
       bottom: box(element).bottom + y,
     }),
   );
-  rests = [
-    ...document.querySelectorAll<HTMLElement>("[data-scene], [data-flow]"),
-  ].map((element) => {
-    let from = Math.round(box(element).top + y);
-    let to = Math.max(from, Math.floor(box(element).bottom + y - height));
-    const main = element.querySelector<HTMLElement>("[data-rest]");
-    if (main) {
-      const { top, bottom } = box(main);
-      const spare = height - (bottom - top);
-      if ("progress" in main.dataset) {
-        // Rest once its animation has played out.
-        from = Math.round(top + y - spare * 0.68);
-      } else {
-        from = Math.round(top + y - Math.max(spare / 2, 0));
-        to = Math.round(bottom + y - height + Math.max(spare / 2, 0));
-        to = Math.max(from, to) + Math.round(height * 0.05);
-      }
-    }
-    return { from, to, free: element.hasAttribute("data-flow") };
-  });
   // "tall" areas sit on top of the characters only on phones.
   const tall = window.innerWidth / height < 0.9;
   reading = [...document.querySelectorAll<HTMLElement>("[data-reading]")]
@@ -122,20 +100,6 @@ export function measureStage() {
       bottom: box(element).bottom + y,
       strength: element.dataset.reading === "tall" ? 0.8 : 1,
     }));
-}
-
-/** The next complete scene from `y`, or null when `y` is a fine place to stop. */
-export function restingPlace(y: number, direction: number) {
-  if (pinned !== null) return null;
-  for (let i = 1; i < rests.length; i++) {
-    const before = rests[i - 1];
-    const after = rests[i];
-    if (y <= before.to + 1 || y >= after.from - 1) continue;
-    // From one reading section to the next, the page just scrolls.
-    if (before.free && after.free) return null;
-    return direction > 0 ? after.from : before.to;
-  }
-  return null;
 }
 
 export function pinScene(id: string | null, instant = false) {

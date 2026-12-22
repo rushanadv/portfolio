@@ -15,7 +15,6 @@ import {
   paintStage,
 } from "@/lib/stage";
 import { loaded } from "@/lib/loading";
-import { settleScroll } from "@/lib/settle";
 import { play } from "@/lib/sound";
 
 /** The persistent layer behind every page: smooth scroll, the character field and its colours. */
@@ -50,7 +49,6 @@ export function Experience({
     }
     const scroll = new Lenis({ autoRaf: false, lerp: 0.11, anchors: true });
     lenis.current = scroll;
-    const settle = settleScroll(scroll);
     if (root.classList.contains("loading")) {
       stage.formTarget = 0.12;
       scroll.stop();
@@ -63,7 +61,6 @@ export function Experience({
     const tick = (time: number, delta: number) => {
       if (scroll.isStopped && !root.classList.contains("loading"))
         scroll.start();
-      settle.frame();
       scroll.raf(time * 1000);
       if (field) field.frame(time, delta);
       else {
@@ -130,7 +127,6 @@ export function Experience({
       document.removeEventListener("focusin", focus);
       gsap.ticker.remove(tick);
       observer.disconnect();
-      settle.stop();
       scroll.destroy();
       lenis.current = null;
       field?.stop();
