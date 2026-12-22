@@ -9,14 +9,14 @@ export const contactLimits: Record<ContactField, number> = {
 };
 
 export function validateContactField(field: ContactField, value: string) {
-  if (!value || value.length > contactLimits[field]) {
-    return `Enter ${field === "email" ? "an" : "a"} ${field} between 1 and ${contactLimits[field]} characters.`;
-  }
+  if (!value) return `Please add your ${field}.`;
+  if (value.length > contactLimits[field])
+    return `Please keep your ${field} under ${contactLimits[field]} characters.`;
   if (
     field === "email" &&
     !/^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/.test(value)
   ) {
-    return "Enter a valid email address.";
+    return "That email address does not look complete.";
   }
   return null;
 }

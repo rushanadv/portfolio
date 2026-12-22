@@ -33,6 +33,8 @@ const night = {
 };
 const right: Pose = { x: 0.42, y: 0.1, s: 0.78 };
 const top: Pose = { x: 0, y: 0.24, s: 0.48 };
+/** For tall shapes, which would reach into the label above them. */
+const low: Pose = { x: 0, y: 0.13, s: 0.41 };
 
 export const scenes: Scene[] = [
   {
@@ -84,8 +86,8 @@ export const scenes: Scene[] = [
     ink: "#05281f",
     lo: "#2f9c7c",
     hi: "#05382b",
-    wide: { x: 0.42, y: -0.02, s: 0.96 },
-    tall: { x: 0, y: 0.18, s: 0.48 },
+    wide: { x: 0.44, y: 0.13, s: 0.78 },
+    tall: { x: 0, y: 0.17, s: 0.43 },
     sound: "vaani",
     tone: 9000,
   },
@@ -120,7 +122,7 @@ export const scenes: Scene[] = [
     ink: "#1a2606",
     lo: "#6d8416",
     hi: "#233307",
-    wide: { x: 0.42, y: 0.12, s: 0.92 },
+    wide: { x: 0.46, y: 0.2, s: 0.8 },
     tall: top,
     sound: "fasalsathi",
     tone: 7000,
@@ -132,8 +134,8 @@ export const scenes: Scene[] = [
     ink: "#2a0416",
     lo: "#d12a72",
     hi: "#3a0620",
-    wide: { x: 0.42, y: 0.1, s: 0.82 },
-    tall: top,
+    wide: { x: 0.44, y: 0.08, s: 0.78 },
+    tall: low,
     sound: "liferpg",
     tone: 12000,
   },
@@ -144,8 +146,8 @@ export const scenes: Scene[] = [
     ink: "#d8ffea",
     lo: "#1f9a6b",
     hi: "#d8ffea",
-    wide: { x: 0.42, y: 0.1, s: 0.86 },
-    tall: top,
+    wide: { x: 0.44, y: 0.06, s: 0.78 },
+    tall: low,
     sound: "repo-vitals",
     tone: 1500,
   },

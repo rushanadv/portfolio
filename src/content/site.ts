@@ -36,11 +36,8 @@ const projects: Project[] = [
       "India’s legal access platform for plain-language guidance, multilingual intake and an advocate directory with upfront fees. Booking is currently a demo.",
     stack: ["Next.js"],
     links: { live: "https://www.nyay.link/", source: "" },
-    coverImage: "/img/projects/nyaylink.webp",
-    coverAlt: "NyayLink home page",
-    previewImage: "/img/projects/nyaylink-preview.webp",
-    previewAlt:
-      "NyayLink home page with the headline “Justice Made Accessible.”",
+    coverImage: "/img/projects/nyaylink-preview.webp",
+    coverAlt: "NyayLink home page with the headline “Justice Made Accessible.”",
   },
   {
     slug: "docsdrive",
