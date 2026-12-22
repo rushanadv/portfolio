@@ -2,6 +2,8 @@
 
 const LOOP_START = 0.5;
 const LOOP_LENGTH = 102.88;
+/** Seconds before a machine loop repeats. */
+const HUM_LENGTH = 4;
 
 let context: AudioContext | undefined;
 let master: GainNode;
@@ -106,6 +108,49 @@ export async function play(name: string, volume = 0.5) {
   gain.gain.value = volume;
   source.connect(gain).connect(master);
   source.start();
+}
+
+let humming: {
+  name: string;
+  gain: GainNode;
+  source: AudioBufferSourceNode;
+} | null = null;
+let humVolume = 0;
+let humAsked = "";
+
+/** Keep one machine loop running at this volume. Called every frame. */
+export function hum(name: string | null, volume: number) {
+  if (!context) return;
+  if (humming && humming.name !== name) {
+    const { gain, source } = humming;
+    gain.gain.setTargetAtTime(0, context.currentTime, 0.15);
+    source.stop(context.currentTime + 1);
+    humming = null;
+  }
+  humAsked = name ?? "";
+  if (!name || !on) return;
+  if (!humming) {
+    void load(name).then((buffer) => {
+      if (!buffer || !context || humming || humAsked !== name) return;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      // Each file repeats its start at its end, so both points avoid MP3 padding.
+      source.loopStart = 0.2;
+      source.loopEnd = 0.2 + HUM_LENGTH;
+      gain.gain.value = 0;
+      source.connect(gain).connect(master);
+      source.start(0, 0.2);
+      humming = { name, gain, source };
+      humVolume = 0;
+    });
+    return;
+  }
+  if (Math.abs(volume - humVolume) > 0.01) {
+    humVolume = volume;
+    humming.gain.gain.setTargetAtTime(volume, context.currentTime, 0.12);
+  }
 }
 
 export function preload(names: string[]) {
