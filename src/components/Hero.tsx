@@ -6,7 +6,7 @@ import { site } from "@/content/site";
 import { setSound } from "@/lib/sound";
 import { enter, stage, subscribeEnter } from "@/lib/stage";
 import { Roll } from "./Roll";
-import { openStation } from "./Station";
+import { MusicButtons } from "./Music";
 
 export function Hero() {
   const entered = useSyncExternalStore(
@@ -82,14 +82,7 @@ export function Hero() {
             <a href="#about">
               {site.tagline} <span aria-hidden="true">↓</span>
             </a>
-            <button
-              type="button"
-              className="text-button"
-              aria-haspopup="dialog"
-              onClick={openStation}
-            >
-              Change the song
-            </button>
+            <MusicButtons className="hero-music" />
           </div>
         </div>
       </div>
