@@ -54,9 +54,10 @@ export const scenes: Scene[] = [
     shape: "portrait",
     ...night,
     ground: "#1a1210",
-    wide: { x: 0.52, y: -0.07, s: 1.14, r: -0.22 },
-    tall: { x: 0, y: 0.06, s: 0.86, r: -0.12 },
-    tallAlpha: 0.36,
+    wide: { x: 0.72, y: -0.62, s: 3.1, r: -0.3 },
+    tall: { x: 0.5, y: -0.1, s: 1.7, r: -0.3 },
+    alpha: 0.62,
+    tallAlpha: 0.4,
     tone: 900,
   },
   {

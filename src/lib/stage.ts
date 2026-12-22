@@ -19,6 +19,8 @@ export const stage = {
   throttle: 1,
   /** How much of the introduction has been read, from 0 to 1. */
   read: 0,
+  /** Letters the visitor has written that reach the face this frame. */
+  strikes: [] as { letter: string; x: number; y: number }[],
   entered: false,
 };
 
