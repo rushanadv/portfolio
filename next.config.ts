@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
 
+/** The song station looks up a pasted link and shows Spotify's player. */
+const spotify = "https://open.spotify.com";
+
 /**
  * Only this site may supply what a page loads or talks to. Pages are built
  * ahead of time, so their inline scripts cannot carry a nonce: that is why
@@ -14,9 +17,9 @@ const policy = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "media-src 'self'",
-  `connect-src 'self'${dev ? " ws:" : ""}`,
+  `connect-src 'self' ${spotify}${dev ? " ws:" : ""}`,
   "object-src 'none'",
-  "frame-src 'none'",
+  `frame-src ${spotify}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'self'",
