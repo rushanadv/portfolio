@@ -36,12 +36,13 @@ export const robotics: RoboticsEntry[] = [
     title: "Line follower",
     date: "2024-01",
     displayDate: "2024",
-    event: "CISCE IRC 2024",
+    event: "CISCE Inter-School Robotics Championship",
     round: "Stage 1",
-    built: "Line-follower robot using an 8-channel IR sensor array.",
+    built:
+      "It reads a line on the floor through eight infrared sensors and steers itself.",
     result: "Qualified Stage 1",
     summary:
-      "Organised by the Council for the Indian School Certificate Examinations (CISCE) in collaboration with I-Hub Foundation for Cobotics (IHFC), the Technology Innovation Hub of IIT Delhi.",
+      "Run by CISCE with IHFC, the Technology Innovation Hub of IIT Delhi.",
     images: ["/img/robotics/irc-2024-certificate.webp"],
     media: [
       {
@@ -57,12 +58,11 @@ export const robotics: RoboticsEntry[] = [
     title: "Pick-and-place arm",
     date: "2024-01",
     displayDate: "2024",
-    event: "CISCE IRC 2024",
+    event: "CISCE Inter-School Robotics Championship",
     round: "Stage 2",
     built:
       "A robot with an arm that picks up objects and places them somewhere else.",
-    summary:
-      "The next round of the CISCE Inter-School Robotics Championship (IRC) 2024.",
+    summary: "Built for the next round of the same championship.",
     images: [],
   },
   {
@@ -71,9 +71,8 @@ export const robotics: RoboticsEntry[] = [
     date: "2024-09",
     displayDate: "26 to 28 September 2024",
     event: "COMFEST'24 Robowar, Kanpur",
-    built: "A fighting robot for the robo-war arena.",
-    summary:
-      "COMFEST'24, the 25th edition, run by Jaipuria Computer Club (JCC) at Seth Anandram Jaipuria School, Kanpur.",
+    built: "A fighting robot, built for the robo-war arena.",
+    summary: "COMFEST'24 was held at Seth Anandram Jaipuria School, Kanpur.",
     images: [
       "/img/robotics/comfest-arena.webp",
       "/img/robotics/comfest-award.webp",

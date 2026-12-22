@@ -14,7 +14,19 @@ export function Work() {
         ))}
       </div>
       <div className="work-stage">
-        {site.projects.map((project, i) => {
+        <nav className="ticks" aria-label="Projects">
+          {site.projects.map(({ slug, title }) => (
+            <a
+              key={slug}
+              className="tick"
+              href={`#work-${slug}`}
+              data-act={slug}
+            >
+              <span>{title}</span>
+            </a>
+          ))}
+        </nav>
+        {site.projects.map((project) => {
           const scene = scenes[sceneIndex(project.slug)];
           return (
             <article
@@ -30,8 +42,8 @@ export function Work() {
               }
             >
               <p className="act-origin">
-                <span>
-                  {i + 1} of {site.projects.length}
+                <span className="tag" data-kind={project.origin.kind}>
+                  {project.origin.kind}
                 </span>
                 <span>
                   {project.origin.label}

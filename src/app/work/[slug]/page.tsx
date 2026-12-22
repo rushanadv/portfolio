@@ -73,7 +73,7 @@ export default async function ProjectPage({ params }: Props) {
           <div>
             <dt>Made for</dt>
             <dd>
-              {project.origin.label}
+              {project.origin.kind}: {project.origin.label}
               {project.origin.detail && `, ${project.origin.detail}`}
             </dd>
           </div>

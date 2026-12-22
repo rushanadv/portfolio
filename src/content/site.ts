@@ -1,4 +1,7 @@
+export type ProjectKind = "Startup" | "Hackathon prototype" | "Personal build";
+
 export interface ProjectOrigin {
+  kind: ProjectKind;
   label: string;
   detail?: string;
 }
@@ -21,9 +24,29 @@ export interface Project {
 
 const projects: Project[] = [
   {
+    slug: "nyaylink",
+    title: "NyayLink",
+    origin: {
+      kind: "Startup",
+      label: "Founder-built and live",
+    },
+    year: 2026,
+    role: "Developer",
+    summary:
+      "India’s legal access platform for plain-language guidance, multilingual intake and an advocate directory with upfront fees. Booking is currently a demo.",
+    stack: ["Next.js"],
+    links: { live: "https://www.nyay.link/", source: "" },
+    coverImage: "/img/projects/nyaylink.webp",
+    coverAlt: "NyayLink home page",
+    previewImage: "/img/projects/nyaylink-preview.webp",
+    previewAlt:
+      "NyayLink home page with the headline “Justice Made Accessible.”",
+  },
+  {
     slug: "docsdrive",
     title: "DocsDrive",
     origin: {
+      kind: "Hackathon prototype",
       label: "Hacktoberfest",
     },
     year: 2026,
@@ -41,8 +64,8 @@ const projects: Project[] = [
     slug: "vaani",
     title: "Vaani",
     origin: {
+      kind: "Hackathon prototype",
       label: "Caffeine & Code",
-      detail: "a hackathon",
     },
     year: 2026,
     role: "Developer",
@@ -56,30 +79,11 @@ const projects: Project[] = [
     previewAlt: "Vaani learn page",
   },
   {
-    slug: "nyaylink",
-    title: "NyayLink",
-    origin: {
-      label: "Startup",
-      detail: "founder-built and live",
-    },
-    year: 2026,
-    role: "Developer",
-    summary:
-      "India’s legal access platform for plain-language guidance, multilingual intake and an advocate directory with upfront fees. Booking is currently a demo.",
-    stack: ["Next.js"],
-    links: { live: "https://www.nyay.link/", source: "" },
-    coverImage: "/img/projects/nyaylink.webp",
-    coverAlt: "NyayLink home page",
-    previewImage: "/img/projects/nyaylink-preview.webp",
-    previewAlt:
-      "NyayLink home page with the headline “Justice Made Accessible.”",
-  },
-  {
     slug: "sword-history",
     title: "Sword History",
     origin: {
-      label: "Personal project",
-      detail: "built for the love of it",
+      kind: "Personal build",
+      label: "Built for the love of it",
     },
     year: 2026,
     role: "Developer",
@@ -97,6 +101,7 @@ const projects: Project[] = [
     title: "GuruKul AI",
     year: 2026,
     origin: {
+      kind: "Hackathon prototype",
       label: "Prayas Tech",
       detail: "Plaksha University, team HeisenBugs",
     },
@@ -131,6 +136,7 @@ const projects: Project[] = [
     title: "FasalSathi × FasalNiti",
     year: 2026,
     origin: {
+      kind: "Hackathon prototype",
       label: "Seva First 2026",
       detail: "DTU, team Kisaan",
     },
@@ -159,6 +165,7 @@ const projects: Project[] = [
     title: "LifeRPG",
     year: 2026,
     origin: {
+      kind: "Hackathon prototype",
       label: "Tech Zephyr 4.0",
       detail: "IIT Bhubaneswar, 24 hours",
     },
@@ -187,6 +194,7 @@ const projects: Project[] = [
     title: "repo-vitals",
     year: 2026,
     origin: {
+      kind: "Hackathon prototype",
       label: "Zero Dependency",
       detail: "72 hours, no third-party packages",
     },
