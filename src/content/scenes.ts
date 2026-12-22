@@ -19,6 +19,8 @@ export interface Scene {
   wide: Pose;
   tall: Pose;
   alpha?: number;
+  /** Used instead of `alpha` on tall screens, where text lies on the shape. */
+  tallAlpha?: number;
   /** File in /public/sound, played when the scene settles. */
   sound?: string;
   /** Its machine runs only as fast as `stage.throttle` says. */
@@ -54,7 +56,8 @@ export const scenes: Scene[] = [
     ground: "#1a1210",
     wide: { x: 0.72, y: -0.62, s: 3.1, r: -0.3 },
     tall: { x: 0.5, y: -0.1, s: 1.7, r: -0.3 },
-    alpha: 0.3,
+    alpha: 0.52,
+    tallAlpha: 0.38,
     tone: 900,
   },
   {
