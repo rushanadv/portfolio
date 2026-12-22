@@ -15,6 +15,7 @@ import { startInk } from "@/lib/ink";
 import { play } from "@/lib/sound";
 import { loosen } from "@/lib/stage";
 import { Roll } from "./Roll";
+import { Signature } from "./Signature";
 import { Skyline } from "./Skyline";
 
 type Status = { kind: "idle" | "sending" | "sent" | "error"; text: string };
@@ -182,6 +183,7 @@ export function Contact() {
           <Roll>See my code on GitHub</Roll>
         </a>
       </div>
+      <Signature />
       <footer className="footer">
         <button
           type="button"
