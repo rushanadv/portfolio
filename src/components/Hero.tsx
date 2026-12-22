@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { site } from "@/content/site";
 import { setSound } from "@/lib/sound";
@@ -57,6 +58,7 @@ export function Hero() {
             <button
               type="button"
               className="button"
+              data-sound=""
               onClick={() => {
                 setSound(true);
                 enter();
@@ -64,13 +66,24 @@ export function Hero() {
             >
               <Roll>Enter with sound</Roll>
             </button>
-            <button type="button" className="text-button" onClick={enter}>
+            <button
+              type="button"
+              className="text-button"
+              data-sound=""
+              onClick={() => {
+                setSound(false);
+                enter();
+              }}
+            >
               Enter in silence
             </button>
           </div>
           <a className="hero-scroll" href="#about" inert={!entered}>
             {site.tagline} <span aria-hidden="true">↓</span>
           </a>
+          <Link className="hero-drive" href="/robot" inert={!entered}>
+            <Roll>Drive my robot</Roll>
+          </Link>
         </div>
       </div>
     </section>

@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     { url: new URL("/work", siteOrigin).href, priority: 0.9 },
+    { url: new URL("/robot", siteOrigin).href, priority: 0.7 },
     ...site.projects.map(({ slug }) => ({
       url: new URL(`/work/${slug}`, siteOrigin).href,
       changeFrequency: "monthly" as const,

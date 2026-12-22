@@ -447,6 +447,18 @@
     padding-block: 0.6rem;
     font-weight: 600;
   }
+  .hero-drive {
+    justify-self: end;
+    align-self: end;
+    padding-block: 0.4rem;
+    font-weight: 650;
+    background: linear-gradient(currentColor, currentColor) 0
+      calc(100% - 0.3rem) / 100% 1px no-repeat;
+  }
+  .hero-foot:not([data-entered]) .hero-drive {
+    opacity: 0;
+    translate: 0 1rem;
+  }
   .hero-scroll {
     opacity: 0;
     translate: 0 1.5rem;
@@ -745,13 +757,13 @@
   .arena-run {
     height: 240svh;
   }
-  .arena figure {
+  .arena-run figure {
     position: sticky;
     top: 0;
     height: 100svh;
     overflow: clip;
   }
-  .arena figure > div {
+  .arena-run figure > div {
     position: absolute;
     inset: 0;
     clip-path: inset(calc((1 - var(--e)) * 24%) calc((1 - var(--e)) * 34%));
@@ -759,14 +771,14 @@
   .arena-run {
     --e: min(1, var(--p, 0) * 1.5);
   }
-  .arena figure img {
+  .arena-run figure img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: 50% 78%;
     scale: calc(1.35 - var(--e) * 0.35);
   }
-  .arena figure > div::after {
+  .arena-run figure > div::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -777,7 +789,7 @@
     );
     opacity: var(--e);
   }
-  .arena figcaption {
+  .arena-run figcaption {
     position: absolute;
     inset: auto var(--edge) 2.2rem;
     max-width: 24ch;
@@ -785,7 +797,7 @@
     line-height: 1.3;
     opacity: calc(var(--e) * 4 - 3);
   }
-  .arena figcaption strong {
+  .arena-run figcaption strong {
     display: block;
     margin-bottom: 0.12em;
     font-size: clamp(3rem, 8.4vw, 9.5rem);
@@ -802,6 +814,241 @@
     gap: 1.25rem;
     padding: 18svh var(--edge) 0;
   }
+  .arena-turn {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    padding-top: 16svh;
+  }
+
+  /* The robot game */
+  .drive {
+    --ground: #0c0b0a;
+    --ink: #ffc21a;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Keeps the words readable over the floor. */
+  .drive::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 46%;
+    background: linear-gradient(transparent, rgb(12 11 10 / 0.86));
+    pointer-events: none;
+  }
+  .drive > :not(canvas) {
+    z-index: 1;
+  }
+  .drive canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    transition: opacity 0.9s;
+  }
+  .drive:is([data-phase="loading"], [data-phase="failed"]) canvas {
+    opacity: 0;
+  }
+  .drive-intro {
+    position: absolute;
+    inset: auto auto 1.6rem var(--edge);
+    max-width: 34rem;
+    display: grid;
+    gap: 1.1rem;
+    transition:
+      opacity 0.5s,
+      translate 0.7s var(--out);
+  }
+  .drive:not([data-phase="ready"]) .drive-intro {
+    opacity: 0;
+    translate: 0 1.5rem;
+    pointer-events: none;
+  }
+  .drive-intro h1 {
+    font-size: clamp(3.4rem, 9.4vw, 10rem);
+    font-weight: 850;
+    font-stretch: 78%;
+    letter-spacing: -0.05em;
+    line-height: 0.84;
+    text-wrap: initial;
+  }
+  .drive-intro p {
+    font-size: 1.1875rem;
+    line-height: 1.4;
+    max-width: 27rem;
+  }
+  .drive-intro .drive-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.6rem;
+    max-width: none;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .drive-keys span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: pre;
+  }
+  .drive kbd {
+    min-width: 1.9rem;
+    padding: 0.2rem 0.5rem;
+    background: var(--ink);
+    color: var(--ground);
+    font: inherit;
+    text-align: center;
+  }
+  .drive-touch,
+  .drive-pads {
+    display: none;
+  }
+  .drive-word,
+  .drive-time {
+    position: absolute;
+    bottom: 1.4rem;
+    font-size: clamp(1.8rem, 5.6vw, 5.6rem);
+    font-weight: 850;
+    font-stretch: 72%;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+    transition: opacity 0.5s;
+    pointer-events: none;
+  }
+  .drive:not([data-phase="driving"]) :is(.drive-word, .drive-time) {
+    opacity: 0;
+  }
+  .drive-word {
+    left: var(--edge);
+    display: flex;
+  }
+  .drive-word [data-space] {
+    margin-left: 0.28em;
+  }
+  .drive-word span {
+    transition:
+      translate 0.7s var(--out),
+      rotate 0.7s var(--out),
+      opacity 0.45s;
+  }
+  .drive-word [data-gone] {
+    translate: 0 90%;
+    rotate: 14deg;
+    opacity: 0;
+  }
+  .drive-time {
+    right: var(--edge);
+    font-variant-numeric: tabular-nums;
+  }
+  .drive-done {
+    position: absolute;
+    inset: auto var(--edge) 1.6rem;
+    display: grid;
+    gap: 1.1rem;
+    pointer-events: none;
+  }
+  .drive-done > * {
+    pointer-events: auto;
+    animation: drive-in 0.8s var(--out) both;
+  }
+  @keyframes drive-in {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+  .drive-done h2 {
+    font-size: clamp(3.4rem, 11vw, 12rem);
+    font-weight: 850;
+    font-stretch: 78%;
+    letter-spacing: -0.05em;
+    line-height: 0.84;
+  }
+  .drive-done p {
+    font-size: 1.1875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .drive-done div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.6rem;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .drive-intro .drive-keys {
+      display: none;
+    }
+    .drive-touch {
+      display: block;
+    }
+    .drive-pads {
+      display: block;
+    }
+    .drive:not([data-phase="ready"], [data-phase="driving"]) .drive-pads {
+      display: none;
+    }
+    .drive::after {
+      inset: 0 0 auto;
+      height: 40%;
+      background: linear-gradient(rgb(12 11 10 / 0.9) 45%, transparent);
+    }
+    .pad {
+      position: absolute;
+      bottom: max(1.6rem, env(safe-area-inset-bottom));
+      left: var(--edge);
+      display: grid;
+      place-items: center;
+      width: 8.6rem;
+      height: 8.6rem;
+      background: rgb(255 194 26 / 0.16);
+      touch-action: none;
+    }
+    .pad > div {
+      width: 3.6rem;
+      height: 3.6rem;
+      background: var(--ink);
+      pointer-events: none;
+    }
+    .pad-saw {
+      left: auto;
+      right: var(--edge);
+      width: 7rem;
+      height: 7rem;
+      background: var(--ink);
+      color: var(--ground);
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .pad-saw:active {
+      scale: 0.94;
+    }
+    .drive-intro {
+      bottom: auto;
+      top: 6.2rem;
+      right: var(--edge);
+    }
+    .drive-intro h1 {
+      font-size: min(17vw, 7rem);
+    }
+    .drive-word,
+    .drive-time {
+      bottom: auto;
+      top: 6.2rem;
+      font-size: clamp(1.7rem, 8.6vw, 3.4rem);
+    }
+  }
+
   .arena-fight h3 {
     grid-column: 1 / 8;
     font-size: clamp(3rem, 8.4vw, 9.5rem);
@@ -813,6 +1060,7 @@
   .fight-video {
     grid-column: 8 / 12;
     position: relative;
+    align-self: start;
   }
   .fight-video video {
     width: 100%;
@@ -1183,6 +1431,10 @@
     .hero-foot {
       margin-top: 1rem;
     }
+    .hero-scroll {
+      max-width: 56%;
+      line-height: 1.35;
+    }
     .hero-enter {
       gap: 1.1rem;
       justify-content: space-between;
@@ -1239,7 +1491,7 @@
       font-size: 19vw;
       font-stretch: 74%;
     }
-    .arena figure > div {
+    .arena-run figure > div {
       clip-path: inset(calc((1 - var(--e)) * 26%) calc((1 - var(--e)) * 14%));
     }
     .arena-fight {
@@ -1340,14 +1592,14 @@
     }
     & .commits,
     & .arena-run,
-    & .arena figure {
+    & .arena-run figure {
       height: auto;
     }
     & .arena-run {
       --p: 1;
     }
-    & .arena figure,
-    & .arena figure > div {
+    & .arena-run figure,
+    & .arena-run figure > div {
       position: relative;
     }
     & .commits-stage {

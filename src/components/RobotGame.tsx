@@ -1,0 +1,283 @@
+"use client";
+
+import { gsap } from "gsap";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import type { Controls } from "@/lib/arena";
+import { Roll } from "./Roll";
+
+const word = "SYNTAX ERROR";
+const letters = [...word].filter((letter) => letter !== " ");
+const keys: Record<string, "up" | "down" | "left" | "right" | "saw"> = {
+  KeyW: "up",
+  ArrowUp: "up",
+  KeyS: "down",
+  ArrowDown: "down",
+  KeyA: "left",
+  ArrowLeft: "left",
+  KeyD: "right",
+  ArrowRight: "right",
+  Space: "saw",
+};
+const format = (seconds: number) => seconds.toFixed(1);
+
+/** The combat robot in its arena, with the visitor at the controls. */
+export function RobotGame() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stick = useRef<HTMLDivElement>(null);
+  const timer = useRef<HTMLSpanElement>(null);
+  const again = useRef<HTMLButtonElement>(null);
+  const controls = useRef<Controls>({ drive: 0, steer: 0, saw: false });
+  const restart = useRef<() => void>(() => {});
+  const [phase, setPhase] = useState<
+    "loading" | "ready" | "driving" | "done" | "failed"
+  >("loading");
+  const [gone, setGone] = useState<number[]>([]);
+  const [result, setResult] = useState({ time: 0, best: 0 });
+
+  useEffect(() => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const asked = controls.current;
+    let arena: Awaited<
+      ReturnType<typeof import("@/lib/arena").startArena>
+    > | null = null;
+    let stopped = false;
+    let from = 0;
+    let running = false;
+    const tick = (time: number, delta: number) => {
+      arena?.frame(time, delta);
+      if (running && timer.current)
+        timer.current.textContent = format((performance.now() - from) / 1000);
+    };
+    void import("@/lib/arena")
+      .then(({ startArena }) =>
+        startArena(
+          canvas.current!,
+          word,
+          asked,
+          {
+            start() {
+              from = performance.now();
+              running = true;
+              setPhase("driving");
+            },
+            smash: (index) => setGone((list) => [...list, index]),
+            finish() {
+              running = false;
+              const time = (performance.now() - from) / 1000;
+              let best = time;
+              try {
+                best = Math.min(
+                  time,
+                  Number(localStorage.getItem("robot-best")) || Infinity,
+                );
+                localStorage.setItem("robot-best", String(best));
+              } catch {}
+              setResult({ time, best });
+              setPhase("done");
+            },
+          },
+          calm,
+        ),
+      )
+      .then((started) => {
+        if (stopped) return started.stop();
+        arena = started;
+        restart.current = () => {
+          started.reset();
+          setGone([]);
+          setPhase("ready");
+          if (timer.current) timer.current.textContent = format(0);
+        };
+        gsap.ticker.add(tick);
+        setPhase("ready");
+      })
+      .catch(() => setPhase("failed"));
+
+    const held = new Set<string>();
+    const read = () => {
+      const down = (name: string) =>
+        [...held].some((code) => keys[code] === name) ? 1 : 0;
+      asked.drive = down("up") - down("down");
+      asked.steer = down("right") - down("left");
+      asked.saw = down("saw") === 1;
+    };
+    const press = (event: KeyboardEvent) => {
+      if (!keys[event.code] || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      // Space still presses a focused button or link.
+      if (
+        event.code === "Space" &&
+        (event.target as Element).closest?.("a, button")
+      )
+        return;
+      event.preventDefault();
+      held.add(event.code);
+      read();
+    };
+    const release = (event: KeyboardEvent) => {
+      if (held.delete(event.code)) read();
+    };
+    const drop = () => {
+      held.clear();
+      read();
+    };
+    window.addEventListener("keydown", press);
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", drop);
+    return () => {
+      stopped = true;
+      window.removeEventListener("keydown", press);
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", drop);
+      gsap.ticker.remove(tick);
+      arena?.stop();
+      Object.assign(asked, { drive: 0, steer: 0, saw: false });
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase === "done") again.current?.focus({ preventScroll: true });
+  }, [phase]);
+
+  const steer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const reach = box.width / 2;
+    let x = (event.clientX - box.left - reach) / reach;
+    let y = (event.clientY - box.top - reach) / reach;
+    const far = Math.hypot(x, y);
+    if (far > 1) {
+      x /= far;
+      y /= far;
+    }
+    stick.current!.style.translate = `${x * reach * 0.6}px ${y * reach * 0.6}px`;
+    const dead = (n: number) => (Math.abs(n) < 0.16 ? 0 : n);
+    controls.current.drive = -dead(y);
+    controls.current.steer = dead(x);
+  };
+  const letGo = () => {
+    stick.current!.style.translate = "";
+    controls.current.drive = controls.current.steer = 0;
+  };
+
+  return (
+    <main
+      id="main"
+      tabIndex={-1}
+      className="drive"
+      data-pin="combat"
+      data-reading=""
+      data-phase={phase}
+    >
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label="A yellow and steel combat robot with a spinning saw, in a black plywood arena full of letter blocks"
+      />
+      <div className="drive-intro" inert={phase !== "ready"}>
+        <h1>Drive my robot</h1>
+        <p>
+          There is a syntax error in the arena. Saw it to pieces, letter by
+          letter.
+        </p>
+        <p className="drive-keys">
+          <span>
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd> or arrow keys to drive
+          </span>
+          <span>
+            <kbd>Space</kbd> to run the saw
+          </span>
+        </p>
+        <p className="drive-touch">
+          Left thumb drives. Right thumb runs the saw.
+        </p>
+      </div>
+      <p className="drive-word" role="img" aria-label={word}>
+        {letters.map((letter, i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            data-gone={gone.includes(i) || undefined}
+            data-space={i === word.indexOf(" ") || undefined}
+          >
+            {letter}
+          </span>
+        ))}
+      </p>
+      <p className="drive-time" aria-hidden="true">
+        <span ref={timer}>0.0</span> s
+      </p>
+      <div className="drive-pads" aria-hidden="true">
+        <div
+          className="pad"
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            steer(event);
+          }}
+          onPointerMove={(event) =>
+            event.currentTarget.hasPointerCapture(event.pointerId) &&
+            steer(event)
+          }
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
+        >
+          <div ref={stick} />
+        </div>
+        <div
+          className="pad pad-saw"
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            controls.current.saw = true;
+          }}
+          onPointerUp={() => (controls.current.saw = false)}
+          onPointerCancel={() => (controls.current.saw = false)}
+        >
+          Saw
+        </div>
+      </div>
+      <div className="drive-done" role="status">
+        {phase === "done" && (
+          <>
+            <h2>No errors.</h2>
+            <p>
+              Fixed in {format(result.time)} seconds
+              {result.best < result.time
+                ? `. Your best is ${format(result.best)}.`
+                : ", your best so far."}
+            </p>
+            <div>
+              <button
+                ref={again}
+                type="button"
+                className="button"
+                onClick={() => {
+                  again.current?.blur();
+                  restart.current();
+                }}
+              >
+                <Roll>Break it again</Roll>
+              </button>
+              <Link className="text-button" href="/#robotics">
+                Back to the robots
+              </Link>
+            </div>
+          </>
+        )}
+        {phase === "failed" && (
+          <>
+            <h2>The arena needs WebGL.</h2>
+            <p>This browser could not start it.</p>
+            <div>
+              <Link className="button" href="/#robotics">
+                <Roll>Back to the robots</Roll>
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

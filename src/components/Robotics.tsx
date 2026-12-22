@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { robotics } from "@/content/robotics";
 import { scenes, sceneIndex } from "@/content/scenes";
 import { FightVideo } from "./FightVideo";
@@ -101,6 +102,11 @@ export function Robotics() {
                           : "See the certificate"}
                       </Roll>
                     </Zoom>
+                    {machine.id === "combat" && (
+                      <Link className="text-button" href="/robot">
+                        Drive it yourself
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
@@ -123,6 +129,12 @@ export function Robotics() {
         <div className="arena-fight">
           <h3>Then it got loud.</h3>
           <FightVideo {...combat.video!} />
+          <div className="arena-turn">
+            <h3>Your turn.</h3>
+            <Link className="button" href="/robot">
+              <Roll>Drive my robot</Roll>
+            </Link>
+          </div>
         </div>
       </div>
     </section>
