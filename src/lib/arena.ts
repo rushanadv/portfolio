@@ -27,6 +27,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { atlas } from "./glyphs";
+import { keepPace } from "./pace";
 import { buildRobot, wheelRadius } from "./robotModel";
 import { hum, play } from "./sound";
 
@@ -710,7 +711,11 @@ export async function startArena(
     return forward;
   };
 
-  let slow = 0;
+  const sharpest = ratio;
+  const watchPace = keepPace((sharp) => {
+    ratio = sharp ? sharpest : 1;
+    resize();
+  });
   let stopped = false;
   const frame = (time: number, deltaMs: number) => {
     if (stopped || document.hidden) return;
@@ -832,14 +837,7 @@ export async function startArena(
 
     renderer.render(world, camera);
 
-    if (ratio > 1) {
-      slow = deltaMs > 24 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 40) {
-        ratio = Math.max(1, ratio - 0.35);
-        slow = 0;
-        resize();
-      }
-    }
+    if (sharpest > 1) watchPace(deltaMs);
   };
   const looking = new Vector3(0, 0.6, 4.7);
 

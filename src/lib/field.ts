@@ -16,6 +16,7 @@ import { scenes, type Pose } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { buildShape, type Shape } from "./shapes";
 import { atlas } from "./glyphs";
+import { keepPace } from "./pace";
 import { hearMusic, hum, play, readLevel } from "./sound";
 import { paintStage, stage, updateStage } from "./stage";
 
@@ -92,7 +93,9 @@ const vertexShader = /* glsl */ `
     vec3 own = mix(colorA, colorB, m);
     float gain = 1.0 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
     vColor = own * min(gain, 1.0 / max(0.001, max(own.r, max(own.g, own.b))));
-    vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather)
+    // The portrait ends in loose air, not in the straight edge of the photo.
+    float hem = mix(1.0, smoothstep(-1.0, -0.66, rest.y + (seed.x - 0.5) * 0.16), uFace);
+    vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather) * hem
       * smoothstep(0.0002, 0.003, size);
   }
 `;
@@ -313,7 +316,11 @@ export async function startField(
 
   let beatsSeen = 0;
   let previousY = window.scrollY;
-  let slow = 0;
+  const sharpest = ratio;
+  const watchPace = keepPace((sharp) => {
+    ratio = sharp ? sharpest : 1;
+    resize();
+  });
   let stopped = false;
 
   /** Moves the page state every frame, and draws unless the text is hidden. */
@@ -339,7 +346,8 @@ export async function startField(
     const y = window.scrollY;
     const speed = Math.max(-1, Math.min(1, (y - previousY) / (delta * 5200)));
     previousY = y;
-    uniforms.uVelocity.value += (speed - uniforms.uVelocity.value) * 0.08;
+    uniforms.uVelocity.value +=
+      (speed - uniforms.uVelocity.value) * (1 - Math.exp(-5 * delta));
     uniforms.uTime.value = time;
     uniforms.uLevel.value = readLevel();
     uniforms.uMix.value = mix;
@@ -353,14 +361,16 @@ export async function startField(
     const heard = hearMusic(time);
     uniforms.uMusic.value.set(heard.bass, heard.mid, heard.high);
     uniforms.uLive.value +=
-      ((heard.playing ? 1 : 0) - uniforms.uLive.value) * 0.03;
+      ((heard.playing ? 1 : 0) - uniforms.uLive.value) *
+      (1 - Math.exp(-1.8 * delta));
     const beats = uniforms.uBeats.value.addScalar(delta);
     if (heard.beats !== beatsSeen) {
       beatsSeen = heard.beats;
       beats.set(0, beats.x, beats.y, beats.z);
     }
     const push = face > 0.02 ? 0 : press;
-    uniforms.uPress.value += (push - uniforms.uPress.value) * 0.09;
+    uniforms.uPress.value +=
+      (push - uniforms.uPress.value) * (1 - Math.exp(-5.6 * delta));
     uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-12 * delta));
     uniforms.uLook.value.lerp(
       turned.copy(look).multiplyScalar(1 - face * 0.6),
@@ -380,15 +390,7 @@ export async function startField(
       canvas.style.visibility = "hidden";
     }
 
-    // Trade sharpness for speed once, on machines that cannot keep up.
-    if (ratio > 1 && !document.hidden) {
-      slow = deltaMs > 26 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 50) {
-        ratio = 1;
-        slow = 0;
-        resize();
-      }
-    }
+    if (sharpest > 1) watchPace(deltaMs);
   };
 
   // Load the rest quietly, in scroll order.

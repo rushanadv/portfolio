@@ -125,6 +125,11 @@ export function armSound() {
       listeners.forEach((listener) => listener());
     }
   } catch {}
+  // Opening the audio device takes a tenth of a second. Do it, silently, while
+  // nothing moves, so the first click does not stutter.
+  const prepare = window.setTimeout(() => {
+    if (on && !context) create();
+  }, 2200);
   const events = ["pointerup", "keydown", "click"] as const;
   const start = (event: Event) => {
     if (awake) return disarm();
@@ -133,8 +138,10 @@ export function armSound() {
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
     wake();
   };
-  const disarm = () =>
+  const disarm = () => {
+    clearTimeout(prepare);
     events.forEach((name) => window.removeEventListener(name, start));
+  };
   events.forEach((name) => window.addEventListener(name, start));
   return disarm;
 }
