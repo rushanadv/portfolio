@@ -2,21 +2,23 @@
 
 Next.js App Router. No UI or state library. The idea and the visual rules are in `DESIGN.md`.
 
-| File                            | Job                                                                                                       |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/content/`                  | All copy and facts. `scenes.ts` holds the shape, colours, position and sound of each scene                |
-| `src/lib/stage.ts`              | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables |
-| `src/lib/shapes.ts`             | Turns a picture or the commit history into positions and colours for the characters                       |
-| `src/lib/field.ts`              | Draws the characters with three.js                                                                        |
-| `src/lib/sound.ts`              | Web Audio. Loads nothing until the first click or key                                                     |
-| `src/lib/machines.ts`           | The moving parts of the three robots, and the sounds they make                                            |
-| `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                         |
-| `src/lib/arena.ts`              | The robot game: world, driving, hits, collisions and camera. Loaded only on `/robot`                      |
-| `src/lib/robotModel.ts`         | The two 3D robots, built in code                                                                          |
-| `src/lib/glyphs.ts`             | The picture of all 64 characters that both three.js scenes draw from                                      |
-| `src/lib/pace.ts`               | Draws with fewer pixels on slow machines, if that helps                                                   |
-| `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                           |
-| `src/components/Experience.tsx` | Lives in the root layout, so the characters survive page changes. Owns the only frame loop                |
+| File                            | Job                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src/content/`                  | All copy and facts. `scenes.ts` holds the shape, colours, position and sound of each scene                   |
+| `src/lib/stage.ts`              | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables    |
+| `src/lib/shapes.ts`             | Turns a picture or the commit history into positions and colours for the characters                          |
+| `src/lib/field.ts`              | Draws the characters with three.js                                                                           |
+| `src/lib/sound.ts`              | Web Audio. Loads nothing until the browser allows sound                                                      |
+| `src/lib/machines.ts`           | The moving parts of the three robots, and the sounds they make                                               |
+| `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                            |
+| `src/lib/arena.ts`              | The robot game: world, driving, hits, collisions and camera. Loaded only on `/robot`                         |
+| `src/lib/robotModel.ts`         | The two 3D robots, built in code                                                                             |
+| `src/lib/glyphs.ts`             | The 64 characters, sorted by how much ink they have, and the picture both three.js scenes draw from          |
+| `src/lib/pace.ts`               | Draws with fewer pixels on slow machines, if that helps                                                      |
+| `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                              |
+| `src/lib/ink.ts`                | Draws the letters typed in the contact form as they fly to the face, then hands them over in `stage.strikes` |
+| `src/components/Skyline.tsx`    | The contact headline, whose letters change height every frame                                                |
+| `src/components/Experience.tsx` | Lives in the root layout, so the characters survive page changes. Owns the only frame loop                   |
 
 ## Markup contract
 

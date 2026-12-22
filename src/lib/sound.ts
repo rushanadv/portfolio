@@ -1,4 +1,4 @@
-/** Web Audio engine. Nothing is fetched until the visitor first touches the page. */
+/** Web Audio engine. Nothing is fetched until the browser lets it play. */
 
 const LOOP_START = 0.5;
 const LOOP_LENGTH = 102.88;
@@ -50,7 +50,7 @@ async function startMusic() {
   source.loopEnd = LOOP_START + LOOP_LENGTH;
   const gain = context.createGain();
   gain.gain.setValueAtTime(0, context.currentTime);
-  gain.gain.linearRampToValueAtTime(0.6, context.currentTime + 5);
+  gain.gain.linearRampToValueAtTime(0.6, context.currentTime + 1.5);
   source.connect(gain).connect(tone);
   gain.connect(ear);
   source.start(0, LOOP_START);
@@ -86,7 +86,7 @@ function fade(value: number, seconds: number) {
   master.gain.setTargetAtTime(value, now, seconds / 3);
 }
 
-/** Start the engine. Browsers allow it only after the visitor has clicked or pressed a key. */
+/** Start the engine. Until the browser allows sound, this stays silent. */
 function wake() {
   if (!on || awake) return;
   if (!context) create();
@@ -117,7 +117,10 @@ export function setSound(next: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-/** Sound is on unless the visitor has turned it off. It starts at their first touch of the page. */
+/**
+ * Sound is on unless the visitor has turned it off. It starts as the page loads
+ * where the browser allows that, and otherwise at their first press or key.
+ */
 export function armSound() {
   try {
     if (localStorage.getItem("sound") === "off") {
@@ -125,12 +128,25 @@ export function armSound() {
       listeners.forEach((listener) => listener());
     }
   } catch {}
-  // Opening the audio device takes a tenth of a second. Do it, silently, while
-  // nothing moves, so the first click does not stutter.
-  const prepare = window.setTimeout(() => {
-    if (on && !context) create();
-  }, 2200);
-  const events = ["pointerup", "keydown", "click"] as const;
+  const attempt = () => {
+    if (!on || awake || document.hidden) return;
+    if (!context) create();
+    // Settles only if sound is allowed, now or later.
+    void context!.resume().then(() => {
+      if (document.hidden) void context!.suspend();
+      else wake();
+    });
+  };
+  attempt();
+  // A page opened in a background tab waits until it is looked at.
+  document.addEventListener("visibilitychange", attempt);
+  const events = [
+    "pointerdown",
+    "pointerup",
+    "touchend",
+    "keydown",
+    "click",
+  ] as const;
   const start = (event: Event) => {
     if (awake) return disarm();
     // These buttons decide about sound themselves.
@@ -139,7 +155,7 @@ export function armSound() {
     wake();
   };
   const disarm = () => {
-    clearTimeout(prepare);
+    document.removeEventListener("visibilitychange", attempt);
     events.forEach((name) => window.removeEventListener(name, start));
   };
   events.forEach((name) => window.addEventListener(name, start));

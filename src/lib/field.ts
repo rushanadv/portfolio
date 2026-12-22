@@ -12,10 +12,10 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { scenes, type Pose } from "@/content/scenes";
+import { sceneIndex, scenes, type Pose, type Scene } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { buildShape, type Shape } from "./shapes";
-import { atlas } from "./glyphs";
+import { atlas, glyphOf } from "./glyphs";
 import { keepPace } from "./pace";
 import { hearMusic, hum, play, readLevel } from "./sound";
 import { paintStage, stage, updateStage } from "./stage";
@@ -24,12 +24,13 @@ const cameraZ = 4;
 
 const vertexShader = /* glsl */ `
   attribute vec4 placeA, placeB, seed;
-  attribute vec3 colorA, colorB;
+  attribute vec4 colorA, colorB; // a is the character
   uniform float uMix, uForm, uTime, uLevel, uPixels, uPress, uVelocity, uAlphaA, uAlphaB;
   uniform vec2 uPointer, uLook;
   uniform vec3 uMusic;
   uniform vec4 uBeats;
-  uniform float uFace, uLive;
+  uniform float uFace, uLive, uAbout, uRead, uClear;
+  uniform vec3 uTaps[6];
   uniform vec4 uPoseA, uPoseB;
   varying vec3 vColor;
   varying float vGlyph, vAlpha;
@@ -43,21 +44,25 @@ const vertexShader = /* glsl */ `
   }
 
   void main() {
-    float start = seed.x * 0.5;
-    float m = smoothstep(start, start + 0.5, uMix);
+    // Typeset: the new shape is set line by line, from the top.
+    float line = clamp(0.5 - placeB.y * 0.5, 0.0, 1.0) * 0.6 + seed.x * 0.4;
+    float m = smoothstep(line * 0.6, line * 0.6 + 0.4, uMix);
     float air = sin(m * 3.14159);
     vec3 p = mix(pose(placeA.xyz, uPoseA), pose(placeB.xyz, uPoseB), m);
 
     // In transit the characters swirl; the path is smooth in time and in space.
     float angle = seed.y * 6.283 + uTime * 0.35 + p.y * 1.6;
-    p += vec3(cos(angle), sin(angle * 1.3), sin(angle)) * air * (0.14 + 0.5 * seed.z * seed.z);
-    p.z += air * 0.5;
+    p += vec3(cos(angle), sin(angle * 1.3), sin(angle)) * air * (0.08 + 0.34 * seed.z * seed.z);
+    p.z += air * 0.35;
 
     // Loose text before the visitor enters.
-    float gather = smoothstep(seed.x * 0.55, seed.x * 0.55 + 0.45, uForm);
+    float gather = smoothstep(line * 0.6, line * 0.6 + 0.4, uForm);
     vec3 loose = (seed.yzw - 0.5) * vec3(5.4, 2.8, 2.4);
     loose.xy += vec2(sin(uTime * 0.13 + seed.w * 9.0), cos(uTime * 0.11 + seed.y * 9.0)) * 0.12;
     p = mix(loose, p, gather);
+    // A character lights up as it lands.
+    float set = min(m > 0.0 ? m : 1.0, gather);
+    float land = smoothstep(0.6, 0.9, set) * (1.0 - smoothstep(0.9, 1.0, set));
 
     // At rest the surface breathes with the music.
     float wave = sin(p.x * 5.0 + uTime * 0.9) * cos(p.y * 4.0 - uTime * 0.7);
@@ -83,18 +88,34 @@ const vertexShader = /* glsl */ `
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * view;
     float size = mix(placeA.w * uPoseA.z, placeB.w * uPoseB.z, m);
-    size = mix(0.026, size, gather) * (1.0 + near * 0.9 + uLevel * 0.35 + ring * 0.55 + shine * 0.5 + uMusic.x * uFace * 0.12);
+    size = mix(0.026, size, gather) * (1.0 + near * 0.9 + uLevel * 0.35 + ring * 0.55 + shine * 0.5 + uMusic.x * uFace * 0.12 + land * 0.45);
     gl_PointSize = max(1.5, size * uPixels / -view.z);
 
     float churn = max(max(air, 1.0 - gather), near);
-    float base = floor(seed.w * 64.0);
+    vec4 mine = m < 0.5 ? colorA : colorB;
+    float base = floor(mine.a * 255.0 + 0.5);
     vGlyph = mod(base + floor(uTime * (2.0 + seed.y * 7.0)) * step(0.08, churn) * (1.0 + floor(seed.z * 5.0)), 64.0);
     // Light, never a new hue: the gain stops where the brightest channel is full.
-    vec3 own = mix(colorA, colorB, m);
-    float gain = 1.0 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
+    vec3 own = mix(colorA.rgb, colorB.rgb, m);
+    // Beside the introduction, the face is lit as far as the visitor has read.
+    float row = rest.y + (seed.y - 0.5) * 0.07;
+    float unread = uAbout * (1.0 - smoothstep(-0.03, 0.03, row - uRead));
+    float beam = uAbout * exp(-pow((row - uRead) * 16.0, 2.0));
+    // Where a written letter lands, the characters around it flare.
+    float tap = 0.0;
+    for (int i = 0; i < 6; i++) {
+      vec2 off = rest - uTaps[i].xy;
+      tap += exp(-dot(off, off) * 90.0) * (1.0 - smoothstep(0.05, 0.6, uTaps[i].z));
+    }
+    tap = min(tap, 1.0) * uFace;
+    gl_PointSize *= 1.0 + tap * 0.9;
+    float gain = 1.0 + tap * 1.6 + land * 0.5 + beam * 1.4 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
     vColor = own * min(gain, 1.0 / max(0.001, max(own.r, max(own.g, own.b))));
     // The portrait ends in loose air, not in the straight edge of the photo.
     float hem = mix(1.0, smoothstep(-1.0, -0.66, rest.y + (seed.x - 0.5) * 0.16), uFace);
+    // It is so close that it reaches under the words, and fades there.
+    hem *= 1.0 - uAbout * 0.75 * (1.0 - smoothstep(uClear - 0.3, uClear + 0.3, p.x));
+    hem *= 1.0 - unread * 0.55;
     vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather) * hem
       * smoothstep(0.0002, 0.003, size);
   }
@@ -120,7 +141,7 @@ export async function startField(
   first: number,
 ) {
   const small = window.innerWidth < 768;
-  const count = small ? 9000 : 17000;
+  const count = small ? 11000 : 22000;
   const renderer = new WebGLRenderer({
     canvas,
     alpha: true,
@@ -160,7 +181,7 @@ export async function startField(
   const bind = (side: "A" | "B", shape: Shape) => {
     for (const [name, array, items, normal] of [
       [`place${side}`, shape.place, 4, false],
-      [`color${side}`, shape.color, 3, true],
+      [`color${side}`, shape.color, 4, true],
     ] as const) {
       const current = geometry.getAttribute(name) as BufferAttribute;
       if (current) {
@@ -177,6 +198,7 @@ export async function startField(
       }
     }
   };
+  const portrait = sceneIndex("contact");
   let boundA = first;
   let boundB = first;
   bind("A", ready.get(first)!);
@@ -199,6 +221,13 @@ export async function startField(
     uFace: { value: 0 },
     /** 1 while music plays: the face rests a little darker, so hits show. */
     uLive: { value: 0 },
+    /** How far the introduction is on stage, and the height it has been read to. */
+    uAbout: { value: 0 },
+    uRead: { value: 1 },
+    /** Where the words end, across the screen. */
+    uClear: { value: 0 },
+    /** Where the last written letters landed, and how long ago. */
+    uTaps: { value: Array.from({ length: 6 }, () => new Vector3(9, 9, 9)) },
     uMusic: { value: new Vector3() },
     /** Seconds since each of the last four drum hits. */
     uBeats: { value: new Vector4(9, 9, 9, 9) },
@@ -324,6 +353,33 @@ export async function startField(
   });
   let stopped = false;
 
+  /** The characters around this point of the face become the written letter. */
+  let nextTap = 0;
+  const engrave = ({ letter, x, y }: (typeof stage.strikes)[number]) => {
+    const glyph = glyphOf(letter);
+    const shape = ready.get(portrait);
+    if (glyph < 0 || !shape) return;
+    uniforms.uTaps.value[nextTap++ % 6].set(x, y, 0);
+    const { place, color } = shape;
+    for (let i = 0; i < count; i++)
+      if (
+        // Sprinkled thinly and widely, so the face keeps its light and shade.
+        Math.random() < 0.09 &&
+        place[i * 4 + 2] > -0.42 &&
+        Math.hypot(place[i * 4] - x, place[i * 4 + 1] - y) < 0.32
+      )
+        color[i * 4 + 3] = glyph;
+    for (const [side, bound] of [
+      ["A", boundA],
+      ["B", boundB],
+    ] as const)
+      if (ready.get(bound) === shape) {
+        const live = geometry.getAttribute(`color${side}`) as BufferAttribute;
+        live.array.set(color);
+        live.needsUpdate = true;
+      }
+  };
+
   /** Moves the page state every frame, and draws unless the text is hidden. */
   const frame = (time: number, deltaMs: number) => {
     if (stopped) return;
@@ -359,6 +415,16 @@ export async function startField(
       (scenes[from].shape === "portrait" ? 1 - mix : 0) +
       (scenes[to].shape === "portrait" ? mix : 0);
     uniforms.uFace.value = face * stage.form;
+    uniforms.uAbout.value =
+      (scenes[from].id === "about" ? 1 - mix : 0) +
+      (scenes[to].id === "about" && to !== from ? mix : 0);
+    uniforms.uRead.value +=
+      ((aspect < 0.9 ? 0.7 - stage.read * 1.3 : 0.56 - stage.read * 0.75) -
+        uniforms.uRead.value) *
+      (1 - Math.exp(-7 * delta));
+    uniforms.uClear.value = aspect < 0.9 ? -9 : aspect * 0.18;
+    for (const tap of uniforms.uTaps.value) tap.z += delta;
+    for (const strike of stage.strikes.splice(0)) engrave(strike);
     const heard = hearMusic(time);
     uniforms.uMusic.value.set(heard.bass, heard.mid, heard.high);
     uniforms.uLive.value +=
@@ -382,8 +448,10 @@ export async function startField(
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
     operate(delta);
-    uniforms.uAlphaA.value = scenes[from].alpha ?? 1;
-    uniforms.uAlphaB.value = scenes[to].alpha ?? 1;
+    const strength = ({ alpha, tallAlpha }: Scene) =>
+      (tall ? tallAlpha : undefined) ?? alpha ?? 1;
+    uniforms.uAlphaA.value = strength(scenes[from]);
+    uniforms.uAlphaB.value = strength(scenes[to]);
 
     if (stage.fade > 0.01) {
       canvas.style.visibility = "visible";
@@ -399,7 +467,7 @@ export async function startField(
   void (async () => {
     for (let i = 0; i < scenes.length && !stopped; i++) {
       await want(i);
-      await new Promise((resolve) => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 24));
     }
   })();
 
