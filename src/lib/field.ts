@@ -86,16 +86,31 @@ const vertexShader = /* glsl */ `
     vec3 a = headpose(burst(placeA.xyz, uBurst * (1.0 - uBurstB)), uPoseA);
     vec3 b = headpose(burst(placeB.xyz, uBurst * uBurstB), uPoseB);
     // Typeset: the edge of the rising sheet picks up each line as it passes.
-    float start = clamp(a.y * 0.5 + 0.5, 0.0, 1.0) * 0.44 + seed.x * 0.14;
+    float start = clamp(a.y * 0.5 + 0.5, 0.0, 1.0) * 0.24 + seed.x * 0.04;
+    float turn = clamp((uMix - start) / 0.72, 0.0, 1.0);
     // The same shape in a new place is a camera move: nothing comes apart.
-    float m = mix(smoothstep(start, start + 0.38, uMix), smoothstep(0.0, 1.0, uMix), uSame);
-    float air = sin(m * 3.14159) * (1.0 - uSame);
+    // Otherwise it changes while it is wrapped into the column.
+    float m = mix(smoothstep(0.24, 0.76, turn), smoothstep(0.0, 1.0, uMix), uSame);
+    float wrap = smoothstep(0.0, 0.36, turn) * (1.0 - smoothstep(0.6, 1.0, turn)) * (1.0 - uSame);
+    float air = wrap;
     vec3 p = mix(a, b, m);
 
-    // In transit the characters swirl; the path is smooth in time and in space.
+    // In transit the text wraps into a turning column: every character keeps its
+    // line and goes round, half of them behind. Then it unrolls as the next shape.
+    vec2 axis = mix(uPoseA.xy, uPoseB.xy, m);
+    float girth = mix(uPoseA.z, uPoseB.z, m) * 0.62;
+    float rung = floor((p.y - axis.y) * 26.0 + 0.5) / 26.0;
+    girth *= 1.0 + 0.16 * sin(rung * 4.0 + uMix * 5.0);
+    float around = acos(clamp((p.x - axis.x) / (girth * 1.5), -1.0, 1.0)) * (seed.w > 0.5 ? 1.0 : -1.0);
+    around += (uMix - 0.5) * 5.0 + rung * 1.1 + (seed.y - 0.5) * 0.12;
+    vec3 column = vec3(axis.x + cos(around) * girth, axis.y + rung * 1.12, sin(around) * girth);
+    // Loose text in the background stays where it is.
+    wrap *= step(-0.42, min(placeA.z, placeB.z));
+    p = mix(p, column, wrap);
+    // A few stay loose in the air around it.
     float angle = seed.y * 6.283 + uTime * 0.35 + p.y * 1.6;
-    p += vec3(cos(angle), sin(angle * 1.3), sin(angle)) * air * (0.05 + 0.24 * seed.z * seed.z);
-    p.z += air * 0.35;
+    p += vec3(cos(angle), sin(angle * 1.3), sin(angle)) * air * 0.22 * pow(seed.z, 9.0);
+    float behind = wrap * smoothstep(0.25, -0.7, sin(around));
 
     // Loose text before the visitor enters.
     float line = clamp(0.5 - placeB.y * 0.5, 0.0, 1.0) * 0.6 + seed.x * 0.4;
@@ -104,7 +119,7 @@ const vertexShader = /* glsl */ `
     loose.xy += vec2(sin(uTime * 0.13 + seed.w * 9.0), cos(uTime * 0.11 + seed.y * 9.0)) * 0.12;
     p = mix(loose, p, gather);
     // A character lights up as it lands.
-    float set = min(m > 0.0 ? m : 1.0, gather);
+    float set = min(turn > 0.0 && uSame < 0.5 ? turn : 1.0, gather);
     float land = smoothstep(0.6, 0.9, set) * (1.0 - smoothstep(0.9, 1.0, set));
 
     // Snapped back together, the object rings.
@@ -164,7 +179,7 @@ const vertexShader = /* glsl */ `
     // It is so close that it reaches under the words, and fades there.
     hem *= 1.0 - uAbout * 0.75 * (1.0 - smoothstep(uClear - 0.3, uClear + 0.3, p.x));
     hem *= 1.0 - unread * 0.55;
-    vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather) * hem
+    vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather) * hem * (1.0 - behind * 0.68)
       * smoothstep(0.0002, 0.003, size);
   }
 `;

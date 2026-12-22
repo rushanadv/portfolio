@@ -51,8 +51,38 @@ type Dot = [
   glyph: number,
 ];
 
-/** Fill the remaining characters with loose text around the shape, then deal them out in random order. */
-function finish(dots: Dot[], count: number, scene: Scene): Shape {
+/** Where in the text each character stands, from first to last. The same for every shape. */
+const standing = Float32Array.from({ length: 32000 }, random(29));
+
+/**
+ * Puts characters in lines, from the top left, and says which slot each gets.
+ * A slot holds the same place in every shape, so one object's lines of text
+ * become the next one's, though the slots themselves are in random order.
+ */
+function typeset<T>(items: T[], at: (item: T) => number[], first = 0) {
+  const lines = 56;
+  const spots = items.map((item) => ({ item, at: at(item) }));
+  spots.sort((a, b) => b.at[1] - a.at[1]);
+  const long = Math.ceil(spots.length / lines);
+  const sorted: T[] = [];
+  for (let i = 0; i < spots.length; i += long)
+    sorted.push(
+      ...spots
+        .slice(i, i + long)
+        .sort((a, b) => a.at[0] - b.at[0])
+        .map(({ item }) => item),
+    );
+  const slots = Array.from(items, (_, i) => i).sort(
+    (a, b) => standing[first + a] - standing[first + b],
+  );
+  const placed = new Array<T>(items.length);
+  slots.forEach((slot, i) => (placed[slot] = sorted[i]));
+  return placed;
+}
+
+/** Fill the remaining characters with loose text around the shape, then deal them all out. */
+function finish(loose: Dot[], count: number, scene: Scene, first = 0): Shape {
+  let dots = loose;
   const next = random(count + dots.length);
   const [r, g, b] = rgb(scene.lo);
   while (dots.length < count) {
@@ -68,10 +98,7 @@ function finish(dots: Dot[], count: number, scene: Scene): Shape {
       Math.floor(next() * 64),
     ]);
   }
-  for (let i = dots.length - 1; i > 0; i--) {
-    const j = Math.floor(next() * (i + 1));
-    [dots[i], dots[j]] = [dots[j], dots[i]];
-  }
+  dots = typeset(dots, (dot) => dot, first);
   const place = new Float32Array(count * 4);
   const color = new Uint8Array(count * 4);
   for (let i = 0; i < count; i++) {
@@ -225,13 +252,13 @@ function fromMachine(
     if (pass > 0 && used <= 1) break;
     cell *= Math.sqrt(used) * (pass > 0 ? 1.01 : 1);
   }
-  const next = random(count);
-  const order = [...movers.keys()];
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(next() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  const rest = finish(still, count - order.length, scene);
+  const pen: Pen = { x: 0, y: 0, size: 1 };
+  machine.tick(0);
+  const order = typeset([...movers.keys()], (dot) => {
+    movers.get(dot)!(pen);
+    return [pen.x, -pen.y];
+  });
+  const rest = finish(still, count - order.length, scene, order.length);
   const place = new Float32Array(count * 4);
   const color = new Uint8Array(count * 4);
   const sizes = new Float32Array(order.length);
@@ -243,7 +270,6 @@ function fromMachine(
   place.set(rest.place, order.length * 4);
   color.set(rest.color, order.length * 4);
   const run = order.map((dot) => movers.get(dot)!);
-  const pen: Pen = { x: 0, y: 0, size: 1 };
   const move = (out: Float32Array, time: number) => {
     machine.tick(time);
     for (let i = 0; i < run.length; i++) {
