@@ -193,3 +193,55 @@
     transition-property: opacity;
   }
 }
+
+.counter,
+.mobileOrigin {
+  display: none;
+}
+
+@media (max-width: 1023px),
+  (pointer: coarse),
+  (prefers-reduced-motion: reduce) {
+  .stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .chapter {
+    order: -3;
+    margin-bottom: 0.8rem;
+  }
+  .title {
+    order: -2;
+  }
+  .intro {
+    order: -1;
+  }
+  .track {
+    position: relative;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 6px 9vw 0;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+  .card {
+    scroll-snap-align: center;
+  }
+  .counter,
+  .mobileOrigin {
+    display: block;
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+  .mobileOrigin {
+    margin-top: 0.2rem;
+    font-weight: 400;
+  }
+  .counter {
+    align-self: end;
+    margin-top: 0.5rem;
+  }
+}

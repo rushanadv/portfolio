@@ -30,6 +30,42 @@ export function WorkDeck() {
   const focusCard = useRef<(index: number) => void>(null);
   const live = useSiteStore((state) => state.introState === "live");
 
+  const counter = useRef<HTMLOutputElement>(null);
+
+  useEffect(() => {
+    const row = track.current;
+    const output = counter.current;
+    if (!row || !output) return;
+    let frame = 0;
+    let stride = 1;
+    const update = () => {
+      frame = 0;
+      const index = gsap.utils.clamp(
+        0,
+        featuredProjects.length - 1,
+        Math.round(row.scrollLeft / stride),
+      );
+      output.textContent = `${channel(index)} / ${total}`;
+    };
+    const scroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const observer = new ResizeObserver(() => {
+      const [first, second] = row.children;
+      if (first instanceof HTMLElement && second instanceof HTMLElement) {
+        stride = Math.max(1, second.offsetLeft - first.offsetLeft);
+      }
+      update();
+    });
+    observer.observe(row);
+    row.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", scroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   useEffect(() => {
     const root = section.current;
     const panel = stage.current;
@@ -343,7 +379,14 @@ export function WorkDeck() {
                     <span>
                       {channel(index)}/{total}
                     </span>
-                    <strong>{project.title}</strong>
+                    <strong>
+                      {project.title}
+                      {project.origin && (
+                        <small className={styles.mobileOrigin}>
+                          {project.origin.label}
+                        </small>
+                      )}
+                    </strong>
                     <span>{project.year}</span>
                   </span>
                 </Link>
@@ -351,6 +394,14 @@ export function WorkDeck() {
             );
           })}
         </ol>
+        <output
+          ref={counter}
+          className={styles.counter}
+          aria-label="Gallery position"
+          aria-live="off"
+        >
+          01 / {total}
+        </output>
         <div className={styles.cursorLabel} ref={label} aria-hidden="true" />
         <div className={styles.progress} aria-hidden="true">
           <span ref={fill} />
