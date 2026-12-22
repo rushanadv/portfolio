@@ -72,7 +72,7 @@ export const signInUrl = (path: string) =>
   `https://accounts.spotify.com/login?continue=${encodeURIComponent(songUrl(path))}`;
 export const playerUrl = (path: string) =>
   isVideo(path)
-    ? `${TUBE}/embed/${path.slice(6)}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`
+    ? `${TUBE}/embed/${path.slice(6)}?enablejsapi=1&playsinline=1&rel=0&controls=0&fs=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`
     : `${SPOTIFY}/embed/${path}?theme=0`;
 
 /** Videos carry notes for search engines. The song's name is enough. */

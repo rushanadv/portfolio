@@ -68,7 +68,7 @@ export function Experience({
       anchors: true,
       // The page holds still behind an open picture.
       virtualScroll: ({ deltaY, event }) =>
-        !document.querySelector("dialog[open]:not([data-docked])") &&
+        !document.querySelector("dialog[open]") &&
         (event.type !== "wheel" || lock.wheel(deltaY, event as WheelEvent)),
     });
     const lock = lockScroll(scroll);

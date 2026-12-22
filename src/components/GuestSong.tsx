@@ -95,12 +95,30 @@ export function GuestSong() {
     notes[note] ||
     (chosen && stuck && !player.failed
       ? "Press play on the player to start it."
-      : "");
+      : chosen && path && isVideo(path) && !player.failed
+        ? "It plays while this is open."
+        : "");
   const blocked = !notes[note] && chosen && player.failed && path;
   const preview = !hint && chosen && player.preview && path;
 
   return (
-    <div className="station-link">
+    <div
+      className="station-link"
+      data-from={
+        chosen && path ? (isVideo(path) ? "youtube" : "spotify") : undefined
+      }
+    >
+      {path && (
+        <iframe
+          key={`${path} ${returns}`}
+          ref={frame}
+          src={playerUrl(path)}
+          title={isVideo(path) ? "YouTube player" : "Spotify player"}
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="autoplay; encrypted-media"
+          hidden={!chosen}
+        />
+      )}
       <form
         noValidate
         onSubmit={(event) => {
@@ -118,7 +136,9 @@ export function GuestSong() {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="https://"
+            placeholder={
+              chosen ? "Paste another link" : "Paste a Spotify or YouTube link"
+            }
             aria-describedby="song-note"
             aria-invalid={note === "unknown" || undefined}
             onInput={() => note !== "looking" && setNote("")}
@@ -131,23 +151,11 @@ export function GuestSong() {
               void bring(text);
             }}
           />
-          <button className="button">
+          <button>
             <Roll>Play it</Roll>
           </button>
         </div>
       </form>
-      {path && (
-        <iframe
-          key={`${path} ${returns}`}
-          ref={frame}
-          src={playerUrl(path)}
-          title={isVideo(path) ? "YouTube player" : "Spotify player"}
-          data-video={isVideo(path) || undefined}
-          referrerPolicy="strict-origin-when-cross-origin"
-          allow="autoplay; encrypted-media"
-          hidden={!chosen}
-        />
-      )}
       <p id="song-note" role="status">
         {hint}
         {blocked && (

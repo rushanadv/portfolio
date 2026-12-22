@@ -140,9 +140,10 @@ export function reopenPlayer() {
   changeSong("guest");
 }
 
-/** Back to Late shift, with the sound as it was. */
-export function dropGuest() {
-  choose("late");
+/** Changes the song by itself: sound and earphones stay as they were. */
+export function passTo(next: Song) {
+  choose(next);
+  if (next === "guest") wantPlayer(on);
   tell();
 }
 
@@ -151,7 +152,7 @@ export const followPlayer = (element: HTMLIFrameElement, path: string) =>
   connectPlayer(element, path, {
     change: tell,
     pressed: () => changeSong("guest"),
-    over: dropGuest,
+    over: () => passTo("late"),
   });
 
 function create() {
