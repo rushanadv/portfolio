@@ -131,6 +131,15 @@ export function bringSong(next: Guest) {
   changeSong("guest");
 }
 
+/** Hushes the Spotify player while the visitor signs in on another tab. */
+export const holdPlayer = () => wantPlayer(false);
+
+/** Plays their song again in a player that has just been loaded anew. */
+export function reopenPlayer() {
+  expectPlayer();
+  changeSong("guest");
+}
+
 /** Follows the Spotify player, so that only one song is ever heard. */
 export const followPlayer = (element: HTMLIFrameElement) =>
   connectPlayer(element, {

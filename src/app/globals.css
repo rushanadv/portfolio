@@ -558,6 +558,11 @@
   .station-link [role="status"] {
     min-height: 1.5em;
   }
+  .station-link [role="status"] a {
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
   .station-still {
     display: none;
   }
