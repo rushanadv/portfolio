@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   contactFields,
   type ContactMessage,
+  trapField,
   validateContactField,
 } from "@/lib/contactFields";
 
@@ -60,7 +61,38 @@ async function readMessage(request: Request): Promise<unknown> {
   }
 }
 
+/** Browsers say which site a request comes from, and pages cannot fake it. */
+function fromElsewhere(request: Request) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site !== "same-origin";
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host !== request.headers.get("host");
+  } catch {
+    return true;
+  }
+}
+
+/** Keep one-line fields on one line, and drop invisible control characters.
+ * The two that stay are joiners, which Hindi and other scripts need. */
+const clean = (value: string, lines: boolean) =>
+  value
+    .replace(/\r\n?/g, "\n")
+    .replace(
+      lines ? /[^\P{C}\n\t\u200c\u200d]/gu : /[^\P{C}\u200c\u200d]+/gu,
+      lines ? "" : " ",
+    )
+    .trim();
+
 export async function POST(request: Request) {
+  if (fromElsewhere(request)) {
+    return NextResponse.json(
+      { error: "Please use the form on this site." },
+      { status: 403 },
+    );
+  }
+
   if (
     request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
     "application/json"
@@ -94,10 +126,13 @@ export async function POST(request: Request) {
 
   const body =
     data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  // Say it worked, so the program does not try another way.
+  if (body[trapField]) return NextResponse.json({ ok: true });
   const payload: ContactMessage = { name: "", email: "", message: "" };
   for (const field of contactFields) {
     const value = body[field];
-    payload[field] = typeof value === "string" ? value.trim() : "";
+    payload[field] =
+      typeof value === "string" ? clean(value, field === "message") : "";
     const error = validateContactField(field, payload[field]);
     if (error) return NextResponse.json({ error }, { status: 422 });
   }

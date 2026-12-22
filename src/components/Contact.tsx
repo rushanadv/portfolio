@@ -6,6 +6,7 @@ import { site } from "@/content/site";
 import {
   contactFields,
   contactLimits,
+  trapField,
   validateContactField,
   type ContactField,
   type ContactMessage,
@@ -47,7 +48,10 @@ export function Contact() {
           "Content-Type": "application/json",
           "Idempotency-Key": attempt.current,
         },
-        body: JSON.stringify(message),
+        body: JSON.stringify({
+          ...message,
+          [trapField]: String(data.get(trapField)),
+        }),
       });
       if (!response.ok) {
         const { error } = (await response.json()) as { error: string };
@@ -108,6 +112,14 @@ export function Contact() {
         {field("name", "Your name", "name")}
         {field("email", "Your email", "email")}
         {field("message", "Your message")}
+        <input
+          className="visually-hidden"
+          type="text"
+          name={trapField}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+        />
         <div className="contact-send">
           <button className="button" disabled={status.kind === "sending"}>
             <Roll>Send it</Roll>
