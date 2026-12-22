@@ -1,13 +1,29 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { certificates } from "@/content/certificates";
 import { openSource } from "@/content/openSource";
 
 export function Proof() {
   const [active, setActive] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  // Fetch every picture before the drawer is on screen, so none opens empty.
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!matchMedia("(min-width: 768px)").matches) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "200% 0px" },
+    );
+    observer.observe(drawer.current!);
+    return () => observer.disconnect();
+  }, []);
   const shown = certificates[active];
   const [commit] = openSource;
   return (
@@ -21,7 +37,7 @@ export function Proof() {
       aria-labelledby="proof-title"
     >
       <h2 id="proof-title">Nine certificates, one drawer</h2>
-      <div className="drawer">
+      <div className="drawer" ref={drawer}>
         <ul>
           {certificates.map((certificate, i) => (
             <li key={certificate.slug}>
@@ -56,6 +72,7 @@ export function Proof() {
                 alt=""
                 fill
                 sizes="40vw"
+                loading={near ? "eager" : "lazy"}
                 data-active={i === active || undefined}
                 style={{ rotate: `${((i * 37) % 9) - 4}deg` }}
               />

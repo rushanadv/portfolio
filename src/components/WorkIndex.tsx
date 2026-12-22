@@ -22,6 +22,8 @@ export function WorkIndex() {
       tabIndex={-1}
       className="index"
       data-pin={site.projects[0].slug}
+      data-flow="tall"
+      data-reading="tall"
     >
       <h1>All work</h1>
       {groups.map(({ title, projects }) => (

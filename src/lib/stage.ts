@@ -28,6 +28,7 @@ let reading: { top: number; bottom: number; strength: number }[] = [];
 let flow: { top: number; bottom: number }[] = [];
 let runs: { element: HTMLElement; top: number; length: number }[] = [];
 let away = false;
+let over = false;
 let lastY = 0;
 let settled = -1;
 let moving = false;
@@ -85,14 +86,14 @@ export function measureStage() {
       length: Math.max(1, box(element).height - height),
     }),
   );
-  flow = [...document.querySelectorAll<HTMLElement>("[data-flow]")].map(
-    (element) => ({
+  // "tall" areas count only on phones.
+  const tall = window.innerWidth / height < 0.9;
+  flow = [...document.querySelectorAll<HTMLElement>("[data-flow]")]
+    .filter((element) => tall || element.dataset.flow !== "tall")
+    .map((element) => ({
       top: box(element).top + y,
       bottom: box(element).bottom + y,
-    }),
-  );
-  // "tall" areas sit on top of the characters only on phones.
-  const tall = window.innerWidth / height < 0.9;
+    }));
   reading = [...document.querySelectorAll<HTMLElement>("[data-reading]")]
     .filter((element) => tall || element.dataset.reading !== "tall")
     .map((element) => ({
@@ -149,6 +150,9 @@ export function updateStage(delta: number, now: number) {
     stage.mix = smooth(0, 1, progress);
     if (progress === 1) {
       t = jump.to;
+      // Without this, the last frame would show the scene after the old one.
+      stage.from = stage.to = jump.to;
+      stage.mix = 0;
       jump = null;
     }
   } else {
@@ -162,8 +166,15 @@ export function updateStage(delta: number, now: number) {
 
   // The header steps aside while the visitor reads down a text section.
   if (Math.abs(y - lastY) > 3) {
-    const next =
-      y > lastY && flow.some(({ top, bottom }) => y > top - 90 && y < bottom);
+    const inside = flow.some(
+      ({ top, bottom }) => y > top - 90 && y < bottom - 60,
+    );
+    // Coming back up, it lies on the text, so it brings its own background.
+    if (inside !== over) {
+      over = inside;
+      document.documentElement.toggleAttribute("data-over", over);
+    }
+    const next = y > lastY && inside;
     if (next !== away) {
       away = next;
       document.documentElement.toggleAttribute("data-away", away);

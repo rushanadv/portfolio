@@ -47,7 +47,13 @@ export function Experience({
       enter();
       return;
     }
-    const scroll = new Lenis({ autoRaf: false, lerp: 0.11, anchors: true });
+    const scroll = new Lenis({
+      autoRaf: false,
+      lerp: 0.11,
+      anchors: true,
+      // The page holds still behind an open picture.
+      virtualScroll: () => !document.querySelector("dialog[open]"),
+    });
     lenis.current = scroll;
     if (root.classList.contains("loading")) {
       stage.formTarget = 0.12;

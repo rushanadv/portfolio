@@ -226,6 +226,19 @@
   .header > * {
     pointer-events: auto;
   }
+  .header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -1.5rem;
+    background: linear-gradient(var(--ground) 62%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  [data-over] .header::before {
+    opacity: 1;
+  }
   .header-name {
     justify-self: start;
     padding-block: 0.4rem;
@@ -460,6 +473,8 @@
     translate: 0 1rem;
   }
   .hero-scroll {
+    align-self: end;
+    padding-block: 0.4rem;
     opacity: 0;
     translate: 0 1.5rem;
     font-weight: 550;
@@ -575,6 +590,13 @@
       height: 100svh;
       margin-bottom: -100svh;
       padding-right: var(--edge);
+      transition:
+        opacity 0.3s,
+        visibility 0.3s;
+    }
+    .work:not(:has(> .work-stage > .act[data-on])) .ticks:not(:focus-within) {
+      opacity: 0;
+      visibility: hidden;
     }
     .tick {
       display: flex;
@@ -716,7 +738,6 @@
     grid-template-columns: 1fr 1fr auto;
     align-items: flex-end;
     gap: 2rem;
-    max-width: 78rem;
   }
   .commits-notes p {
     max-width: 34ch;
@@ -1117,11 +1138,13 @@
   .drawer-view img {
     object-fit: contain;
     clip-path: inset(100% 0 0 0);
-    transition: clip-path 0.7s var(--out);
+    /* The last picture stays until the new one covers it. */
+    transition: clip-path 0s 0.7s;
   }
   .drawer-view img[data-active] {
     clip-path: inset(-10%);
     z-index: 1;
+    transition: clip-path 0.7s var(--out);
   }
   @media (min-width: 768px) {
     .drawer button[data-active] {
@@ -1132,16 +1155,34 @@
     margin: auto;
     padding: 0;
     border: 0;
-    width: min(92vw, 62rem);
+    width: fit-content;
+    max-width: min(92vw, 62rem);
     max-height: 92svh;
     background: #fff;
     color: #141316;
+  }
+  .certificate[open],
+  .certificate[open]::backdrop {
+    animation: appear 0.35s both;
+  }
+  .certificate[open] {
+    animation-name: appear, lift;
+    animation-duration: 0.35s, 0.6s;
+    animation-timing-function: ease, var(--out);
+  }
+  @keyframes lift {
+    from {
+      translate: 0 2.5rem;
+    }
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
   .certificate::backdrop {
     background: rgb(11 10 13 / 0.82);
   }
   .certificate img {
-    width: 100%;
+    width: auto;
     max-height: 74svh;
     object-fit: contain;
   }
@@ -1408,6 +1449,13 @@
     font-size: clamp(3rem, 9vw, 10rem);
     font-stretch: 84%;
     letter-spacing: -0.05em;
+  }
+
+  /* Tall screens: the characters take the place of the small picture. */
+  @media (max-aspect-ratio: 9/10) {
+    .exp .act-card {
+      display: none;
+    }
   }
 
   /* Phone */
