@@ -67,28 +67,28 @@ export function Contact() {
 
   const field = (name: ContactField, label: string, autoComplete?: string) => (
     <p className="field-row">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={`contact-${name}`}>{label}</label>
       {name === "message" ? (
         <textarea
-          id={name}
+          id={`contact-${name}`}
           name={name}
           rows={3}
           maxLength={contactLimits[name]}
           aria-invalid={Boolean(errors[name])}
-          aria-describedby={`${name}-error`}
+          aria-describedby={`contact-${name}-error`}
         />
       ) : (
         <input
-          id={name}
+          id={`contact-${name}`}
           name={name}
           type={name === "email" ? "email" : "text"}
           autoComplete={autoComplete}
           maxLength={contactLimits[name]}
           aria-invalid={Boolean(errors[name])}
-          aria-describedby={`${name}-error`}
+          aria-describedby={`contact-${name}-error`}
         />
       )}
-      <span id={`${name}-error`} className="field-error">
+      <span id={`contact-${name}-error`} className="field-error">
         {errors[name]}
       </span>
     </p>

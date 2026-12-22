@@ -10,7 +10,7 @@ export const contactLimits: Record<ContactField, number> = {
 
 export function validateContactField(field: ContactField, value: string) {
   if (!value || value.length > contactLimits[field]) {
-    return `Enter a ${field} between 1 and ${contactLimits[field]} characters.`;
+    return `Enter ${field === "email" ? "an" : "a"} ${field} between 1 and ${contactLimits[field]} characters.`;
   }
   if (
     field === "email" &&

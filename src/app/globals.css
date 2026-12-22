@@ -262,6 +262,27 @@
     background: currentColor;
     scale: 1 0.16;
   }
+  .sound-bars i {
+    transition: scale 0.4s var(--out);
+  }
+  .sound[aria-pressed="true"] i {
+    transition: none;
+  }
+  .footer-mail span {
+    display: inline-block;
+    transition: translate 0.5s var(--out);
+  }
+  @media (hover: hover) {
+    .sound[aria-pressed="false"]:hover i {
+      scale: 1 0.5;
+    }
+    .sound[aria-pressed="false"]:hover i:nth-child(even) {
+      scale: 1 1;
+    }
+    .footer-mail:hover span {
+      translate: 0.6rem 0;
+    }
+  }
 
   /* Hero */
   .hero {

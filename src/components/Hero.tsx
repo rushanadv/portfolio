@@ -19,7 +19,7 @@ export function Hero() {
       className="hero"
       data-scene="hero"
       data-ground="night"
-      aria-labelledby="name"
+      aria-labelledby="hero-name"
     >
       <div className="hero-stage" data-act="hero" data-on="">
         <Image
@@ -39,7 +39,7 @@ export function Hero() {
             Open to {site.openTo}
           </p>
         </div>
-        <h1 id="name" className="hero-name">
+        <h1 id="hero-name" className="hero-name">
           <span className="clip">
             <span>Rushan</span>
           </span>{" "}
