@@ -8,7 +8,7 @@ const letters = `${ramp}-|/\\`;
  * How much a character says about the light at its spot. At 0 every character
  * is chance, which is all grain; at 1 it is clean ASCII art with no grain left.
  */
-const clarity = 0.5;
+const clarity = 0.56;
 
 /** A character for a tone from 0 to 1. */
 export const glyphFor = (tone: number) =>

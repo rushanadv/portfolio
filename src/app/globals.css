@@ -72,7 +72,7 @@
     outline: 2px solid currentColor;
     outline-offset: 5px;
   }
-  main:focus {
+  :is(main, [tabindex="-1"]):focus {
     outline: none;
   }
   h1,
@@ -595,7 +595,7 @@
     font-weight: 600;
     line-height: 1.35;
     text-transform: none;
-    opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 3.2);
+    opacity: calc(1 + min(var(--d, 0), 0) * 3.2);
   }
   .tag {
     justify-self: start;
@@ -696,7 +696,7 @@
     align-items: flex-end;
     gap: 2rem;
     margin-top: 1.7rem;
-    opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 3.4);
+    opacity: calc(1 + min(var(--d, 0), 0) * 3.4);
   }
   .act-body > p {
     max-width: 40ch;
@@ -776,7 +776,7 @@
     max-width: 34ch;
   }
   .exp :is(.commits-unit, .commits-notes) {
-    opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 3.4);
+    opacity: calc(1 + min(var(--d, 0), 0) * 3.4);
   }
 
   /* Robotics */
@@ -1889,6 +1889,9 @@
       gap: 3rem;
       height: auto;
     }
+  }
+  .no-field :is(.act-origin, .act-body, .commits-unit, .commits-notes) {
+    opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 3.4);
   }
   html:not(.exp) .hero-still,
   .no-field .hero-still {

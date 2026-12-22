@@ -88,7 +88,7 @@ function finish(dots: Dot[], count: number, scene: Scene): Shape {
  */
 async function fromImage(scene: Scene, count: number): Promise<Shape> {
   const portrait = scene.shape === "portrait";
-  const size = count < 15000 ? 640 : 960;
+  const size = count < 15000 ? 800 : 1200;
   const [image, depth] = await Promise.all([
     pixels(portrait ? site.portrait : `/img/objects/${scene.shape}.webp`, size),
     portrait ? pixels(site.portraitDepth, size) : null,

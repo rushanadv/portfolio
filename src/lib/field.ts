@@ -2,8 +2,11 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  LinearSRGBColorSpace,
   NormalBlending,
   PerspectiveCamera,
+  Mesh,
+  PlaneGeometry,
   Points,
   Scene as ThreeScene,
   ShaderMaterial,
@@ -18,7 +21,14 @@ import { buildShape, type Shape } from "./shapes";
 import { atlas, glyphOf } from "./glyphs";
 import { keepPace } from "./pace";
 import { hearMusic, hum, play, readLevel } from "./sound";
-import { paintStage, stage, updateStage } from "./stage";
+import {
+  edge,
+  frontAt,
+  paintStage,
+  sheetUp,
+  stage,
+  updateStage,
+} from "./stage";
 
 const cameraZ = 4;
 
@@ -31,6 +41,7 @@ const vertexShader = /* glsl */ `
   uniform vec4 uBeats;
   uniform float uFace, uLive, uAbout, uRead, uClear;
   uniform vec3 uTaps[6];
+  uniform float uFront, uSame;
   uniform vec4 uPoseA, uPoseB;
   varying vec3 vColor;
   varying float vGlyph, vAlpha;
@@ -44,18 +55,22 @@ const vertexShader = /* glsl */ `
   }
 
   void main() {
-    // Typeset: the new shape is set line by line, from the top.
-    float line = clamp(0.5 - placeB.y * 0.5, 0.0, 1.0) * 0.6 + seed.x * 0.4;
-    float m = smoothstep(line * 0.6, line * 0.6 + 0.4, uMix);
-    float air = sin(m * 3.14159);
-    vec3 p = mix(pose(placeA.xyz, uPoseA), pose(placeB.xyz, uPoseB), m);
+    vec3 a = pose(placeA.xyz, uPoseA);
+    vec3 b = pose(placeB.xyz, uPoseB);
+    // Typeset: the edge of the rising sheet picks up each line as it passes.
+    float start = clamp(a.y * 0.5 + 0.5, 0.0, 1.0) * 0.44 + seed.x * 0.14;
+    // The same shape in a new place is a camera move: nothing comes apart.
+    float m = mix(smoothstep(start, start + 0.38, uMix), smoothstep(0.0, 1.0, uMix), uSame);
+    float air = sin(m * 3.14159) * (1.0 - uSame);
+    vec3 p = mix(a, b, m);
 
     // In transit the characters swirl; the path is smooth in time and in space.
     float angle = seed.y * 6.283 + uTime * 0.35 + p.y * 1.6;
-    p += vec3(cos(angle), sin(angle * 1.3), sin(angle)) * air * (0.08 + 0.34 * seed.z * seed.z);
+    p += vec3(cos(angle), sin(angle * 1.3), sin(angle)) * air * (0.05 + 0.24 * seed.z * seed.z);
     p.z += air * 0.35;
 
     // Loose text before the visitor enters.
+    float line = clamp(0.5 - placeB.y * 0.5, 0.0, 1.0) * 0.6 + seed.x * 0.4;
     float gather = smoothstep(line * 0.6, line * 0.6 + 0.4, uForm);
     vec3 loose = (seed.yzw - 0.5) * vec3(5.4, 2.8, 2.4);
     loose.xy += vec2(sin(uTime * 0.13 + seed.w * 9.0), cos(uTime * 0.11 + seed.y * 9.0)) * 0.12;
@@ -93,10 +108,12 @@ const vertexShader = /* glsl */ `
 
     float churn = max(max(air, 1.0 - gather), near);
     vec4 mine = m < 0.5 ? colorA : colorB;
+    // A character takes the colours of the sheet it lies on.
+    float over = uFront > 8.0 ? m : step(gl_Position.y / gl_Position.w + (seed.y - 0.5) * 0.14, uFront);
     float base = floor(mine.a * 255.0 + 0.5);
     vGlyph = mod(base + floor(uTime * (2.0 + seed.y * 7.0)) * step(0.08, churn) * (1.0 + floor(seed.z * 5.0)), 64.0);
     // Light, never a new hue: the gain stops where the brightest channel is full.
-    vec3 own = mix(colorA.rgb, colorB.rgb, m);
+    vec3 own = mix(colorA.rgb, colorB.rgb, over);
     // Beside the introduction, the face is lit as far as the visitor has read.
     float row = rest.y + (seed.y - 0.5) * 0.07;
     float unread = uAbout * (1.0 - smoothstep(-0.03, 0.03, row - uRead));
@@ -135,20 +152,49 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
+/** The next colour comes up the screen as a sheet whose edge is made of characters. */
+const sheetShader = /* glsl */ `
+  uniform sampler2D uAtlas;
+  uniform vec2 uScreen;
+  uniform float uCell, uLine, uBand, uSolid, uTime;
+  uniform vec3 uSheet;
+  float chance(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec2 at = vec2(gl_FragCoord.x, uScreen.y - gl_FragCoord.y) / uCell;
+    vec2 cell = floor(at);
+    // 0 where the edge begins, 1 where the sheet is solid.
+    float depth = ((cell.y + 1.0) * uCell - uLine + uBand) / uBand;
+    float ragged = chance(vec2(cell.x, 3.0)) * 0.55 + chance(cell) * 0.45;
+    float tone = depth * 1.7 - ragged * 0.7;
+    if (tone <= 0.0) discard;
+    float alpha = 1.0;
+    if (uSolid < 0.5 || tone < 1.0) {
+      // Light characters first, then heavier ones, as in the shapes.
+      float glyph = floor(clamp(tone * 0.8 + chance(cell + floor(uTime * 9.0)) * 0.2, 0.0, 1.0) * 59.0);
+      vec2 grid = vec2(mod(glyph, 8.0), floor(glyph / 8.0));
+      alpha = textureGrad(uAtlas, (grid + fract(at)) / 8.0, dFdx(at) / 8.0, dFdy(at) / 8.0).a;
+      // On a sheet of the same colour only the edge shows: one line of type running up.
+      if (uSolid < 0.5) alpha *= smoothstep(0.0, 0.5, depth) * (1.0 - smoothstep(0.7, 1.25, depth));
+    }
+    if (alpha < 0.02) discard;
+    gl_FragColor = vec4(uSheet, alpha);
+  }
+`;
+
 export async function startField(
   canvas: HTMLCanvasElement,
   days: ContributionDay[],
   first: number,
 ) {
   const small = window.innerWidth < 768;
-  const count = small ? 10000 : 20000;
+  const count = small ? 12500 : 26000;
   const renderer = new WebGLRenderer({
     canvas,
     alpha: true,
     antialias: false,
     powerPreference: "high-performance",
   });
-  let ratio = Math.min(window.devicePixelRatio, small ? 2 : 1.75);
+  let ratio = Math.min(window.devicePixelRatio, 2);
   const camera = new PerspectiveCamera(
     (2 * Math.atan(1 / cameraZ) * 180) / Math.PI,
     1,
@@ -233,6 +279,16 @@ export async function startField(
     uBeats: { value: new Vector4(9, 9, 9, 9) },
     uPoseA: { value: new Vector4() },
     uPoseB: { value: new Vector4() },
+    /** Height of the sheet's edge, or 9 without one. */
+    uFront: { value: 9 },
+    /** 1 when both scenes show the same shape. */
+    uSame: { value: 0 },
+    uScreen: { value: new Vector2(1, 1) },
+    uCell: { value: 16 },
+    uLine: { value: 0 },
+    uBand: { value: 1 },
+    uSolid: { value: 1 },
+    uSheet: { value: new Vector3() },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -246,7 +302,23 @@ export async function startField(
   const points = new Points(geometry, material);
   points.frustumCulled = false;
   const world = new ThreeScene();
-  world.add(points);
+  const sheet = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      uniforms,
+      vertexShader:
+        "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: sheetShader,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  sheet.frustumCulled = false;
+  sheet.renderOrder = -1;
+  world.add(sheet, points);
+  const sheetColour = new Color();
+  stage.sheet = true;
   renderer.setClearColor(new Color(0), 0);
 
   let aspect = 1;
@@ -453,7 +525,29 @@ export async function startField(
     uniforms.uAlphaA.value = strength(scenes[from]);
     uniforms.uAlphaB.value = strength(scenes[to]);
 
-    if (stage.fade > 0.01) {
+    const up = sheetUp();
+    sheet.visible = up;
+    uniforms.uFront.value = 9;
+    uniforms.uSame.value = scenes[from].shape === scenes[to].shape ? 1 : 0;
+    if (up) {
+      // The canvas can be taller than the window on phones, so go by the window.
+      const tallness = window.innerHeight * ratio;
+      const solid = scenes[from].ground !== scenes[to].ground;
+      const front = frontAt(stage.sweep);
+      uniforms.uScreen.value.set(canvas.width, canvas.height);
+      uniforms.uCell.value = Math.max(11, window.innerHeight / 58) * ratio;
+      uniforms.uLine.value = front * tallness;
+      uniforms.uBand.value = edge * tallness;
+      uniforms.uSolid.value = solid ? 1 : 0;
+      if (solid)
+        uniforms.uFront.value =
+          1 - (2 * (front - edge * 0.45) * tallness) / canvas.height;
+      const tint = solid ? scenes[to].ground : scenes[to].ink;
+      sheetColour.setStyle(tint, LinearSRGBColorSpace);
+      uniforms.uSheet.value.setFromColor(sheetColour);
+    }
+    points.visible = stage.fade > 0.01;
+    if (points.visible || up) {
       canvas.style.visibility = "visible";
       renderer.render(world, camera);
     } else {
@@ -475,6 +569,9 @@ export async function startField(
     frame,
     stop() {
       stopped = true;
+      stage.sheet = false;
+      sheet.geometry.dispose();
+      sheet.material.dispose();
       if (humming) hum(humming, 0);
       observer.disconnect();
       window.removeEventListener("pointermove", move);
