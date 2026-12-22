@@ -386,31 +386,20 @@
   .loader b {
     display: inline-block;
     font-weight: inherit;
-    opacity: 0;
-    transform-origin: 50% 88%;
-  }
-  .loader em {
-    position: absolute;
-    inset: 0;
-    text-align: center;
-    font-style: normal;
-    transform-origin: 50% 88%;
-    scale: 1 var(--h, 1);
-    transition: scale 0.09s linear;
+    scale: 1 var(--h, 0);
+    transform-origin: 50% var(--from, 88%);
   }
   .loader i[data-set] b {
-    opacity: 1;
+    scale: 1;
     animation: strike 0.42s var(--out);
-  }
-  .loader i[data-set] em {
-    display: none;
   }
   .loader[data-measure] b {
     animation: none !important;
+    scale: 1 !important;
   }
   @keyframes strike {
     from {
-      transform: scale(0.8, 5);
+      transform: scale(1, var(--peak, 2));
     }
     35% {
       transform: scale(1.12, 0.62);
