@@ -5,25 +5,53 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { site } from "@/content/site";
-import { songs } from "@/content/songs";
+import { sceneIndex, scenes } from "@/content/scenes";
 import {
   changeSong,
   currentSong,
+  guestSong,
   music,
   play,
-  preload,
   soundOn,
   subscribeSound,
+  type Song,
 } from "@/lib/sound";
 import { pinScene, stage } from "@/lib/stage";
 import { EarphonesButton } from "./Music";
 import { Roll } from "./Roll";
+import { SpotifySong } from "./SpotifySong";
 
 const listeners = new Set<() => void>();
 /** Opens the song station over whatever page is on screen. */
 export const openStation = () => listeners.forEach((listener) => listener());
 
-/** Songs as big as the face that listens to them. */
+/** About how many Latin letters wide this is. Other scripts are wider. */
+const widthOf = (text: string) =>
+  [...text].reduce(
+    (sum, letter) =>
+      sum + (letter > "\u2e80" ? 2.4 : letter > "\u0370" ? 1.5 : 1),
+    0,
+  );
+
+/** Long names are set smaller, on two lines of about the same length. */
+function setTitle(title: string) {
+  const middle = title.length / 2;
+  const spaces = [...title.matchAll(/\s+/g)].map(({ index }) => index);
+  const cut = spaces.sort(
+    (a, b) => Math.abs(a - middle) - Math.abs(b - middle),
+  )[0];
+  const lines =
+    title.length > 15 && cut
+      ? [title.slice(0, cut), title.slice(cut).trim()]
+      : [title];
+  const longest = Math.max(...lines.map(widthOf));
+  return {
+    lines,
+    fit: Math.min(lines.length > 1 ? 0.58 : 1, 11 / longest),
+  };
+}
+
+/** Two songs, as big as the face that listens to them. */
 export function Station() {
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -31,11 +59,19 @@ export function Station() {
   const chosen = useSyncExternalStore(
     subscribeSound,
     currentSong,
-    () => songs[0].id,
+    (): Song => "late",
   );
+  const guest = useSyncExternalStore(subscribeSound, guestSong, () => null);
   const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
   const pathname = usePathname();
-  const song = songs.find(({ id }) => id === chosen)!;
+  const songs: { id: Song; title: string; mood: string }[] = [
+    { id: "late", title: "Late shift", mood: "Lo-fi, for slow evenings" },
+    {
+      id: "guest",
+      title: guest?.title ?? "Your song",
+      mood: guest ? "Your song, from Spotify" : "Paste a link below",
+    },
+  ];
 
   useEffect(() => {
     const show = () => {
@@ -45,7 +81,6 @@ export function Station() {
       list.current!.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
       document.documentElement.toggleAttribute("data-station", true);
       stage.station = true;
-      pinScene(`song-${currentSong()}`, { soft: false });
       setOpen(true);
     };
     listeners.add(show);
@@ -79,10 +114,16 @@ export function Station() {
     setOpen(false);
   };
 
-  const pick = (id: string) => {
+  // The song also changes by itself, when one from Spotify ends.
+  useEffect(() => {
+    if (open) pinScene(`song-${chosen}`, { soft: false });
+  }, [open, chosen]);
+
+  const pick = (id: Song) => {
+    if (id === "guest" && !guest)
+      return dialog.current!.querySelector("input")!.focus();
     if (id !== chosen) void play("morph", 0.4);
     changeSong(id);
-    pinScene(`song-${id}`, { soft: false });
   };
 
   /** Up and down go through the songs, as on any player. */
@@ -102,7 +143,11 @@ export function Station() {
       aria-labelledby="station-title"
       data-sound=""
       data-lenis-prevent=""
-      style={{ "--own-ground": song.ground } as React.CSSProperties}
+      style={
+        {
+          "--own-ground": scenes[sceneIndex(`song-${chosen}`)].ground,
+        } as React.CSSProperties
+      }
       onClose={closed}
     >
       <Image
@@ -115,7 +160,7 @@ export function Station() {
       />
       <div className="station-top">
         <h2 id="station-title">
-          Pick a song.
+          Play mine or yours.
           <br />
           I’ll listen along.
         </h2>
@@ -126,30 +171,41 @@ export function Station() {
           </button>
         </form>
       </div>
-      <ul ref={list} onKeyDown={walk}>
-        {songs.map(({ id, title, mood, file }, i) => (
-          <li key={id} style={{ "--i": i } as React.CSSProperties}>
-            <button
-              type="button"
-              aria-pressed={id === chosen && on}
-              onPointerEnter={() => preload([file])}
-              onFocus={() => open && preload([file])}
-              onClick={() => pick(id)}
-            >
-              <span className="station-song">{title}</span>
-              <span className="station-mood">
-                <span className="sound-bars" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {mood}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="station-songs">
+        <ul ref={list} onKeyDown={walk}>
+          {songs.map(({ id, title, mood }, i) => {
+            const { lines, fit } = setTitle(title);
+            return (
+              <li
+                key={id}
+                style={{ "--i": i, "--fit": fit } as React.CSSProperties}
+              >
+                <button
+                  type="button"
+                  aria-pressed={id === chosen && on}
+                  onClick={() => pick(id)}
+                >
+                  <span className="station-song">
+                    {lines.map((line, i) => (
+                      <span key={i}>{line} </span>
+                    ))}
+                  </span>
+                  <span className="station-mood">
+                    <span className="sound-bars" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    {mood}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <SpotifySong />
+      </div>
     </dialog>
   );
 }

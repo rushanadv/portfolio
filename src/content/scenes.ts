@@ -1,5 +1,3 @@
-import { songs } from "./songs";
-
 /** Where a shape sits. x is a fraction of half the viewport width; y and s are fractions of half its height. */
 export interface Pose {
   x: number;
@@ -248,9 +246,12 @@ export const scenes: Scene[] = [
     tall: { x: 0, y: 0.5, s: 0.42 },
     tone: 20000,
   },
-  // The song station lies over any page. Each song has its own colour.
-  ...songs.map(({ id, ground }) => ({
-    id: `song-${id}`,
+  // The song station lies over any page. Its two songs have their own colours.
+  ...[
+    { id: "song-late", ground: "#1c100b" },
+    { id: "song-guest", ground: "#062a1b" },
+  ].map(({ id, ground }) => ({
+    id,
     shape: "portrait",
     ...night,
     ground,

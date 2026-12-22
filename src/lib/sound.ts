@@ -1,8 +1,15 @@
 /** Web Audio engine. Nothing is fetched until the browser lets it play. */
 
-import { songs } from "@/content/songs";
+import {
+  connectPlayer,
+  expectPlayer,
+  playerState,
+  readLink,
+  wantPlayer,
+  type Guest,
+} from "./spotify";
 
-/** Each song repeats its first two seconds, so both loop points avoid MP3 padding. */
+/** The song repeats its first two seconds, so both loop points avoid MP3 padding. */
 const LOOP_START = 0.5;
 /** Seconds before a machine loop repeats. */
 const HUM_LENGTH = 4;
@@ -42,43 +49,50 @@ function load(name: string) {
   return buffer;
 }
 
-let song = songs[0];
+/** Late shift is the site's own song. The other is a visitor's, played by Spotify. */
+export type Song = "late" | "guest";
+/** Seconds until Late shift repeats. The file runs two seconds longer. */
+const LOOP_LENGTH = 102.88;
+let song: Song = "late";
+let guest: Guest | null = null;
 /** The face wears its earphones, and the music is heard through them. */
 let worn = false;
-let playing: { file: string; gain: GainNode; source: AudioBufferSourceNode };
+let playing: { gain: GainNode; source: AudioBufferSourceNode } | undefined;
 
-/** Starts the chosen song and fades out the one before it. */
+const tell = () => listeners.forEach((listener) => listener());
+
 async function startMusic() {
-  const { file, loop } = song;
-  if (playing?.file === file) return;
-  const buffer = await load(file);
+  if (playing || song !== "late") return;
+  const buffer = await load("music");
   // They may have picked another while this one was loading.
-  if (!buffer || !context || file !== song.file || playing?.file === file)
-    return;
+  if (!buffer || !context || playing || song !== "late") return;
   const now = context.currentTime;
-  if (playing) {
-    const old = playing;
-    old.gain.gain.cancelScheduledValues(now);
-    old.gain.gain.setTargetAtTime(0, now, 0.22);
-    old.source.stop(now + 1.4);
-    // A decoded song is large. The browser keeps the file itself.
-    buffers.delete(old.file);
-  }
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
   source.loopStart = LOOP_START;
-  source.loopEnd = LOOP_START + loop;
+  source.loopEnd = LOOP_START + LOOP_LENGTH;
   const gain = context.createGain();
   gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.6, now + (playing ? 0.5 : 1.5));
+  gain.gain.linearRampToValueAtTime(0.6, now + 1.5);
   source.connect(gain).connect(tone);
   gain.connect(ear);
   source.start(0, LOOP_START);
-  playing = { file, gain, source };
+  playing = { gain, source };
 }
 
-export const currentSong = () => song.id;
+function stopMusic() {
+  if (!playing || !context) return;
+  const now = context.currentTime;
+  playing.gain.gain.cancelScheduledValues(now);
+  playing.gain.gain.setTargetAtTime(0, now, 0.22);
+  playing.source.stop(now + 1.4);
+  playing = undefined;
+}
+
+export const currentSong = () => song;
+/** The visitor's last Spotify song, whether it plays or not. */
+export const guestSong = () => guest;
 export const wearing = () => worn;
 
 /** Puts the earphones in or takes them out. In them, the music is close and full. */
@@ -88,19 +102,45 @@ export function equip(next: boolean) {
     localStorage.setItem("earphones", next ? "on" : "off");
   } catch {}
   setTone(cutoff);
-  listeners.forEach((listener) => listener());
+  tell();
 }
 
-/** Plays this song, and turns the sound on if it was off. */
-export function changeSong(id: string) {
-  song = songs.find((entry) => entry.id === id) ?? songs[0];
-  try {
-    localStorage.setItem("song", song.id);
-  } catch {}
-  equip(true);
-  if (!on || !awake) setSound(true);
-  void startMusic();
+function choose(next: Song) {
+  song = next;
+  if (next === "late") {
+    wantPlayer(false);
+    void startMusic();
+  } else stopMusic();
 }
+
+/** Plays this song through the earphones, and turns the sound on if it was off. */
+export function changeSong(next: Song) {
+  choose(next);
+  if (!on || !awake) setSound(true);
+  else if (next === "guest") wantPlayer(true);
+  equip(true);
+}
+
+/** Plays a song the visitor brought, and keeps it for their next visit. */
+export function bringSong(next: Guest) {
+  if (next.path !== guest?.path) expectPlayer();
+  guest = next;
+  try {
+    localStorage.setItem("spotify", JSON.stringify(next));
+  } catch {}
+  changeSong("guest");
+}
+
+/** Follows the Spotify player, so that only one song is ever heard. */
+export const followPlayer = (element: HTMLIFrameElement) =>
+  connectPlayer(element, {
+    change: tell,
+    pressed: () => changeSong("guest"),
+    over: () => {
+      choose("late");
+      tell();
+    },
+  });
 
 function create() {
   context = new AudioContext();
@@ -165,7 +205,8 @@ export function setSound(next: boolean) {
       suspendTimer = window.setTimeout(() => void context!.suspend(), 900);
     }
   }
-  listeners.forEach((listener) => listener());
+  if (song === "guest") wantPlayer(next);
+  tell();
 }
 
 /**
@@ -174,11 +215,13 @@ export function setSound(next: boolean) {
  */
 export function armSound() {
   try {
-    const last = songs.find(({ id }) => id === localStorage.getItem("song"));
-    if (last) song = last;
+    // It waits in the station. Spotify is only asked once it is picked.
+    const last = JSON.parse(localStorage.getItem("spotify") ?? "null");
+    if (last?.title && readLink(`https://open.spotify.com/${last.path}`))
+      guest = last;
     worn = localStorage.getItem("earphones") === "on";
     if (localStorage.getItem("sound") === "off") on = false;
-    if (last || worn || !on) listeners.forEach((listener) => listener());
+    if (guest || worn || !on) tell();
   } catch {}
   const attempt = () => {
     if (!on || awake || document.hidden) return;
@@ -317,6 +360,7 @@ export function readLevel() {
     for (let i = 1; i < 14; i++) target += bins[i];
     target /= 13 * 255;
   }
+  if (guestPlays()) target = Math.max(target, 0.2 + music.bass * 0.3);
   level += (target - level) * 0.18;
   return level;
 }
@@ -331,8 +375,37 @@ const loudness = Float32Array.from({ length: 256 }, (_, value) =>
 const heardBefore = new Float32Array(512);
 let lastBeat = 0;
 
+const guestPlays = () => on && song === "guest" && playerState().playing;
+/** Seconds between the beats of a song that cannot be heard. */
+const PULSE = 0.68;
+let lastPulse = 0;
+
+/**
+ * A browser never lets a page listen to Spotify's player. While it plays, the
+ * face keeps a calm time of its own, and it stops when the song does.
+ */
+function imagineMusic(now: number) {
+  const live = guestPlays();
+  music.playing = live;
+  const beat = Math.floor(now / PULSE);
+  const since = (now / PULSE) % 1;
+  const accent = beat % 2 ? 0.7 : 1;
+  const to = (name: "bass" | "mid" | "high", value: number) => {
+    music[name] += ((live ? value : 0) - music[name]) * (live ? 0.35 : 0.1);
+  };
+  to("bass", accent * Math.exp(-since * 3.2));
+  to("mid", 0.45 + 0.25 * Math.sin(now * 1.7) + 0.15 * Math.sin(now * 4.1));
+  to("high", 0.75 * Math.exp(-((since + 0.5) % 1) * 5));
+  if (live && beat !== lastPulse) {
+    lastPulse = beat;
+    music.beats++;
+  }
+  return music;
+}
+
 /** Listen once per frame. */
 export function hearMusic(now: number) {
+  if (song === "guest") return imagineMusic(now);
   const live = on && awake && context!.state === "running";
   music.playing = live;
   if (live) ear.getByteFrequencyData(spectrum);

@@ -37,9 +37,9 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 
 Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`, a greyscale picture on black in `public/img/objects/` and a sound in `public/sound/`.
 
-## Adding a song
+## Songs
 
-Add it to `src/content/songs.ts` and put its file in `public/sound/`. The file must loop after exactly `loop` seconds and then repeat its first two seconds, at about -20 LUFS. Its scene and colour are made from the same entry.
+`public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/spotify.ts` reads a pasted Spotify link, asks Spotify's public oEmbed address for the title and drives Spotify's player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com` for this and nothing else, and no Spotify script runs in the page.
 
 ## Services
 
