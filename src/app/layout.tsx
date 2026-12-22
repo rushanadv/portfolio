@@ -48,7 +48,7 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.classList.add("exp")',
+              'matchMedia("(prefers-reduced-motion: reduce)").matches||(document.documentElement.classList.add("exp"),location.pathname==="/"&&!location.hash&&document.documentElement.classList.add("loading"))',
           }}
         />
       </head>

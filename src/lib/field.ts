@@ -233,6 +233,7 @@ export async function startField(
 
   const pointer = new Vector2(9, 9);
   const look = new Vector2();
+  const turned = new Vector2();
   let press = 0;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const move = (event: PointerEvent) => {
@@ -288,9 +289,17 @@ export async function startField(
     uniforms.uMix.value = mix;
     uniforms.uForm.value = stage.form;
     uniforms.uFade.value = stage.fade;
-    uniforms.uPress.value += (press - uniforms.uPress.value) * 0.09;
+    // The face stays whole: only the objects part around the pointer.
+    const face =
+      (scenes[from].shape === "portrait" ? 1 - mix : 0) +
+      (scenes[to].shape === "portrait" ? mix : 0);
+    const push = face > 0.02 ? 0 : press;
+    uniforms.uPress.value += (push - uniforms.uPress.value) * 0.09;
     uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-12 * delta));
-    uniforms.uLook.value.lerp(look, 1 - Math.exp(-3.5 * delta));
+    uniforms.uLook.value.lerp(
+      turned.copy(look).multiplyScalar(1 - face * 0.6),
+      1 - Math.exp(-3.5 * delta),
+    );
     const tall = aspect < 0.9;
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);

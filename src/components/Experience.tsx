@@ -10,9 +10,11 @@ import {
   enter,
   measureStage,
   pinScene,
+  stage,
   updateStage,
   paintStage,
 } from "@/lib/stage";
+import { loaded } from "@/lib/loading";
 import { play } from "@/lib/sound";
 
 /** The persistent layer behind every page: smooth scroll, the character field and its colours. */
@@ -47,12 +49,18 @@ export function Experience({
     }
     const scroll = new Lenis({ autoRaf: false, lerp: 0.11, anchors: true });
     lenis.current = scroll;
+    if (root.classList.contains("loading")) {
+      stage.formTarget = 0.12;
+      scroll.stop();
+    }
     let field: Awaited<ReturnType<typeof startField>> | undefined;
     type Start = typeof import("@/lib/field").startField;
     let startField: Start;
     let stopped = false;
 
     const tick = (time: number, delta: number) => {
+      if (scroll.isStopped && !root.classList.contains("loading"))
+        scroll.start();
       scroll.raf(time * 1000);
       if (field) field.frame(time, delta);
       else {
@@ -69,16 +77,20 @@ export function Experience({
     void import("@/lib/field")
       .then((module) => {
         startField = module.startField;
+        loaded("engine");
         return startField(canvas.current!, days, sceneIndex(pin ?? "hero"));
       })
       .then((started) => {
         if (stopped) return started.stop();
         field = started;
+        loaded("face");
         root.classList.add("field-on");
       })
       .catch(() => {
         // No WebGL: the page keeps its colours and shows still pictures instead.
         root.classList.add("no-field");
+        loaded("engine");
+        loaded("face");
       });
 
     const hover = (event: PointerEvent) => {
@@ -94,7 +106,9 @@ export function Experience({
 
     // Tabbing to a project that is off stage brings it on stage.
     const focus = (event: FocusEvent) => {
-      const act = (event.target as Element).closest<HTMLElement>("[data-act]");
+      const act = (event.target as Element).closest<HTMLElement>(
+        "[data-act]:not(.tick)",
+      );
       if (!act || act.hasAttribute("data-on")) return;
       const step = document.querySelector<HTMLElement>(
         `[data-scene="${act.dataset.act}"]`,

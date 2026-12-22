@@ -64,9 +64,6 @@
   html.lenis {
     height: auto;
   }
-  .lenis.lenis-stopped {
-    overflow: hidden;
-  }
   ::selection {
     background: var(--ink);
     color: var(--ground);
@@ -284,6 +281,82 @@
     }
   }
 
+  /* Preloader: a sheet of paper lying on the hero, set in the same place. */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    grid-template-rows: 1fr auto auto;
+    height: 100svh;
+    padding: 5.5rem var(--edge) 1.6rem;
+    background: #f3efe9;
+    color: #0b0a0d;
+    animation: loader-gone 0s 8s forwards;
+  }
+  .loading .loader,
+  .loader[data-live] {
+    display: grid;
+  }
+  @keyframes loader-gone {
+    to {
+      visibility: hidden;
+    }
+  }
+  .loader-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .loader-count {
+    font-size: clamp(5rem, 17vw, 19rem);
+    font-weight: 850;
+    font-stretch: 62%;
+    letter-spacing: -0.05em;
+    line-height: 0.74;
+    font-variant-numeric: tabular-nums;
+  }
+  .loader-count span {
+    display: block;
+    width: 3ch;
+    text-align: right;
+  }
+  .loader i {
+    position: relative;
+    font-style: normal;
+  }
+  .loader b {
+    font-weight: inherit;
+    color: transparent;
+  }
+  .loader em {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    font-style: normal;
+    line-height: 1;
+    opacity: 0.2;
+  }
+  .loader i[data-set] b {
+    color: inherit;
+  }
+  .loader i[data-set] em {
+    display: none;
+  }
+  .loader-foot {
+    display: grid;
+    align-items: center;
+    min-height: 3.25rem;
+    margin-top: 1.5rem;
+  }
+  .loader-foot span {
+    height: 4px;
+    background: currentColor;
+    transform-origin: 0 50%;
+    scale: var(--p, 0) 1;
+  }
+
   /* Hero */
   .hero {
     height: 165svh;
@@ -452,7 +525,7 @@
     top: 0;
     margin-bottom: -100svh;
   }
-  .exp .act[data-on] :is(a, p) {
+  .exp .act[data-on] :is(a, p, button) {
     pointer-events: auto;
   }
   .act-origin {
@@ -463,6 +536,72 @@
     line-height: 1.35;
     text-transform: none;
     opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 3.2);
+  }
+  .tag {
+    justify-self: start;
+    margin-bottom: 0.45rem;
+    padding: 0.32rem 0.7rem 0.36rem;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .ticks {
+    display: none;
+  }
+  @media (min-width: 1000px) {
+    .exp .ticks {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      height: 100svh;
+      margin-bottom: -100svh;
+      padding-right: var(--edge);
+    }
+    .tick {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.7rem;
+      min-width: 3rem;
+      height: 1.6rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      pointer-events: auto;
+    }
+    .tick::after {
+      content: "";
+      width: 2.6rem;
+      height: 3px;
+      background: currentColor;
+      transform-origin: 100% 50%;
+      scale: 0.38 1;
+      transition: scale 0.5s var(--out);
+    }
+    .tick span {
+      padding: 0.1rem 0.45rem;
+      background: var(--ink);
+      color: var(--ground);
+      opacity: 0;
+      translate: 0.8rem 0;
+      transition:
+        opacity 0.3s,
+        translate 0.5s var(--out);
+    }
+    .tick[data-on]::after,
+    .tick:is(:hover, :focus-visible)::after {
+      scale: 1 1;
+    }
+    .tick:is(:hover, :focus-visible) span {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
   .act-title {
     grid-column: 1 / -1;
@@ -575,52 +714,125 @@
   }
 
   /* Robotics */
-  .robotics-stage {
-    height: 150svh;
-  }
-  .robotics-title {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    padding: 6.5rem var(--edge) 2rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+  .robotics-title h2 {
+    display: contents;
     font-size: clamp(3.6rem, 14.5vw, 17rem);
     font-weight: 850;
     font-stretch: 84%;
     letter-spacing: -0.055em;
     line-height: 0.84;
   }
+  .robotics-title .clip {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
   .robotics-title .clip:last-child {
-    align-self: end;
+    grid-row: 3;
+    justify-self: end;
   }
-  .exp .robotics-title .clip > span {
-    translate: 0 calc(min(var(--d, 0), 0) * -240%);
+  .machine .act-card {
+    text-align: left;
   }
-  .robotics-body {
-    padding: 12svh var(--edge) 24svh;
+  .machine .act-card img {
+    aspect-ratio: auto;
   }
-  .fight {
+  /* The line is laid as the robot arrives, and taken up behind it. */
+  .track {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    clip-path: inset(
+      0 calc(max(0, -1 * var(--d, -1)) * 220%) 0
+        calc(max(0, var(--d, -1)) * 220%)
+    );
+  }
+  .track path {
+    fill: none;
+    stroke: var(--own-ink);
+    stroke-width: 15px;
+    vector-effect: non-scaling-stroke;
+  }
+  .track-tall {
+    display: none;
+  }
+  .exp .robotics .act:last-child {
+    margin-bottom: 0;
+  }
+  .arena {
+    padding-bottom: 20svh;
+  }
+  .arena-run {
+    height: 240svh;
+  }
+  .arena figure {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+  .arena figure > div {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(calc((1 - var(--e)) * 24%) calc((1 - var(--e)) * 34%));
+  }
+  .arena-run {
+    --e: min(1, var(--p, 0) * 1.5);
+  }
+  .arena figure img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 78%;
+    scale: calc(1.35 - var(--e) * 0.35);
+  }
+  .arena figure > div::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      rgb(12 11 10 / 0.62),
+      transparent 22% 52%,
+      rgb(12 11 10 / 0.86)
+    );
+    opacity: var(--e);
+  }
+  .arena figcaption {
+    position: absolute;
+    inset: auto var(--edge) 2.2rem;
+    max-width: 24ch;
+    font-size: var(--lead);
+    line-height: 1.3;
+    opacity: calc(var(--e) * 4 - 3);
+  }
+  .arena figcaption strong {
+    display: block;
+    margin-bottom: 0.12em;
+    font-size: clamp(3rem, 8.4vw, 9.5rem);
+    font-weight: 850;
+    font-stretch: 84%;
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+    white-space: nowrap;
+  }
+  .arena-fight {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
+    align-items: flex-end;
     gap: 1.25rem;
-    align-items: flex-start;
+    padding: 18svh var(--edge) 0;
   }
-  .fight h3 {
-    font-size: clamp(2.4rem, 5vw, 5.5rem);
-    margin-bottom: 1.5rem;
-  }
-  .fight-text {
-    grid-column: 1 / 6;
-    display: grid;
-    gap: 0.9rem;
-    max-width: 44ch;
-    font-size: 1.0625rem;
+  .arena-fight h3 {
+    grid-column: 1 / 8;
+    font-size: clamp(3rem, 8.4vw, 9.5rem);
+    font-weight: 850;
+    font-stretch: 84%;
+    letter-spacing: -0.05em;
+    line-height: 0.88;
   }
   .fight-video {
-    grid-column: 7 / 11;
-    grid-row: 1 / 3;
+    grid-column: 8 / 12;
     position: relative;
   }
   .fight-video video {
@@ -630,32 +842,6 @@
     position: absolute;
     left: 1rem;
     bottom: 1rem;
-  }
-  .fight > img {
-    width: 100%;
-  }
-  .fight > img:nth-of-type(1) {
-    grid-column: 1 / 7;
-    margin-top: 2rem;
-  }
-  .fight > img:nth-of-type(2) {
-    grid-column: 9 / 13;
-    margin-top: 3rem;
-  }
-  .earlier {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 46ch));
-    gap: 3rem clamp(2rem, 8vw, 9rem);
-    margin-top: 16svh;
-  }
-  .earlier article {
-    display: grid;
-    align-content: start;
-    gap: 0.7rem;
-  }
-  .earlier h3 {
-    font-size: clamp(1.7rem, 2.8vw, 2.8rem);
-    margin-bottom: 0.6rem;
   }
 
   /* Certificates */
@@ -929,7 +1115,12 @@
   .index h1 {
     font-size: 1.0625rem;
     letter-spacing: -0.01em;
-    margin-bottom: 1.6rem;
+  }
+  .index h2 {
+    margin: 1.4rem 0 0.35rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .index a {
     display: inline-flex;
@@ -942,7 +1133,7 @@
     display: none;
   }
   .index-title {
-    font-size: clamp(2.3rem, min(6.6vw, 9.4svh), 7.4rem);
+    font-size: clamp(2.3rem, min(6vw, 7.7svh), 7.4rem);
     font-weight: 850;
     font-stretch: 78%;
     letter-spacing: -0.05em;
@@ -1065,22 +1256,29 @@
       grid-template-columns: 1fr;
       gap: 0.8rem;
     }
-    .robotics-title {
+    .robotics-title h2 {
       font-size: 19vw;
       font-stretch: 74%;
-      padding-top: 7rem;
     }
-    .fight {
-      display: grid;
+    .arena figure > div {
+      clip-path: inset(calc((1 - var(--e)) * 26%) calc((1 - var(--e)) * 14%));
+    }
+    .arena-fight {
       grid-template-columns: 1fr;
       gap: 2rem;
     }
-    .fight > * {
-      grid-column: 1 !important;
-      grid-row: auto !important;
-      margin-top: 0 !important;
+    .arena-fight :is(h3, .fight-video) {
+      grid-column: 1;
     }
-    .earlier,
+    .track path {
+      stroke-width: 10px;
+    }
+    .track-wide {
+      display: none;
+    }
+    .track-tall {
+      display: inline;
+    }
     .drawer {
       grid-template-columns: 1fr;
     }
@@ -1133,6 +1331,7 @@
       pointer-events: auto;
     }
     & .act,
+    & .arena,
     & .case {
       background: var(--own-ground);
       color: var(--own-ink);
@@ -1155,12 +1354,6 @@
     & .act-card img {
       transform: none;
     }
-    & [data-ground="hazard"] {
-      background: #ffc21a;
-      color: #15110a;
-      --ink: #15110a;
-      --ground: #ffc21a;
-    }
     & [data-ground="paper"] {
       background: #f2f0ec;
       color: #141316;
@@ -1176,16 +1369,23 @@
       padding-bottom: 1.6rem;
     }
     & .commits,
-    & .robotics-stage {
+    & .arena-run,
+    & .arena figure {
       height: auto;
+    }
+    & .arena-run {
+      --p: 1;
+    }
+    & .arena figure,
+    & .arena figure > div {
+      position: relative;
+    }
+    & .track {
+      display: none;
     }
     & .commits-stage {
       gap: 3rem;
       height: auto;
-    }
-    & .robotics-title {
-      height: auto;
-      gap: 1rem;
     }
   }
   html:not(.exp) .hero-still,

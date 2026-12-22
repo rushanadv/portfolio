@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { About } from "@/components/About";
 import { Commits } from "@/components/Commits";
 import { Contact } from "@/components/Contact";
+import { Preloader } from "@/components/Preloader";
 import { Hero } from "@/components/Hero";
 import { Proof } from "@/components/Proof";
 import { Robotics } from "@/components/Robotics";
@@ -32,6 +33,7 @@ export default async function Home() {
           __html: JSON.stringify(person).replace(/</g, "\\u003c"),
         }}
       />
+      <Preloader />
       <Hero />
       <About />
       <Work />

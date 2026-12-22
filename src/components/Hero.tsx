@@ -21,7 +21,12 @@ export function Hero() {
       data-ground="night"
       aria-labelledby="hero-name"
     >
-      <div className="hero-stage" data-act="hero" data-on="">
+      <div
+        className="hero-stage"
+        data-act="hero"
+        data-on=""
+        suppressHydrationWarning
+      >
         <Image
           className="hero-still"
           src={site.portrait}

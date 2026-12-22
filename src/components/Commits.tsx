@@ -17,7 +17,11 @@ export function Commits({ calendar }: { calendar: ContributionCalendar }) {
       data-ground="night"
       aria-labelledby="commits-title"
     >
-      <div className="commits-stage" data-act="commits">
+      <div
+        className="commits-stage"
+        data-act="commits"
+        suppressHydrationWarning
+      >
         <h2 id="commits-title" className="commits-title">
           <span className="clip">
             <span className="commits-total">{total.toLocaleString("en")}</span>

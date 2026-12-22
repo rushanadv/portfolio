@@ -26,6 +26,7 @@ let marks: { index: number; edge: number }[] = [];
 let articles: { index: number; element: HTMLElement; last: number }[] = [];
 let reading: { top: number; bottom: number; strength: number }[] = [];
 let flow: { top: number; bottom: number }[] = [];
+let runs: { element: HTMLElement; top: number; length: number }[] = [];
 let away = false;
 let lastY = 0;
 let settled = -1;
@@ -75,6 +76,13 @@ export function measureStage() {
       index: sceneIndex(element.dataset.act!),
       element,
       last: NaN,
+    }),
+  );
+  runs = [...document.querySelectorAll<HTMLElement>("[data-progress]")].map(
+    (element) => ({
+      element,
+      top: box(element).top + y,
+      length: Math.max(1, box(element).height - height),
     }),
   );
   flow = [...document.querySelectorAll<HTMLElement>("[data-flow]")].map(
@@ -201,6 +209,10 @@ export function paintStage() {
       blend(inks[from], inks[to], smooth(0.4, 0.6, mix)),
     );
   }
+  const y = window.scrollY;
+  for (const { element, top, length } of runs)
+    if (y > top - 2 * length && y < top + 2 * length)
+      element.style.setProperty("--p", clamp((y - top) / length).toFixed(4));
   const position = jump ? (mix < 0.5 ? from : to) : from + mix;
   for (const act of articles) {
     const d = clamp(position - act.index, -1, 1);
