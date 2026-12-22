@@ -16,10 +16,11 @@
 - **Shape:** square corners, no borders, no shadows.
 - **Motion:** one ease, `--out`. Titles slide in a mask with the scroll. Screenshot cards cross the stage from right to left while turning. Links roll to a copy of themselves.
 - **At rest:** the shape breathes and turns slowly, and follows the pointer.
-- **Sound:** off until the visitor asks. Each object has its own sound, the music filter changes per scene, and the characters swell with the music.
+- **Sound:** on by default. Browsers keep it silent until the first click or key, and nothing downloads before that. The choice is remembered. Each object has its own sound and the music filter changes per scene.
 
 - **Preloader:** a sheet of paper lies on the hero. The name is set on it letter by letter as the fonts, the engine and the portrait really load, in the exact place it has on the page. The sheet lifts and the ink turns to light. At most 2.4 seconds, on the home page only.
-- **Face:** the portrait never parts around the pointer. Only objects do.
+- **Face:** the portrait never parts around the pointer. Only objects do. It hears the music: each drum hit sends a ring of light out through the characters, at most about two a second, and no character leaves its place.
+- **The game (`/robot`):** the combat robot as a real 3D model, in an arena after the one at COMFEST'24. The crowd and the debris are characters. The job is to saw a syntax error to pieces.
 - **Robots:** they work. The line follower drives along a line made of characters, the arm carries a block to a shelf and back, and the combat robot spins its saw and wheels. Every part moves by its real mechanics, and its sound follows the motion.
 - **Labels:** every project says what it is: a startup, a hackathon prototype or a personal build.
 

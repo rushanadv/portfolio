@@ -8,8 +8,11 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/stage.ts`              | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables |
 | `src/lib/shapes.ts`             | Turns a picture or the commit history into positions and colours for the characters                       |
 | `src/lib/field.ts`              | Draws the characters with three.js                                                                        |
-| `src/lib/sound.ts`              | Web Audio. Loads nothing until sound is switched on                                                       |
+| `src/lib/sound.ts`              | Web Audio. Loads nothing until the first click or key                                                     |
 | `src/lib/machines.ts`           | The moving parts of the three robots, and the sounds they make                                            |
+| `src/lib/arena.ts`              | The robot game: world, driving, collisions and camera. Loaded only on `/robot`                            |
+| `src/lib/robotModel.ts`         | The 3D robot, built in code                                                                               |
+| `src/lib/glyphs.ts`             | The picture of all 64 characters that both three.js scenes draw from                                      |
 | `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                           |
 | `src/components/Experience.tsx` | Lives in the root layout, so the characters survive page changes. Owns the only frame loop                |
 
