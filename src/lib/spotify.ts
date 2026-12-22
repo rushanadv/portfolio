@@ -61,6 +61,9 @@ export async function findSong(
   }
 }
 
+export const songUrl = (path: string) => `${HOME}/${path}`;
+export const signInUrl = (path: string) =>
+  `https://accounts.spotify.com/login?continue=${encodeURIComponent(songUrl(path))}`;
 export const playerUrl = (path: string) => `${HOME}/embed/${path}?theme=0`;
 
 /** The player as it last described itself. A new object on every change. */

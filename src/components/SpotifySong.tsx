@@ -6,9 +6,18 @@ import {
   currentSong,
   followPlayer,
   guestSong,
+  holdPlayer,
+  reopenPlayer,
   subscribeSound,
 } from "@/lib/sound";
-import { findSong, playerState, playerUrl, readLink } from "@/lib/spotify";
+import {
+  findSong,
+  playerState,
+  playerUrl,
+  readLink,
+  signInUrl,
+  songUrl,
+} from "@/lib/spotify";
 import { Roll } from "./Roll";
 
 const silent = playerState();
@@ -28,6 +37,9 @@ export function SpotifySong() {
   const input = useRef<HTMLInputElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(0);
+  /** How often they went to sign in and came back. Each time needs a new player. */
+  const [returns, setReturns] = useState(0);
+  const away = useRef(false);
   const guest = useSyncExternalStore(subscribeSound, guestSong, () => null);
   const chosen =
     useSyncExternalStore(subscribeSound, currentSong, () => "late") === "guest";
@@ -42,7 +54,18 @@ export function SpotifySong() {
 
   useEffect(() => {
     if (path) return followPlayer(frame.current!);
-  }, [path]);
+  }, [path, returns]);
+
+  useEffect(() => {
+    const back = () => {
+      if (document.hidden || !away.current) return;
+      away.current = false;
+      reopenPlayer();
+      setReturns((count) => count + 1);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
 
   // Some browsers want the press to be on the player itself.
   const waiting = chosen && !player.started;
@@ -53,7 +76,7 @@ export function SpotifySong() {
       clearTimeout(timer);
       setStuck(false);
     };
-  }, [waiting, path]);
+  }, [waiting, path, returns]);
 
   const bring = async (text: string) => {
     if (!text.trim()) return input.current!.focus();
@@ -69,11 +92,8 @@ export function SpotifySong() {
 
   const hint =
     notes[note] ||
-    (chosen && stuck
-      ? "Press play on the Spotify player to start it."
-      : chosen && player.preview
-        ? "Spotify plays a short preview unless you are signed in there."
-        : "");
+    (chosen && stuck ? "Press play on the Spotify player to start it." : "");
+  const preview = !hint && chosen && player.preview && path;
 
   return (
     <div className="station-link">
@@ -114,7 +134,7 @@ export function SpotifySong() {
       </form>
       {path && (
         <iframe
-          key={path}
+          key={`${path} ${returns}`}
           ref={frame}
           src={playerUrl(path)}
           title="Spotify player"
@@ -124,6 +144,32 @@ export function SpotifySong() {
       )}
       <p id="spotify-note" role="status">
         {hint}
+        {preview &&
+          (returns ? (
+            <>
+              Still a preview. Your browser may be keeping Spotify’s cookies
+              out.{" "}
+              <a href={songUrl(path)} target="_blank" rel="noopener">
+                Open it in Spotify
+              </a>
+            </>
+          ) : (
+            <>
+              This is Spotify’s preview.{" "}
+              <a
+                href={signInUrl(path)}
+                target="_blank"
+                rel="noopener"
+                onClick={() => {
+                  away.current = true;
+                  holdPlayer();
+                }}
+              >
+                Sign in to Spotify
+              </a>{" "}
+              to hear all of it.
+            </>
+          ))}
       </p>
     </div>
   );
