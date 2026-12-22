@@ -2,7 +2,7 @@ import { heroFaceMotion } from "@/lib/heroFaceMotion";
 import { destructSignal } from "@/lib/selfDestruct";
 import { portraitTransition } from "@/lib/portraitTransition";
 import { SelectCutPaste } from "./SelectCutPaste";
-import { cutAt, editProgress } from "@/lib/selectCutPaste";
+import { cutAt } from "@/lib/selectCutPaste";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -116,6 +116,7 @@ export function AvatarBust({
   const lenses = useRef<(Mesh | null)[]>([]);
   const light = useRef<import("three").DirectionalLight>(null);
   const theme = useSiteStore((state) => state.theme);
+  const pointerInside = useRef(false);
   const look = useMemo(() => new Vector2(), []);
   const gaze = useMemo(() => new Vector2(), []);
   const projected = useMemo(() => new Vector3(), []);
@@ -182,13 +183,17 @@ export function AvatarBust({
   useEffect(() => {
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
+      pointerInside.current = true;
       look.set(
         (event.clientX / innerWidth) * 2 - 1,
         1 - (event.clientY / innerHeight) * 2,
       );
       motion.lastMove = performance.now() / 1000;
     };
-    const center = () => look.set(0, 0);
+    const center = () => {
+      pointerInside.current = false;
+      look.set(0, 0);
+    };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("blur", center);
     document.documentElement.addEventListener("pointerleave", center);
@@ -227,7 +232,7 @@ export function AvatarBust({
     const targetScale =
       sizeFactor *
       portraitBoost *
-      (gate ? 1 : mobile ? 0.78 : 0.91) *
+      (gate ? 1 : mobile ? 0.7 : 0.91) *
       (gate ? 1 : sectionFade);
     root.current.visible = gate || sectionFade > 0.012;
     const live = liveMotion.current;
@@ -240,7 +245,7 @@ export function AvatarBust({
       !document.hidden;
     if (animateFace) live.time += Math.min(dt, 0.05);
     const breathing = animateFace
-      ? Math.sin(live.time * config.breathSpeed) * config.breathScale
+      ? Math.sin(live.time * ((Math.PI * 2) / 5)) * 0.004
       : 0;
     if (animateFace && live.time >= live.nextGlance && motion.idle > 0.8) {
       live.glanceAt = live.time;
@@ -263,7 +268,7 @@ export function AvatarBust({
     );
     root.current.position.y = MathUtils.damp(
       root.current.position.y,
-      mobile ? height * (gate ? 0.12 : 0.145) : 0,
+      mobile ? height * (gate ? 0.12 : 0.2) : 0,
       5,
       dt,
     );
@@ -317,7 +322,9 @@ export function AvatarBust({
     // Lean slightly into the turn and breathe.
     bust.current.rotation.z =
       -motion.yaw.velocity * 0.035 * (1 - lock) + glance * config.idleTilt;
-    bust.current.position.y = Math.sin(time * 1.15) * 0.018;
+    bust.current.position.y = animateFace
+      ? Math.sin(live.time * ((Math.PI * 2) / 5)) * 0.01
+      : 0;
     bust.current.position.x = gaze.x * 0.06;
     light.current.intensity = MathUtils.damp(
       light.current.intensity,
@@ -392,7 +399,8 @@ export function AvatarBust({
             <>
               <PortraitMesh
                 asset={asset}
-                look={gaze}
+                look={look}
+                pointerInside={pointerInside}
                 handoff={() =>
                   portraitTransition.enabled
                     ? Math.max(
@@ -402,9 +410,11 @@ export function AvatarBust({
                             0.91,
                             1,
                           ),
-                        lightTier
-                          ? MathUtils.smoothstep(editProgress(), 0.35, 0.65)
-                          : Number(editProgress() >= cutAt),
+                        MathUtils.smoothstep(
+                          portraitTransition.progress,
+                          0.35,
+                          0.6,
+                        ),
                       )
                     : 0
                 }
