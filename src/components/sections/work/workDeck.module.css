@@ -117,7 +117,9 @@
   }
   .title {
     right: 4vw;
-    bottom: 5vh;
+    bottom: 7vh;
+    scale: 0.81 1;
+    transform-origin: right bottom;
     font-size: clamp(3.5rem, 10vw, 11rem);
     line-height: 0.85;
     text-align: right;

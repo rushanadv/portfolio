@@ -98,7 +98,7 @@ export function WorkDeck() {
       let latestScroll = -1;
       let tuned = -1;
       const measure = () => {
-        middle = panel.clientWidth / 2;
+        middle = root.clientWidth / 2;
         cards.forEach((card, index) => {
           centers[index] = card.offsetLeft + card.offsetWidth / 2;
         });
@@ -217,7 +217,7 @@ export function WorkDeck() {
           opacity: 0,
           scale: 0.6,
           duration: 0.2,
-          overwrite: true,
+          overwrite: "auto",
         });
       let current: HTMLElement | null = null;
       const move = (event: PointerEvent) => {
@@ -283,25 +283,33 @@ export function WorkDeck() {
         }
       };
       gsap.ticker.add(render);
+      let focusFrame = 0;
       focusCard.current = (index) => {
-        leave();
-        const position = gsap.utils.clamp(
-          0,
-          1,
-          (centers[index] - middle + first) / (first - last),
-        );
-        const p =
-          index === cards.length - 1 ? travelEnd - 0.001 : position * travelEnd;
-        scrollImmediately(pin.start + (pin.end - pin.start) * p);
-        ScrollTrigger.update();
-        pin.getTween()?.progress(1);
-        render();
+        cancelAnimationFrame(focusFrame);
+        focusFrame = requestAnimationFrame(() => {
+          leave();
+          const position = gsap.utils.clamp(
+            0,
+            1,
+            (centers[index] - middle + first) / (first - last),
+          );
+          const p =
+            index === cards.length - 1
+              ? travelEnd - 0.001
+              : position * travelEnd;
+          scrollImmediately(pin.start + (pin.end - pin.start) * p);
+          ScrollTrigger.update();
+          pin.getTween()?.progress(1);
+          shape.progress(p);
+          render();
+        });
       };
       return () => {
         row.removeEventListener("pointermove", move);
         row.removeEventListener("pointerleave", leave);
         gsap.ticker.remove(render);
         focusCard.current = null;
+        cancelAnimationFrame(focusFrame);
         gsap.killTweensOf(pill);
         cards.forEach((card) => {
           card.style.removeProperty("transform");
