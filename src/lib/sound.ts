@@ -1,7 +1,7 @@
 /** Web Audio engine. Nothing is fetched until the visitor turns sound on. */
 
 const LOOP_START = 0.5;
-const LOOP_LENGTH = 114;
+const LOOP_LENGTH = 102.88;
 
 let context: AudioContext | undefined;
 let master: GainNode;
