@@ -20,6 +20,7 @@
 
 - **Preloader:** a sheet of paper lies on the hero. The name is set on it letter by letter as the fonts, the engine and the portrait really load, in the exact place it has on the page. The sheet lifts and the ink turns to light. At most 2.4 seconds, on the home page only.
 - **Face:** the portrait never parts around the pointer. Only objects do.
+- **Robots:** they work. The line follower drives along a line made of characters, the arm carries a block to a shelf and back, and the combat robot spins its saw and wheels. Every part moves by its real mechanics, and its sound follows the motion.
 - **Labels:** every project says what it is: a startup, a hackathon prototype or a personal build.
 
 ## Without motion or WebGL
