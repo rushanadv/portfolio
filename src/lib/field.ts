@@ -12,7 +12,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { sceneIndex, scenes, type Pose, type Scene } from "@/content/scenes";
+import { sceneIndex, scenes, type Pose } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { buildShape, type Shape } from "./shapes";
 import { atlas, glyphOf } from "./glyphs";
@@ -29,7 +29,7 @@ const vertexShader = /* glsl */ `
   uniform vec2 uPointer, uLook;
   uniform vec3 uMusic;
   uniform vec4 uBeats;
-  uniform float uFace, uLive, uAbout, uRead, uClear;
+  uniform float uFace, uLive;
   uniform vec3 uTaps[6];
   uniform vec4 uPoseA, uPoseB;
   varying vec3 vColor;
@@ -97,10 +97,6 @@ const vertexShader = /* glsl */ `
     vGlyph = mod(base + floor(uTime * (2.0 + seed.y * 7.0)) * step(0.08, churn) * (1.0 + floor(seed.z * 5.0)), 64.0);
     // Light, never a new hue: the gain stops where the brightest channel is full.
     vec3 own = mix(colorA.rgb, colorB.rgb, m);
-    // Beside the introduction, the face is lit as far as the visitor has read.
-    float row = rest.y + (seed.y - 0.5) * 0.07;
-    float unread = uAbout * (1.0 - smoothstep(-0.03, 0.03, row - uRead));
-    float beam = uAbout * exp(-pow((row - uRead) * 16.0, 2.0));
     // Where a written letter lands, the characters around it flare.
     float tap = 0.0;
     for (int i = 0; i < 6; i++) {
@@ -109,13 +105,10 @@ const vertexShader = /* glsl */ `
     }
     tap = min(tap, 1.0) * uFace;
     gl_PointSize *= 1.0 + tap * 0.9;
-    float gain = 1.0 + tap * 1.6 + land * 0.5 + beam * 1.4 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
+    float gain = 1.0 + tap * 1.6 + land * 0.5 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
     vColor = own * min(gain, 1.0 / max(0.001, max(own.r, max(own.g, own.b))));
     // The portrait ends in loose air, not in the straight edge of the photo.
     float hem = mix(1.0, smoothstep(-1.0, -0.66, rest.y + (seed.x - 0.5) * 0.16), uFace);
-    // It is so close that it reaches under the words, and fades there.
-    hem *= 1.0 - uAbout * 0.75 * (1.0 - smoothstep(uClear - 0.3, uClear + 0.3, p.x));
-    hem *= 1.0 - unread * 0.55;
     vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather) * hem
       * smoothstep(0.0002, 0.003, size);
   }
@@ -141,7 +134,7 @@ export async function startField(
   first: number,
 ) {
   const small = window.innerWidth < 768;
-  const count = small ? 11000 : 22000;
+  const count = small ? 9000 : 17000;
   const renderer = new WebGLRenderer({
     canvas,
     alpha: true,
@@ -221,11 +214,6 @@ export async function startField(
     uFace: { value: 0 },
     /** 1 while music plays: the face rests a little darker, so hits show. */
     uLive: { value: 0 },
-    /** How far the introduction is on stage, and the height it has been read to. */
-    uAbout: { value: 0 },
-    uRead: { value: 1 },
-    /** Where the words end, across the screen. */
-    uClear: { value: 0 },
     /** Where the last written letters landed, and how long ago. */
     uTaps: { value: Array.from({ length: 6 }, () => new Vector3(9, 9, 9)) },
     uMusic: { value: new Vector3() },
@@ -415,14 +403,6 @@ export async function startField(
       (scenes[from].shape === "portrait" ? 1 - mix : 0) +
       (scenes[to].shape === "portrait" ? mix : 0);
     uniforms.uFace.value = face * stage.form;
-    uniforms.uAbout.value =
-      (scenes[from].id === "about" ? 1 - mix : 0) +
-      (scenes[to].id === "about" && to !== from ? mix : 0);
-    uniforms.uRead.value +=
-      ((aspect < 0.9 ? 0.7 - stage.read * 1.3 : 0.56 - stage.read * 0.75) -
-        uniforms.uRead.value) *
-      (1 - Math.exp(-7 * delta));
-    uniforms.uClear.value = aspect < 0.9 ? -9 : aspect * 0.18;
     for (const tap of uniforms.uTaps.value) tap.z += delta;
     for (const strike of stage.strikes.splice(0)) engrave(strike);
     const heard = hearMusic(time);
@@ -448,10 +428,8 @@ export async function startField(
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
     operate(delta);
-    const strength = ({ alpha, tallAlpha }: Scene) =>
-      (tall ? tallAlpha : undefined) ?? alpha ?? 1;
-    uniforms.uAlphaA.value = strength(scenes[from]);
-    uniforms.uAlphaB.value = strength(scenes[to]);
+    uniforms.uAlphaA.value = scenes[from].alpha ?? 1;
+    uniforms.uAlphaB.value = scenes[to].alpha ?? 1;
 
     if (stage.fade > 0.01) {
       canvas.style.visibility = "visible";

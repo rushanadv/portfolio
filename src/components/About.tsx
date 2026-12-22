@@ -4,7 +4,6 @@ import { gsap } from "gsap";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { site } from "@/content/site";
-import { stage } from "@/lib/stage";
 
 const words = site.statement.split(" ");
 
@@ -19,8 +18,9 @@ export function About() {
       const { top, height } = element.getBoundingClientRect();
       const view = window.innerHeight;
       const progress = (view * 0.82 - top) / (height + view * 0.32);
-      stage.read = Math.max(0, Math.min(1, progress));
-      const next = Math.round(stage.read * spans.length);
+      const next = Math.round(
+        Math.max(0, Math.min(1, progress)) * spans.length,
+      );
       if (next === lit) return;
       lit = next;
       spans.forEach((span, i) => span.toggleAttribute("data-lit", i < next));

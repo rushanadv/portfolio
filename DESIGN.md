@@ -2,7 +2,7 @@
 
 ## Concept card
 
-- **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 22,000 characters forms his face, then reshapes itself into each thing he has built.
+- **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 17,000 characters forms his face, then reshapes itself into each thing he has built.
 - **Metaphor:** source code as clay.
 - **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a sword, a planet, wheat, a die, a heart, a year of commits and three robots, then return to his face.
 - **Emotion:** "something is looking at me, and it is made of code."
@@ -19,8 +19,8 @@
 - **Sound:** on by default. It starts as the page loads where the browser allows that. Elsewhere it starts at the first press or key, and nothing downloads before then. The choice is remembered. Each object has its own sound and the music filter changes per scene.
 
 - **Preloader:** a sheet of paper lies on the hero and runs through the colours of the projects, tile by tile. Tall loose characters are struck down into the name, letter by letter, as the fonts, the engine and the portrait really load. Each letter lands in the exact place it has on the page. Then the paper falls apart into the characters that become the face. About 2.6 seconds, on the home page only. No spot on the screen may flash more than three times a second.
-- **Characters:** real ASCII art. Each character has as much ink as its spot has light, and edges are drawn with strokes that run along them. Shapes are set line by line from the top, and each character lights up as it lands.
-- **Introduction:** the face comes so close that it fills the side of the screen and reaches under the words, where it fades. It brightens from the top down as far as the visitor has read.
+- **Characters:** loose and grainy on purpose: which character stands where is chance, and only size and colour carry the picture. Sharper, tone-matched ASCII art was tried and taken out, because it lost the personality. Shapes are set line by line from the top, and each character lights up as it lands.
+- **Introduction:** the face comes so close that it fills the side of the screen, dim behind the words.
 - **Contact:** the visitor writes, and the site is made of what they write. The headline is a skyline that waves, hears the music and grows near the pointer. Each typed letter slams down huge, flies into the face and stays there as one of its characters until the page is reloaded. Sending takes the face apart and sets it again. Nothing typed leaves the page before "Send it".
 - **Face:** the portrait never parts around the pointer. Only objects do. It hears the music: each drum hit sends a ring of light out through the characters, at most about two a second, and no character leaves its place.
 - **The game (`/robot`):** the combat robot as a real 3D model, in an arena after the one at COMFEST'24. The crowd and the debris are characters. It fights a rival called Syntax Error. The two names are the armour: every hit knocks a letter off, and sawing a FIX IT block gives one back.

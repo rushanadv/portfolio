@@ -1,14 +1,7 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from "three";
 
-/** From the lightest character to the heaviest, so ink can stand for light. */
-const ramp = ".,:;~+!r<(=?*[lL7vT{fi1JYnuCoI243eV5SPX$ZAE96qH8K#&DR0gNWBM@";
-/** Edges are drawn with strokes that run along them. */
-const strokes = "-\\|/";
-const letters = ramp + strokes;
-
-/** The character with the right amount of ink for a tone from 0 to 1. */
-export const glyphFor = (tone: number) =>
-  Math.round(Math.max(0, Math.min(1, tone)) * (ramp.length - 1));
+const letters =
+  "RUSHANZDVI0123456789{}()<>[]/=+*&#%$@;:abcdefghijklmnopqrstuvwxy";
 
 /** Where a typed letter or digit is, in whichever case we have it, or -1. */
 export const glyphOf = (letter: string) => {
@@ -17,10 +10,6 @@ export const glyphOf = (letter: string) => {
   const lower = letters.indexOf(letter.toLowerCase());
   return lower >= 0 ? lower : letters.indexOf(letter.toUpperCase());
 };
-
-/** The stroke for an edge that runs in this direction (radians, y down). */
-export const strokeFor = (angle: number) =>
-  ramp.length + ((Math.round(angle / (Math.PI / 4)) + 8) % 4);
 
 /** The 64 characters everything is made of, in an 8 by 8 grid. */
 export function atlas() {
