@@ -230,6 +230,7 @@ export const site = {
   openTo: "internships and freelance work",
   email: "rushan.a26300@nst.rishihood.edu.in",
   github: "https://github.com/rushanadv",
+  linkedin: "https://www.linkedin.com/in/rushan-advani-98b815409/",
   portrait: "/img/me.webp",
   portraitDepth: "/img/me-depth.webp",
   projects,

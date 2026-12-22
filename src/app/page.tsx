@@ -23,7 +23,7 @@ export default async function Home() {
     description: site.statement,
     url: siteOrigin.href,
     image: new URL(site.portrait, siteOrigin).href,
-    sameAs: [site.github],
+    sameAs: [site.github, site.linkedin],
   };
   return (
     <main id="main" tabIndex={-1}>

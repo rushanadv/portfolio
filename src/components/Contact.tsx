@@ -117,6 +117,15 @@ export function Contact() {
           </p>
         </div>
       </form>
+      <div className="contact-else" data-reading="tall">
+        <p>Not a fan of forms? Find me here.</p>
+        <a href={site.linkedin}>
+          <Roll>Connect with me on LinkedIn</Roll>
+        </a>
+        <a href={site.github}>
+          <Roll>See my code on GitHub</Roll>
+        </a>
+      </div>
       <footer className="footer">
         <button
           type="button"
@@ -134,7 +143,6 @@ export function Contact() {
           {site.email}
           <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
         </button>
-        <a href={site.github}>GitHub</a>
         <Link href="/work">All work</Link>
         <a href="#top">Back to the top</a>
       </footer>

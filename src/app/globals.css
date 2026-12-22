@@ -1220,6 +1220,22 @@
   .contact-send [data-kind="error"] {
     color: #ff9d8a;
   }
+  .contact-else {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    margin-top: 11svh;
+  }
+  .contact-else a {
+    padding-bottom: 0.3rem;
+    font-size: clamp(1.5rem, 2.7vw, 2.7rem);
+    font-weight: 750;
+    font-stretch: 88%;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 2px
+      no-repeat;
+  }
   .footer {
     display: flex;
     flex-wrap: wrap;
