@@ -1,11 +1,13 @@
 import type { ContributionDay } from "./contributionData";
 import { site } from "@/content/site";
 import type { Scene } from "@/content/scenes";
+import { glyphFor, strokeFor } from "./glyphs";
 import { machines, type Machine, type Mover, type Pen } from "./machines";
 
 export interface Shape {
   /** x, y, z, size for each character. */
   place: Float32Array;
+  /** Red, green, blue, and which character it is. */
   color: Uint8Array;
   machine?: Machine;
   /** Writes the moving characters, which come first, into `place`. */
@@ -46,6 +48,7 @@ type Dot = [
   r: number,
   g: number,
   b: number,
+  glyph: number,
 ];
 
 /** Fill the remaining characters with loose text around the shape, then deal them out in random order. */
@@ -62,6 +65,7 @@ function finish(dots: Dot[], count: number, scene: Scene): Shape {
       r,
       g,
       b,
+      Math.floor(next() * 64),
     ]);
   }
   for (let i = dots.length - 1; i > 0; i--) {
@@ -69,65 +73,113 @@ function finish(dots: Dot[], count: number, scene: Scene): Shape {
     [dots[i], dots[j]] = [dots[j], dots[i]];
   }
   const place = new Float32Array(count * 4);
-  const color = new Uint8Array(count * 3);
+  const color = new Uint8Array(count * 4);
   for (let i = 0; i < count; i++) {
     const dot = dots[i];
     place.set(dot.slice(0, 4), i * 4);
-    color.set(dot.slice(4), i * 3);
+    color.set(dot.slice(4), i * 4);
   }
   return { place, color };
 }
 
-/** Typeset an image: one character per cell on a regular grid, like lines of text. */
+/**
+ * Typeset an image: one character per cell on a regular grid, like lines of
+ * text. Each character has as much ink as its cell has light, and edges are
+ * drawn with strokes that run along them.
+ */
 async function fromImage(scene: Scene, count: number): Promise<Shape> {
   const portrait = scene.shape === "portrait";
-  const size = 512;
+  const size = count < 15000 ? 640 : 960;
   const [image, depth] = await Promise.all([
     pixels(portrait ? site.portrait : `/img/objects/${scene.shape}.webp`, size),
     portrait ? pixels(site.portraitDepth, size) : null,
   ]);
   const { width, height, data } = image;
-  const luma = (i: number) =>
-    (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 255;
-  const inside = (i: number) => (depth ? depth.data[i] > 34 : luma(i) > 0.055);
+  // Running totals: the average of any rectangle costs four reads.
+  const row = width + 1;
+  const sums = new Float64Array(row * (height + 1));
   let area = 0;
-  for (let i = 0; i < data.length; i += 4) if (inside(i)) area++;
+  for (let y = 0; y < height; y++)
+    for (let x = 0, line = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const light =
+        (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 255;
+      line += light;
+      sums[(y + 1) * row + x + 1] = sums[y * row + x + 1] + line;
+      if (depth ? depth.data[i] > 34 : light > 0.055) area++;
+    }
+  const light = (x: number, y: number, half: number) => {
+    const x0 = Math.max(0, Math.round(x - half));
+    const y0 = Math.max(0, Math.round(y - half));
+    const x1 = Math.min(width, Math.max(x0 + 1, Math.round(x + half)));
+    const y1 = Math.min(height, Math.max(y0 + 1, Math.round(y + half)));
+    return (
+      (sums[y1 * row + x1] -
+        sums[y0 * row + x1] -
+        sums[y1 * row + x0] +
+        sums[y0 * row + x0]) /
+      Math.max(1, (x1 - x0) * (y1 - y0))
+    );
+  };
   const cell = Math.sqrt(area / (count * 0.95));
   const unit = 2 / Math.max(width, height);
   const lo = rgb(scene.lo);
   const hi = rgb(scene.hi);
+  const next = random(count);
   const dots: Dot[] = [];
   for (let y = cell / 2; y < height; y += cell)
     for (let x = cell / 2; x < width; x += cell) {
       if (dots.length >= count) break;
       const i = (Math.floor(y) * width + Math.floor(x)) * 4;
-      if (!inside(i)) continue;
-      const light = luma(i);
+      const plain = light(x, y, cell / 2);
+      if (depth ? depth.data[i] <= 34 : plain <= 0.055) continue;
+      // Push each cell away from its surroundings, so features stay crisp.
+      const crisp = Math.max(
+        0,
+        plain + (plain - light(x, y, cell * 3.5)) * 0.45,
+      );
+      const across =
+        light(x + cell * 0.6, y, cell / 2) - light(x - cell * 0.6, y, cell / 2);
+      const down =
+        light(x, y + cell * 0.6, cell / 2) - light(x, y - cell * 0.6, cell / 2);
+      const edge =
+        Math.hypot(across, down) > 0.05 + plain * 0.22
+          ? strokeFor(Math.atan2(across, -down))
+          : 0;
+      // Even areas mix neighbouring characters, or they would read as stripes.
+      const grain = (next() - 0.5) * 0.2;
       const px = (x - width / 2) * unit;
       const py = (height / 2 - y) * unit;
       if (depth) {
         // Keep the photograph's own colour, with the shadows lifted so hair stays readable.
-        const lift = (v: number) =>
-          Math.min(255, 26 + Math.pow(v / 255, 0.82) * 255 * 1.12);
+        const lifted = 0.09 + Math.pow(crisp, 0.82) * 1.12;
+        // One gain for all three channels, so bright skin keeps its hue.
+        const gain = Math.min(
+          lifted / Math.max(0.02, plain),
+          255 / Math.max(1, data[i], data[i + 1], data[i + 2]),
+        );
+        const lift = (v: number) => v * gain;
         dots.push([
           px,
           py,
           (depth.data[i] / 255 - 0.55) * 0.75,
-          cell * unit * (1.15 + light * 0.75),
+          cell * unit * (1.2 + crisp * 0.7),
           lift(data[i]),
           lift(data[i + 1]),
           lift(data[i + 2]),
+          edge || glyphFor(0.2 + crisp * 1.15 + grain),
         ]);
       } else {
-        const tone = Math.min(1, Math.pow(light, 0.8) * 1.15);
+        const tone = Math.min(1, Math.pow(crisp, 0.8) * 1.15);
         dots.push([
           px,
           py,
-          (light - 0.4) * 0.22,
-          cell * unit * (0.75 + tone * 1.05),
+          (plain - 0.4) * 0.22,
+          cell * unit * (0.95 + tone * 0.8),
           lo[0] + (hi[0] - lo[0]) * tone,
           lo[1] + (hi[1] - lo[1]) * tone,
           lo[2] + (hi[2] - lo[2]) * tone,
+          edge || glyphFor(0.12 + tone + grain),
         ]);
       }
     }
@@ -155,6 +207,7 @@ function fromMachine(
     lo[0] + (hi[0] - lo[0]) * tone,
     lo[1] + (hi[1] - lo[1]) * tone,
     lo[2] + (hi[2] - lo[2]) * tone,
+    glyphFor(0.12 + tone),
   ];
   // A rough pass counts the characters; the next one is spaced to use them all.
   let cell = 14;
@@ -192,15 +245,15 @@ function fromMachine(
   }
   const rest = finish(still, count - order.length, scene);
   const place = new Float32Array(count * 4);
-  const color = new Uint8Array(count * 3);
+  const color = new Uint8Array(count * 4);
   const sizes = new Float32Array(order.length);
   order.forEach((dot, i) => {
     place.set(dot.slice(0, 4), i * 4);
-    color.set(dot.slice(4), i * 3);
+    color.set(dot.slice(4), i * 4);
     sizes[i] = dot[3];
   });
   place.set(rest.place, order.length * 4);
-  color.set(rest.color, order.length * 3);
+  color.set(rest.color, order.length * 4);
   const run = order.map((dot) => movers.get(dot)!);
   const pen: Pen = { x: 0, y: 0, size: 1 };
   const move = (out: Float32Array, time: number) => {
@@ -253,6 +306,7 @@ function fromCommits(scene: Scene, count: number, days: ContributionDay[]) {
             lo[0] + (hi[0] - lo[0]) * tone,
             lo[1] + (hi[1] - lo[1]) * tone,
             lo[2] + (hi[2] - lo[2]) * tone,
+            glyphFor(0.3 + tone * 0.7),
           ]);
         }
   });

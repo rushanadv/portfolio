@@ -11,12 +11,14 @@ export const stage = {
   mix: 0,
   /** 0 is loose text, 1 is a formed shape. */
   form: 0.2,
-  formTarget: 0.74,
+  formTarget: 0.86,
   /** Fades the characters behind reading sections. */
   fade: 1,
   velocity: 0,
   /** Power of the robot in the way into the game. */
   throttle: 1,
+  /** How much of the introduction has been read, from 0 to 1. */
+  read: 0,
   entered: false,
 };
 
@@ -131,7 +133,7 @@ export function updateStage(delta: number, now: number) {
   const height = window.innerHeight;
   if (pinned === null) {
     if (y > 40) enter();
-    const reach = height * 0.36;
+    const reach = height * 0.25;
     let position = marks.length ? marks[0].index : 0;
     for (let i = 1; i < marks.length; i++)
       position +=
@@ -146,7 +148,7 @@ export function updateStage(delta: number, now: number) {
   }
 
   if (jump) {
-    const progress = clamp((now - jump.at) / 1300);
+    const progress = clamp((now - jump.at) / 850);
     stage.from = jump.from;
     stage.to = jump.to;
     stage.mix = smooth(0, 1, progress);
@@ -158,13 +160,13 @@ export function updateStage(delta: number, now: number) {
       jump = null;
     }
   } else {
-    t += (target - t) * (1 - Math.exp(-7 * delta));
+    t += (target - t) * (1 - Math.exp(-11 * delta));
     if (Math.abs(target - t) < 0.0004) t = target;
     stage.from = Math.min(scenes.length - 1, Math.floor(t));
     stage.to = Math.min(scenes.length - 1, stage.from + 1);
     stage.mix = t - stage.from;
   }
-  stage.form += (stage.formTarget - stage.form) * (1 - Math.exp(-1.7 * delta));
+  stage.form += (stage.formTarget - stage.form) * (1 - Math.exp(-3.4 * delta));
 
   // The header steps aside while the visitor reads down a text section.
   if (Math.abs(y - lastY) > 3) {

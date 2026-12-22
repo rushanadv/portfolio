@@ -17,5 +17,5 @@ export function loadProgress() {
 /** The curtain lifts: the characters start gathering into the face. */
 export function reveal() {
   document.documentElement.classList.remove("loading");
-  if (!stage.entered) stage.formTarget = 0.74;
+  if (!stage.entered) stage.formTarget = 0.86;
 }
