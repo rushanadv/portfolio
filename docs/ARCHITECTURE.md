@@ -13,7 +13,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                         |
 | `src/lib/arena.ts`              | The robot game: world, driving, hits, collisions and camera. Loaded only on `/robot`                      |
 | `src/lib/robotModel.ts`         | The two 3D robots, built in code                                                                          |
-| `src/lib/glyphs.ts`             | The picture of all 64 characters that both three.js scenes draw from                                      |
+| `src/lib/glyphs.ts`             | The 64 characters, sorted by how much ink they have, and the picture both three.js scenes draw from       |
 | `src/lib/pace.ts`               | Draws with fewer pixels on slow machines, if that helps                                                   |
 | `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                           |
 | `src/components/Experience.tsx` | Lives in the root layout, so the characters survive page changes. Owns the only frame loop                |
