@@ -1,23 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Loose } from "@/components/Loose";
+import { Roll } from "@/components/Roll";
 
-export const metadata = { title: "404 · Signal lost" };
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className="lost">
-      <div className="lost-static" aria-hidden="true" />
-      <p className="lost-code" aria-hidden="true">
-        404
-      </p>
-      <h1>
-        SIGNAL LOST<span aria-hidden="true">_</span>
-      </h1>
-      <p>
-        This frequency carries nothing. The page you tuned to doesn&apos;t
-        exist.
-      </p>
-      <Link href="/" className="lost-home">
-        [ RETURN TO SIGNAL ]
+    <main id="main" tabIndex={-1} className="lost" data-pin="hero">
+      <Loose />
+      <h1>These letters do not spell a page.</h1>
+      <Link className="button" href="/">
+        <Roll>Back to the start</Roll>
       </Link>
     </main>
   );

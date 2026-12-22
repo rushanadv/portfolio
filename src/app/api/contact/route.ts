@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Too many requests. Try again in a few minutes or use the email link.",
+          "Too many requests. Try again in a few minutes or use the email address.",
       },
       { status: 429, headers: { "Retry-After": String(delay) } },
     );
@@ -107,7 +107,10 @@ export async function POST(request: Request) {
   const to = process.env.CONTACT_TO_EMAIL;
   if (!apiKey || !from || !to) {
     return NextResponse.json(
-      { error: "Terminal delivery is unavailable. Please use the email link." },
+      {
+        error:
+          "This form is not connected right now. Please use the email address.",
+      },
       { status: 503 },
     );
   }
@@ -127,7 +130,7 @@ export async function POST(request: Request) {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         ...(idempotencyKey
-          ? { "Idempotency-Key": `signal/${idempotencyKey}` }
+          ? { "Idempotency-Key": `portfolio/${idempotencyKey}` }
           : {}),
         "Content-Type": "application/json",
       },
@@ -135,7 +138,7 @@ export async function POST(request: Request) {
         from,
         to: [to],
         reply_to: payload.email,
-        subject: "New SIGNAL portfolio message",
+        subject: "New portfolio message",
         text: `From: ${payload.name} <${payload.email}>\n\n${payload.message}`,
       }),
       signal: AbortSignal.timeout(8000),
@@ -148,7 +151,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       error:
-        "Delivery could not be confirmed. Try again or use the email link.",
+        "Delivery could not be confirmed. Try again or use the email address.",
     },
     { status: 502 },
   );

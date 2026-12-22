@@ -1,60 +1,67 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import localFont from "next/font/local";
-import { AudioExperience } from "@/components/shell/AudioExperience";
-import { EyeFavicon } from "@/components/fx/EyeFavicon";
-import { InterfacePolish } from "@/components/shell/InterfacePolish";
+import { Experience } from "@/components/Experience";
+import { Header } from "@/components/Header";
 import { site } from "@/content/site";
+import { getGithubContributions } from "@/lib/githubContributions";
+import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import "./globals.css";
-// Styles are split by area but must load in this order (the cascade depends on it).
-import "@/styles/02-gate-and-hero.css";
-import "@/styles/03-scroll-worlds.css";
-import "@/styles/04-stack-and-career.css";
-import "@/styles/05-about-dossier.css";
-import "@/styles/06-band-contact-flow.css";
-import "@/styles/07-vault.css";
-import "@/styles/08-about-statement.css";
-import "@/styles/09-polish-and-404.css";
-import "@/styles/10-interaction-fx.css";
 
-const display = localFont({
-  src: "../../node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2",
-  weight: "200 900",
-  variable: "--font-display",
+const archivo = localFont({
+  src: "../../node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2",
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+  variable: "--font-archivo",
   display: "swap",
 });
-const mono = localFont({
-  src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
-  weight: "100 800",
-  variable: "--font-jetbrains",
-  display: "swap",
-});
+
+const title = `${site.name}, ${site.role.toLowerCase()}`;
 
 export const metadata: Metadata = {
   metadataBase: siteOrigin,
-  title: { default: `SIGNAL — ${site.name}`, template: "%s | SIGNAL" },
-  description: site.tagline,
+  title: { default: title, template: `%s | ${site.name}` },
+  description: `${site.headline} ${site.tagline}`,
   robots: { index: isIndexable, follow: isIndexable },
   openGraph: {
-    type: "profile",
-    siteName: "SIGNAL",
-    title: `SIGNAL — ${site.name}`,
-    description: site.tagline,
+    type: "website",
+    siteName: site.name,
+    title,
+    description: `${site.headline} ${site.tagline}`,
   },
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
+export const viewport: Viewport = { themeColor: "#0b0a0d" };
+
+// Refresh the commit landscape once an hour.
+export const revalidate = 3600;
+
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const calendar = await getGithubContributions();
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable}`}>
+    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+      <head>
+        {/* Decide before first paint, so the pinned layout never shifts the page. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.classList.add("exp")',
+          }}
+        />
+      </head>
       <body>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <Experience
+          start={calendar?.days[0].date ?? "2026-01-01"}
+          counts={calendar?.days.map(({ count }) => count) ?? []}
+        />
+        <Header />
         {children}
-        <AudioExperience />
-        <InterfacePolish />
-        <EyeFavicon />
         {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>

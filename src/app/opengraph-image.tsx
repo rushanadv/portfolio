@@ -2,106 +2,96 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { avatarText } from "@/components/canvas/Avatar";
 import { site } from "@/content/site";
 
-export const alt = `SIGNAL portfolio by ${site.name}, with an ASCII portrait`;
+export const alt = `${site.name}: a portrait typeset from characters`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-async function portraitText() {
-  try {
-    const image = await readFile(
-      join(process.cwd(), "public", site.avatar.image),
-    );
-    const columns = 64;
-    const rows = 48;
-    const pixels = await sharp(image)
-      .rotate()
-      .resize(columns, rows, { fit: "cover", position: "attention" })
-      .greyscale()
-      .removeAlpha()
-      .raw()
-      .toBuffer();
-    const glyphs = " .:;+=xX#@";
-    return Array.from({ length: rows }, (_, y) =>
-      Array.from({ length: columns }, (_, x) => {
-        const luma = pixels[y * columns + x] / 255;
-        const edge = Math.max(
-          0,
-          1 - ((x / columns - 0.5) ** 2 + (y / rows - 0.5) ** 2) * 3.2,
-        );
-        return glyphs[Math.round(Math.max(0, luma - 0.09) * edge * 9)];
-      }).join(""),
-    ).join("\n");
-  } catch {
-    return avatarText;
-  }
+const columns = 104;
+const rows = 58;
+const glyphs = " .:-=+*#%@";
+
+/** The portrait as rows of characters, in the photograph's own colours. */
+async function portrait() {
+  const file = await readFile(join(process.cwd(), "public", site.portrait));
+  const pixels = await sharp(file)
+    .extract({ left: 100, top: 40, width: 760, height: 820 })
+    .resize(columns, rows, { fit: "fill" })
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  return Array.from({ length: rows }, (_, y) =>
+    Array.from({ length: columns }, (_, x) => {
+      const i = (y * columns + x) * 3;
+      const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      const light = (r * 0.21 + g * 0.72 + b * 0.07) / 255;
+      const glyph =
+        glyphs[Math.min(9, Math.floor(Math.max(0, light - 0.1) * 13))];
+      return { glyph, r, g, b };
+    }),
+  );
 }
 
 export default async function OpenGraphImage() {
-  const [portrait, mono] = await Promise.all([
-    portraitText(),
+  const [picture, mono] = await Promise.all([
+    portrait(),
     readFile(join(process.cwd(), "public/fonts/JetBrainsMono-Regular.ttf")),
   ]);
+  const width = 620 / columns;
+  const height = 630 / rows;
+  const svg = picture
+    .flatMap((row, y) =>
+      row.map(({ glyph, r, g, b }, x) => {
+        const n = glyphs.indexOf(glyph) / 9;
+        if (!n) return "";
+        const w = width * (0.25 + n * 0.7);
+        const h = height * (0.25 + n * 0.6);
+        return `<rect x="${(x * width).toFixed(1)}" y="${(y * height).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="rgb(${r},${g},${b})"/>`;
+      }),
+    )
+    .join("");
+  const image = await sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="620" height="630">${svg}</svg>`,
+    ),
+  )
+    .png()
+    .toBuffer();
   return new ImageResponse(
     <div
       style={{
         display: "flex",
         width: "100%",
         height: "100%",
-        background: "#050607",
-        color: "#eefafa",
-        padding: 56,
-        alignItems: "center",
+        background: "#0b0a0d",
+        color: "#f3efe9",
         fontFamily: "JetBrains",
       }}
     >
+      <img
+        alt=""
+        src={`data:image/png;base64,${image.toString("base64")}`}
+        width={620}
+        height={630}
+        style={{ position: "absolute", right: 0, top: 0 }}
+      />
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          width: 610,
-          gap: 18,
-          zIndex: 1,
+          justifyContent: "space-between",
+          padding: 56,
+          width: 660,
         }}
       >
-        <span style={{ color: "#6cf6ff", fontSize: 24, letterSpacing: 8 }}>
-          █ SIGNAL
-        </span>
-        <span
-          style={{
-            fontSize: site.name.length > 24 ? 46 : 66,
-            lineHeight: 1.06,
-            letterSpacing: -4,
-          }}
-        >
+        <span style={{ fontSize: 96, lineHeight: 1, letterSpacing: -7 }}>
           {site.name}
         </span>
-        <span
-          style={{
-            color: "#aab8ba",
-            fontSize: 24,
-            lineHeight: 1.4,
-            maxWidth: 510,
-          }}
-        >
-          {site.tagline}
+        <span style={{ fontSize: 30, lineHeight: 1.3, maxWidth: 500 }}>
+          {site.headline}
         </span>
       </div>
-      <pre
-        style={{
-          position: "absolute",
-          right: 42,
-          top: 44,
-          margin: 0,
-          color: "#6cf6ff",
-          fontSize: 14,
-          lineHeight: "11px",
-        }}
-      >
-        {portrait}
-      </pre>
     </div>,
     { ...size, fonts: [{ name: "JetBrains", data: mono }] },
   );

@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { WorkArchive } from "@/components/sections/work/WorkArchive";
+import { WorkIndex } from "@/components/WorkIndex";
 
 export const metadata: Metadata = {
-  title: "Work Archive",
-  description: "The SIGNAL project archive and channel guide.",
+  title: "All work",
+  description:
+    "Every project, from hackathon builds to a legal access startup.",
   alternates: { canonical: "/work" },
-  openGraph: {
-    title: "SIGNAL / Work Archive",
-    description: "Tune into the complete SIGNAL project archive.",
-    url: "/work",
-    images: ["/opengraph-image"],
-  },
 };
 
 export default function WorkPage() {
-  return <WorkArchive />;
+  return <WorkIndex />;
 }

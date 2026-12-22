@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ChannelBackLink } from "@/components/ui/ChannelBackLink";
-import { RevealTitle } from "@/components/ui/RevealTitle";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CaseChoreography } from "@/components/sections/work/CaseChoreography";
-import { DecryptText } from "@/components/ui/DecryptText";
-import { OriginStamp } from "@/components/sections/work/OriginStamp";
+import { Roll } from "@/components/Roll";
+import { scenes, sceneIndex } from "@/content/scenes";
 import { site } from "@/content/site";
-import { projectCover } from "@/lib/projectMedia";
-import { themes } from "@/lib/themes";
 
 type Props = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return site.projects.map(({ slug }) => ({ slug }));
@@ -27,135 +25,121 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: url },
     openGraph: {
       type: "article",
-      siteName: "SIGNAL",
+      siteName: site.name,
       url,
       title: project.title,
       description: project.summary,
-      images: [
-        {
-          url: projectCover(project),
-          alt: project.coverAlt || project.title,
-        },
-      ],
+      images: [{ url: project.coverImage, alt: project.coverAlt }],
     },
   };
 }
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const project = site.projects.find((entry) => entry.slug === slug);
-  if (!project) notFound();
-  const theme = themes[project.accentTheme];
-  const caseStudy = project.caseStudy;
-  const sections = [
-    [
-      caseStudy?.problem ? "Problem" : "Overview",
-      caseStudy?.problem || project.summary,
-    ],
-    ["Process", caseStudy?.process],
-    ["Result", caseStudy?.result],
-  ] as const;
+  const index = site.projects.findIndex((entry) => entry.slug === slug);
+  if (index < 0) notFound();
+  const project = site.projects[index];
+  const next = site.projects[(index + 1) % site.projects.length];
+  const scene = scenes[sceneIndex(slug)];
+  const { caseStudy, links } = project;
 
   return (
     <main
-      className="case-page"
+      id="main"
+      tabIndex={-1}
+      className="case"
+      data-pin={slug}
+      key={slug}
       style={
         {
-          "--phosphor": theme.phosphor,
-          "--phosphor-glow": theme.glow,
+          "--own-ground": scene.ground,
+          "--own-ink": scene.ink,
         } as React.CSSProperties
       }
     >
-      <CaseChoreography slug={slug} />
-      <article>
-        <header className="case-hero">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="case-cover-image"
-            src={projectCover(project)}
-            alt={project.coverAlt || ""}
-            width={1000}
-            height={680}
-            fetchPriority="high"
-          />
-          <ChannelBackLink />
-          <OriginStamp origin={project.origin} placement="cover" />
-          <div className="case-identity">
-            <p className="identity">
-              {project.year} / {project.role}
-            </p>
-            {project.origin && (
-              <p className="case-origin-label">
-                {project.origin.label}
-                {project.origin.detail && ` · ${project.origin.detail}`}
-              </p>
-            )}
-            <h1>{project.title}</h1>
-            <ul className="project-stack" aria-label="Project stack">
-              {project.stack.map((item) => (
-                <li key={item}>[ {item} ]</li>
-              ))}
-            </ul>
+      <header className="case-head">
+        <Link className="link case-back" href={`/#work-${slug}`}>
+          Back to the tour
+        </Link>
+        <h1
+          className="act-title"
+          data-long={project.title.length > 13 || undefined}
+        >
+          <span className="clip">
+            <span>{project.title}</span>
+          </span>
+        </h1>
+        <dl className="case-facts">
+          <div>
+            <dt>Made for</dt>
+            <dd>
+              {project.origin.label}
+              {project.origin.detail && `, ${project.origin.detail}`}
+            </dd>
           </div>
-        </header>
-        <div className="case-body">
-          {sections.map(
-            ([title, text]) =>
-              text && (
-                <section
-                  key={title}
-                  className="case-section"
-                  aria-label={title}
-                >
-                  <RevealTitle>{title}</RevealTitle>
-                  <DecryptText text={text} />
-                </section>
-              ),
-          )}
-          {project.previewImage && (
-            <section className="case-section" aria-labelledby="case-inside">
-              <h2 id="case-inside">Inside</h2>
-              <figure>
-                <Image
-                  className="case-preview"
-                  src={project.previewImage}
-                  alt={project.previewAlt ?? ""}
-                  sizes="(max-width: 1140px) 100vw, 1140px"
-                  width={1600}
-                  height={900}
-                />
-                {project.previewAlt && (
-                  <figcaption className="case-preview-caption">
-                    {project.previewAlt}
-                  </figcaption>
-                )}
-              </figure>
+          <div>
+            <dt>Role</dt>
+            <dd>{project.role}</dd>
+          </div>
+          <div>
+            <dt>Built with</dt>
+            <dd>{project.stack.join(", ")}</dd>
+          </div>
+        </dl>
+      </header>
+      <div className="case-body" data-flow="" data-reading="">
+        <p className="case-summary">{project.summary}</p>
+        <Image
+          src={project.coverImage}
+          alt={project.coverAlt}
+          width={1600}
+          height={1000}
+          sizes="(max-width: 767px) 92vw, 88vw"
+        />
+        {caseStudy && (
+          <div className="case-story">
+            <section>
+              <h2>The problem</h2>
+              <p>{caseStudy.problem}</p>
             </section>
+            <section>
+              <h2>What we made</h2>
+              <p>{caseStudy.process}</p>
+            </section>
+            <section>
+              <h2>Where it stands</h2>
+              <p>{caseStudy.result}</p>
+            </section>
+          </div>
+        )}
+        {project.previewImage && (
+          <Image
+            src={project.previewImage}
+            alt={project.previewAlt ?? ""}
+            width={1600}
+            height={1000}
+            sizes="(max-width: 767px) 92vw, 88vw"
+          />
+        )}
+        <div className="act-links">
+          {links.live && (
+            <a className="button" href={links.live}>
+              <Roll>Open the live project</Roll>
+            </a>
           )}
-          {caseStudy?.images?.map(({ src, alt }) => (
-            <Image
-              className="case-image"
-              key={src}
-              src={src}
-              alt={alt}
-              sizes="(max-width: 768px) 100vw, 1050px"
-              loading="lazy"
-              width={1200}
-              height={800}
-            />
-          ))}
-          {(project.links.live || project.links.source) && (
-            <div className="socials">
-              {project.links.live && (
-                <a href={project.links.live}>Live project ↗</a>
-              )}
-              {project.links.source && (
-                <a href={project.links.source}>Source code ↗</a>
-              )}
-            </div>
+          {links.source && (
+            <a className={links.live ? "link" : "button"} href={links.source}>
+              Read the source
+            </a>
           )}
         </div>
-      </article>
+      </div>
+      <Link className="case-next" href={`/work/${next.slug}`}>
+        <span>Next project</span>
+        <strong data-long={next.title.length > 13 || undefined}>
+          <Roll>{next.title}</Roll>
+        </strong>
+      </Link>
     </main>
   );
 }

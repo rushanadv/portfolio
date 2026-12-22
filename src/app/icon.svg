@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <style>
-    @keyframes pulse { 50% { opacity: .43 } }
-    @media (prefers-reduced-motion: no-preference) {
-      .block { animation: pulse 2.4s steps(1, end) infinite }
-    }
-  </style>
-  <rect width="64" height="64" rx="12" fill="#050607"/>
-  <rect class="block" x="20" y="12" width="24" height="40" rx="2" fill="#6cf6ff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0b0a0d"/><path fill="#f3efe9" d="M9 50V14h15c8 0 12 4 12 11 0 5-2 8-6 10l8 15h-9l-7-13h-5v13zm8-20h6c3 0 5-1 5-4s-2-5-5-5h-6zM41 50v-7h14v7z"/></svg>

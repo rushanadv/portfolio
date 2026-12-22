@@ -1,100 +1,44 @@
-import { MotionMarquee } from "@/components/sections/interludes/Interludes";
 import type { Metadata } from "next";
-import { site, socialLinks } from "@/content/site";
+import { About } from "@/components/About";
+import { Commits } from "@/components/Commits";
+import { Contact } from "@/components/Contact";
+import { Hero } from "@/components/Hero";
+import { Proof } from "@/components/Proof";
+import { Robotics } from "@/components/Robotics";
+import { Work } from "@/components/Work";
+import { site } from "@/content/site";
+import { getGithubContributions } from "@/lib/githubContributions";
 import { siteOrigin } from "@/lib/siteUrl";
-import { getGithubStats } from "@/lib/githubStats";
-import {
-  contributionUsername,
-  getGithubContributions,
-} from "@/lib/githubContributions";
-import { findAvatarAssets } from "@/lib/findAvatarAssets";
-import { About } from "@/components/sections/about/About";
-import { Experience } from "@/components/sections/soon/Experience";
-import { Footer } from "@/components/sections/contact/Footer";
-import { Hero } from "@/components/sections/hero/Hero";
-import { SiteInterface } from "@/components/shell/SiteInterface";
-import { Stack } from "@/components/sections/soon/Stack";
-import { DoNotPress } from "@/components/sections/contact/DoNotPress";
-import { Terminal } from "@/components/sections/contact/Terminal";
-import { WorkDeck } from "@/components/sections/work/WorkDeck";
-import { SignalTerrain } from "@/components/sections/terrain/SignalTerrain";
-
-import { OpenSource } from "@/components/sections/open-source/OpenSource";
-import { Robotics } from "@/components/sections/robotics/Robotics";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-// Keep the rendered hero in step with the hourly GitHub contributions cache.
-export const revalidate = 3600;
-
 export default async function Home() {
-  const [github, calendar] = await Promise.all([
-    getGithubStats(),
-    getGithubContributions(),
-  ]);
-  const firstNewChapter = calendar ? 5 : 4;
-  const chapter = (offset: number) =>
-    String(firstNewChapter + offset).padStart(2, "0");
-  const avatarAssets = findAvatarAssets();
+  const calendar = await getGithubContributions();
   const person = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: site.name,
     jobTitle: site.role,
-    description: site.bio,
+    description: site.statement,
     url: siteOrigin.href,
-    ...(avatarAssets.some(({ kind }) => kind === "portrait")
-      ? { image: new URL(site.avatar.image, siteOrigin).href }
-      : {}),
-    sameAs: socialLinks
-      .map(({ href }) => href)
-      .filter((href) => /^https?:\/\//.test(href)),
+    image: new URL(site.portrait, siteOrigin).href,
+    sameAs: [site.github],
   };
   return (
-    <>
+    <main id="main" tabIndex={-1}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(person).replace(/</g, "\u003c"),
+          __html: JSON.stringify(person).replace(/</g, "\\u003c"),
         }}
       />
-      <noscript>
-        <style>{".boot { display: none }"}</style>
-      </noscript>
-      <a className="skip-content" href="#main">
-        Skip to content
-      </a>
-      <SiteInterface
-        githubStatus={github.status}
-        avatarAssets={avatarAssets}
-        calendar={calendar}
-      />
-      <main id="main" className="content-layer" tabIndex={-1}>
-        <Hero contributions={github.contributions} />
-        <div className="scroll-tunnel" aria-hidden="true" />
-        <About />
-        <MotionMarquee />
-        <WorkDeck />
-        {calendar && (
-          <SignalTerrain calendar={calendar} username={contributionUsername} />
-        )}
-        <OpenSource chapter={chapter(0)} />
-        <Robotics chapter={chapter(1)} />
-        {site.stackComingSoon && site.experience.length === 0 ? (
-          <div className="coming-soon-band">
-            <Stack chapter={chapter(2)} />
-            <Experience chapter={chapter(3)} />
-          </div>
-        ) : (
-          <>
-            <Stack chapter={chapter(2)} />
-            <Experience chapter={chapter(3)} />
-          </>
-        )}
-        <Terminal chapter={chapter(4)} />
-        <DoNotPress />
-      </main>
-      <Footer />
-    </>
+      <Hero />
+      <About />
+      <Work />
+      {calendar && <Commits calendar={calendar} />}
+      <Robotics />
+      <Proof />
+      <Contact />
+    </main>
   );
 }
