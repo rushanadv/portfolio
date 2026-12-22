@@ -2,20 +2,33 @@
 
 import { gsap } from "gsap";
 import Lenis from "lenis";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import type { ContributionDay } from "@/lib/contributionData";
-import { sceneIndex } from "@/content/scenes";
+import { sceneIndex, scenes } from "@/content/scenes";
 import {
+  cover,
   enter,
   measureStage,
   pinScene,
+  release,
   stage,
   updateStage,
   paintStage,
 } from "@/lib/stage";
+import { site } from "@/content/site";
 import { loaded } from "@/lib/loading";
 import { play } from "@/lib/sound";
+
+/** The scene a link on this site leads to. */
+function sceneOf({ pathname, hash }: URL) {
+  const [, page, slug] = pathname.split("/");
+  if (page === "robot") return "duel";
+  if (page === "work") return slug ?? site.projects[0].slug;
+  if (page) return "hero";
+  const id = hash.replace(/^#(work-)?/, "");
+  return id === "work" ? site.projects[0].slug : id || "hero";
+}
 
 /** The persistent layer behind every page: smooth scroll, the character field and its colours. */
 export function Experience({
@@ -27,6 +40,7 @@ export function Experience({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pathname = usePathname();
+  const router = useRouter();
   const first = useRef(true);
   const lenis = useRef<Lenis>(null);
   const days = useMemo<ContributionDay[]>(
@@ -110,6 +124,55 @@ export function Experience({
     };
     document.addEventListener("pointerover", hover);
 
+    // Every link inside the site turns the page with the same rising sheet.
+    let late = 0;
+    const turn = (event: MouseEvent) => {
+      const link = (event.target as Element).closest?.("a");
+      if (
+        !link?.href ||
+        event.defaultPrevented ||
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        link.target ||
+        link.className === "skip"
+      )
+        return;
+      const url = new URL(link.href);
+      if (url.origin !== location.origin) return;
+      const id = sceneOf(url);
+      if (!scenes.some((scene) => scene.id === id)) return;
+      const here = url.pathname === location.pathname;
+      if (here && url.pathname !== "/") return;
+      const place = here
+        ? document.getElementById(url.hash.slice(1) || "top")
+        : null;
+      if (here && !place) return;
+      const to = url.pathname + url.hash;
+      const covered = cover(id, () => {
+        if (!place) {
+          router.push(to);
+          // If the next page never comes, give this one back.
+          late = window.setTimeout(release, 8000);
+          return;
+        }
+        history.pushState(null, "", to);
+        scroll.scrollTo(place, { immediate: true, force: true });
+        place.tabIndex = -1;
+        place.focus({ preventScroll: true });
+        measureStage();
+        pinScene(null);
+        release();
+      });
+      if (!covered) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!place) router.prefetch(to);
+    };
+    window.addEventListener("click", turn, true);
+
     // Tabbing to a project that is off stage brings it on stage.
     const focus = (event: FocusEvent) => {
       const act = (event.target as Element).closest<HTMLElement>(
@@ -129,6 +192,8 @@ export function Experience({
 
     return () => {
       stopped = true;
+      clearTimeout(late);
+      window.removeEventListener("click", turn, true);
       document.removeEventListener("pointerover", hover);
       document.removeEventListener("focusin", focus);
       gsap.ticker.remove(tick);
@@ -138,13 +203,17 @@ export function Experience({
       field?.stop();
       root.classList.remove("field-on");
     };
-  }, [days]);
+  }, [days, router]);
 
   useEffect(() => {
     lenis.current?.resize();
+    release();
     measureStage();
     const page = document.querySelector<HTMLElement>("[data-pin]");
-    pinScene(page?.dataset.pin ?? null, first.current);
+    pinScene(page?.dataset.pin ?? null, {
+      instant: first.current,
+      soft: false,
+    });
     first.current = false;
   }, [pathname]);
 

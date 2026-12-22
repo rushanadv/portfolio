@@ -2,7 +2,7 @@
 
 ## Concept card
 
-- **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 22,000 characters forms his face, then reshapes itself into each thing he has built.
+- **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 26,000 characters forms his face, then reshapes itself into each thing he has built.
 - **Metaphor:** source code as clay.
 - **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a sword, a planet, wheat, a die, a heart, a year of commits and three robots, then return to his face.
 - **Emotion:** "something is looking at me, and it is made of code."
@@ -11,15 +11,16 @@
 
 ## System
 
-- **Colour:** each scene owns the whole screen (ground, ink, and a two-tone ramp for the characters). All of it is in `src/content/scenes.ts`. The frame loop blends `--ground` and `--ink` on `<html>`, so text always follows.
+- **Colour:** each scene owns the whole screen (ground, ink, and a two-tone ramp for the characters). All of it is in `src/content/scenes.ts`. Every section carries its own `--ground` and `--ink`, and the frame loop sets those of `<html>` and the header.
 - **Type:** Archivo variable only. Weight 750 to 850 and width 62 to 88% for display, normal width for reading. Size, not a second family, makes the hierarchy.
 - **Shape:** square corners, no borders, no shadows.
 - **Motion:** one ease, `--out`. Titles slide in a mask with the scroll. Screenshot cards cross the stage from right to left while turning. Links roll to a copy of themselves.
+- **Handover:** one gesture for every change of scene or page. A sheet of the next colour rises from the bottom. Its edge is made of characters, light ones first and then heavier until it is solid, and each line of the old shape is picked up as the edge passes. The old words are covered, never faded through a mixed colour, so text always lies on its own ground. Scrolling moves the sheet by hand; links run it in 0.7 seconds and then change the page. When the colour stays the same, a line of type runs up instead. When the shape stays the same, it is a plain camera move.
 - **At rest:** the shape breathes and turns slowly, and follows the pointer.
 - **Sound:** on by default. It starts as the page loads where the browser allows that. Elsewhere it starts at the first press or key, and nothing downloads before then. The choice is remembered. Each object has its own sound and the music filter changes per scene.
 
 - **Preloader:** a sheet of paper lies on the hero and runs through the colours of the projects, tile by tile. Tall loose characters are struck down into the name, letter by letter, as the fonts, the engine and the portrait really load. Each letter lands in the exact place it has on the page. Then the paper falls apart into the characters that become the face. About 2.6 seconds, on the home page only. No spot on the screen may flash more than three times a second.
-- **Characters:** real ASCII art. Each character has as much ink as its spot has light, and edges are drawn with strokes that run along them. Shapes are set line by line from the top, and each character lights up as it lands.
+- **Characters:** about half chance, half light (`clarity` in `src/lib/glyphs.ts`). Chance gives the grain, which is the personality; light keeps the picture readable. Fully tone-matched ASCII art looked too clean, and pure chance too muddy. Each character lights up as it lands.
 - **Introduction:** the face comes so close that it fills the side of the screen and reaches under the words, where it fades. It brightens from the top down as far as the visitor has read.
 - **Contact:** the visitor writes, and the site is made of what they write. The headline is a skyline that waves, hears the music and grows near the pointer. Each typed letter slams down huge, flies into the face and stays there as one of its characters until the page is reloaded. Sending takes the face apart and sets it again. Nothing typed leaves the page before "Send it".
 - **Face:** the portrait never parts around the pointer. Only objects do. It hears the music: each drum hit sends a ring of light out through the characters, at most about two a second, and no character leaves its place.

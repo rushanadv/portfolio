@@ -56,8 +56,8 @@ export const scenes: Scene[] = [
     ground: "#1a1210",
     wide: { x: 0.72, y: -0.62, s: 3.1, r: -0.3 },
     tall: { x: 0.5, y: -0.1, s: 1.7, r: -0.3 },
-    alpha: 0.62,
-    tallAlpha: 0.4,
+    alpha: 0.52,
+    tallAlpha: 0.38,
     tone: 900,
   },
   {

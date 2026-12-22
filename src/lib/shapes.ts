@@ -1,7 +1,7 @@
 import type { ContributionDay } from "./contributionData";
 import { site } from "@/content/site";
 import type { Scene } from "@/content/scenes";
-import { glyphFor, strokeFor } from "./glyphs";
+import { glyphFor } from "./glyphs";
 import { machines, type Machine, type Mover, type Pen } from "./machines";
 
 export interface Shape {
@@ -84,12 +84,11 @@ function finish(dots: Dot[], count: number, scene: Scene): Shape {
 
 /**
  * Typeset an image: one character per cell on a regular grid, like lines of
- * text. Each character has as much ink as its cell has light, and edges are
- * drawn with strokes that run along them.
+ * text. Heavier characters are likelier where there is more light.
  */
 async function fromImage(scene: Scene, count: number): Promise<Shape> {
   const portrait = scene.shape === "portrait";
-  const size = count < 15000 ? 640 : 960;
+  const size = count < 15000 ? 800 : 1200;
   const [image, depth] = await Promise.all([
     pixels(portrait ? site.portrait : `/img/objects/${scene.shape}.webp`, size),
     portrait ? pixels(site.portraitDepth, size) : null,
@@ -125,7 +124,6 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
   const unit = 2 / Math.max(width, height);
   const lo = rgb(scene.lo);
   const hi = rgb(scene.hi);
-  const next = random(count);
   const dots: Dot[] = [];
   for (let y = cell / 2; y < height; y += cell)
     for (let x = cell / 2; x < width; x += cell) {
@@ -136,18 +134,8 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
       // Push each cell away from its surroundings, so features stay crisp.
       const crisp = Math.max(
         0,
-        plain + (plain - light(x, y, cell * 3.5)) * 0.45,
+        plain + (plain - light(x, y, cell * 3.5)) * 0.3,
       );
-      const across =
-        light(x + cell * 0.6, y, cell / 2) - light(x - cell * 0.6, y, cell / 2);
-      const down =
-        light(x, y + cell * 0.6, cell / 2) - light(x, y - cell * 0.6, cell / 2);
-      const edge =
-        Math.hypot(across, down) > 0.05 + plain * 0.22
-          ? strokeFor(Math.atan2(across, -down))
-          : 0;
-      // Even areas mix neighbouring characters, or they would read as stripes.
-      const grain = (next() - 0.5) * 0.2;
       const px = (x - width / 2) * unit;
       const py = (height / 2 - y) * unit;
       if (depth) {
@@ -167,7 +155,7 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
           lift(data[i]),
           lift(data[i + 1]),
           lift(data[i + 2]),
-          edge || glyphFor(0.2 + crisp * 1.15 + grain),
+          glyphFor(0.2 + crisp * 1.15),
         ]);
       } else {
         const tone = Math.min(1, Math.pow(crisp, 0.8) * 1.15);
@@ -175,11 +163,11 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
           px,
           py,
           (plain - 0.4) * 0.22,
-          cell * unit * (0.95 + tone * 0.8),
+          cell * unit * (0.85 + tone * 0.92),
           lo[0] + (hi[0] - lo[0]) * tone,
           lo[1] + (hi[1] - lo[1]) * tone,
           lo[2] + (hi[2] - lo[2]) * tone,
-          edge || glyphFor(0.12 + tone + grain),
+          glyphFor(0.12 + tone),
         ]);
       }
     }
