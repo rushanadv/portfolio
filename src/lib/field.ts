@@ -1,27 +1,24 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
   Color,
-  LinearFilter,
-  LinearMipmapLinearFilter,
   NormalBlending,
   PerspectiveCamera,
   Points,
   Scene as ThreeScene,
   ShaderMaterial,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderer,
 } from "three";
 import { scenes, type Pose } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { buildShape, type Shape } from "./shapes";
-import { hum, play, readLevel } from "./sound";
+import { atlas } from "./glyphs";
+import { hearMusic, hum, play, readLevel } from "./sound";
 import { paintStage, stage, updateStage } from "./stage";
 
-const letters =
-  "RUSHANADVI0123456789{}()<>[]/=+*&#%$@;:abcdefghijklmnopqrstuvwxy";
 const cameraZ = 4;
 
 const vertexShader = /* glsl */ `
@@ -29,6 +26,9 @@ const vertexShader = /* glsl */ `
   attribute vec3 colorA, colorB;
   uniform float uMix, uForm, uTime, uLevel, uPixels, uPress, uVelocity, uAlphaA, uAlphaB;
   uniform vec2 uPointer, uLook;
+  uniform vec3 uMusic;
+  uniform vec4 uBeats;
+  uniform float uFace, uLive;
   uniform vec4 uPoseA, uPoseB;
   varying vec3 vColor;
   varying float vGlyph, vAlpha;
@@ -63,6 +63,16 @@ const vertexShader = /* glsl */ `
     p.z += wave * (0.012 + uLevel * 0.13);
     p.y += uVelocity * (seed.z - 0.5) * 0.35;
 
+    // The face hears the music: every drum hit sends a ring of larger, brighter
+    // characters out from the middle. Nothing leaves its place, so it stays a face.
+    vec2 rest = mix(placeA.xy, placeB.xy, m);
+    float reach = length(rest * vec2(1.15, 0.9));
+    vec4 rings = vec4(reach) - uBeats * 1.5;
+    vec4 glow = exp(-rings * rings * 42.0) * (1.0 - smoothstep(0.15, 1.0, uBeats));
+    float ring = min(1.0, glow.x + glow.y + glow.z + glow.w) * uFace;
+    float shine = step(0.86, fract(seed.y * 7.0 + floor(uTime * 9.0) * 0.137)) * uMusic.z * uFace;
+    p.z += (ring * 0.09 + uMusic.x * 0.07 * (1.0 - smoothstep(0.0, 0.9, reach))) * uFace;
+
     // The pointer parts the text.
     vec2 away = p.xy - uPointer;
     float near = exp(-dot(away, away) * 26.0) * uPress;
@@ -72,13 +82,16 @@ const vertexShader = /* glsl */ `
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * view;
     float size = mix(placeA.w * uPoseA.z, placeB.w * uPoseB.z, m);
-    size = mix(0.026, size, gather) * (1.0 + near * 0.9 + uLevel * 0.35);
+    size = mix(0.026, size, gather) * (1.0 + near * 0.9 + uLevel * 0.35 + ring * 0.55 + shine * 0.5 + uMusic.x * uFace * 0.12);
     gl_PointSize = max(1.5, size * uPixels / -view.z);
 
     float churn = max(max(air, 1.0 - gather), near);
     float base = floor(seed.w * 64.0);
     vGlyph = mod(base + floor(uTime * (2.0 + seed.y * 7.0)) * step(0.08, churn) * (1.0 + floor(seed.z * 5.0)), 64.0);
-    vColor = mix(colorA, colorB, m);
+    // Light, never a new hue: the gain stops where the brightest channel is full.
+    vec3 own = mix(colorA, colorB, m);
+    float gain = 1.0 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
+    vColor = own * min(gain, 1.0 / max(0.001, max(own.r, max(own.g, own.b))));
     vAlpha = mix(uAlphaA, uAlphaB, m) * mix(0.55, 1.0, gather)
       * smoothstep(0.0002, 0.003, size);
   }
@@ -97,28 +110,6 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(vColor, alpha);
   }
 `;
-
-function atlas() {
-  const canvas = document.createElement("canvas");
-  const size = 64;
-  canvas.width = canvas.height = size * 8;
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `800 ${size * 0.92}px ui-monospace, Menlo, Consolas, monospace`;
-  for (let i = 0; i < 64; i++)
-    context.fillText(
-      letters[i],
-      (i % 8) * size + size / 2,
-      Math.floor(i / 8) * size + size * 0.54,
-    );
-  const texture = new CanvasTexture(canvas);
-  texture.flipY = false;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  return texture;
-}
 
 export async function startField(
   canvas: HTMLCanvasElement,
@@ -202,6 +193,12 @@ export async function startField(
     uFade: { value: 1 },
     uPointer: { value: new Vector2(9, 9) },
     uLook: { value: new Vector2() },
+    uFace: { value: 0 },
+    /** 1 while music plays: the face rests a little darker, so hits show. */
+    uLive: { value: 0 },
+    uMusic: { value: new Vector3() },
+    /** Seconds since each of the last four drum hits. */
+    uBeats: { value: new Vector4(9, 9, 9, 9) },
     uPoseA: { value: new Vector4() },
     uPoseB: { value: new Vector4() },
   };
@@ -262,9 +259,16 @@ export async function startField(
 
   /** Seconds each machine has been running, and how much power it has. */
   const running = new Map<number, { time: number; power: number }>();
+  let humming = "";
   const operate = (delta: number) => {
     const { from, to, mix } = stage;
     let loud: { name: string; volume: number } | null = null;
+    const settle = () => {
+      if (humming && humming !== loud?.name) hum(humming, 0);
+      humming = loud?.name ?? "";
+      if (loud) hum(loud.name, loud.volume);
+    };
+    if (stage.fade < 0.01) return settle();
     for (const [index, side, share] of [
       [from, "A", from === to ? 1 : 1 - mix],
       [to, "B", from === to ? 0 : mix],
@@ -304,9 +308,10 @@ export async function startField(
           if (when >= start && when < end) void play(name, volume);
       }
     }
-    hum(loud?.name ?? null, loud?.volume ?? 0);
+    settle();
   };
 
+  let beatsSeen = 0;
   let previousY = window.scrollY;
   let slow = 0;
   let stopped = false;
@@ -344,6 +349,16 @@ export async function startField(
     const face =
       (scenes[from].shape === "portrait" ? 1 - mix : 0) +
       (scenes[to].shape === "portrait" ? mix : 0);
+    uniforms.uFace.value = face * stage.form;
+    const heard = hearMusic(time);
+    uniforms.uMusic.value.set(heard.bass, heard.mid, heard.high);
+    uniforms.uLive.value +=
+      ((heard.playing ? 1 : 0) - uniforms.uLive.value) * 0.03;
+    const beats = uniforms.uBeats.value.addScalar(delta);
+    if (heard.beats !== beatsSeen) {
+      beatsSeen = heard.beats;
+      beats.set(0, beats.x, beats.y, beats.z);
+    }
     const push = face > 0.02 ? 0 : press;
     uniforms.uPress.value += (push - uniforms.uPress.value) * 0.09;
     uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-12 * delta));
@@ -388,7 +403,7 @@ export async function startField(
     frame,
     stop() {
       stopped = true;
-      hum(null, 0);
+      if (humming) hum(humming, 0);
       observer.disconnect();
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);

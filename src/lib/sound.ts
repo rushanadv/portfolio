@@ -1,4 +1,4 @@
-/** Web Audio engine. Nothing is fetched until the visitor turns sound on. */
+/** Web Audio engine. Nothing is fetched until the visitor first touches the page. */
 
 const LOOP_START = 0.5;
 const LOOP_LENGTH = 102.88;
@@ -10,7 +10,12 @@ let master: GainNode;
 let tone: BiquadFilterNode;
 let analyser: AnalyserNode;
 let bins: Uint8Array<ArrayBuffer>;
-let on = false;
+let ear: AnalyserNode;
+let spectrum: Uint8Array<ArrayBuffer>;
+/** What the visitor wants. */
+let on = true;
+/** Whether the browser has let us start. */
+let awake = false;
 let level = 0;
 let suspendTimer = 0;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
@@ -47,6 +52,7 @@ async function startMusic() {
   gain.gain.setValueAtTime(0, context.currentTime);
   gain.gain.linearRampToValueAtTime(0.6, context.currentTime + 5);
   source.connect(gain).connect(tone);
+  gain.connect(ear);
   source.start(0, LOOP_START);
 }
 
@@ -65,7 +71,13 @@ function create() {
   tone.connect(master);
   master.connect(analyser);
   analyser.connect(context.destination);
-  void startMusic();
+  // Listens to the music alone, before the filter, so the face hears every beat.
+  ear = context.createAnalyser();
+  ear.fftSize = 1024;
+  ear.smoothingTimeConstant = 0.3;
+  ear.minDecibels = -90;
+  ear.maxDecibels = -8;
+  spectrum = new Uint8Array(ear.frequencyBinCount);
 }
 
 function fade(value: number, seconds: number) {
@@ -74,19 +86,57 @@ function fade(value: number, seconds: number) {
   master.gain.setTargetAtTime(value, now, seconds / 3);
 }
 
+/** Start the engine. Browsers allow it only after the visitor has clicked or pressed a key. */
+function wake() {
+  if (!on || awake) return;
+  if (!context) create();
+  awake = true;
+  void context!.resume();
+  fade(1, 0.6);
+  void startMusic();
+}
+
 export function setSound(next: boolean) {
-  if (next === on) return;
-  if (next && !context) create();
-  on = next;
-  clearTimeout(suspendTimer);
-  if (next) {
-    void context!.resume();
-    fade(1, 0.6);
-  } else {
-    fade(0, 0.5);
-    suspendTimer = window.setTimeout(() => void context!.suspend(), 900);
+  try {
+    localStorage.setItem("sound", next ? "on" : "off");
+  } catch {}
+  if (next && !awake) {
+    on = true;
+    wake();
+  } else if (next !== on) {
+    on = next;
+    clearTimeout(suspendTimer);
+    if (next) {
+      void context!.resume();
+      fade(1, 0.6);
+    } else if (awake) {
+      fade(0, 0.5);
+      suspendTimer = window.setTimeout(() => void context!.suspend(), 900);
+    }
   }
   listeners.forEach((listener) => listener());
+}
+
+/** Sound is on unless the visitor has turned it off. It starts at their first touch of the page. */
+export function armSound() {
+  try {
+    if (localStorage.getItem("sound") === "off") {
+      on = false;
+      listeners.forEach((listener) => listener());
+    }
+  } catch {}
+  const events = ["pointerup", "keydown", "click"] as const;
+  const start = (event: Event) => {
+    if (awake) return disarm();
+    // These buttons decide about sound themselves.
+    if ((event.target as Element).closest?.("[data-sound]")) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    wake();
+  };
+  const disarm = () =>
+    events.forEach((name) => window.removeEventListener(name, start));
+  events.forEach((name) => window.addEventListener(name, start));
+  return disarm;
 }
 
 export const soundOn = () => on;
@@ -97,7 +147,7 @@ export function subscribeSound(listener: () => void) {
 }
 
 export async function play(name: string, volume = 0.5) {
-  if (!on || document.hidden) return;
+  if (!on || !awake || document.hidden) return;
   const asked = context!.currentTime;
   const buffer = await load(name);
   // Skip a cue that arrives too late to match what is on screen.
@@ -110,30 +160,34 @@ export async function play(name: string, volume = 0.5) {
   source.start();
 }
 
-let humming: {
-  name: string;
+interface Hum {
   gain: GainNode;
   source: AudioBufferSourceNode;
-} | null = null;
-let humVolume = 0;
-let humAsked = "";
+  volume: number;
+  rate: number;
+}
+const hums = new Map<string, Hum | "loading">();
 
-/** Keep one machine loop running at this volume. Called every frame. */
-export function hum(name: string | null, volume: number) {
-  if (!context) return;
-  if (humming && humming.name !== name) {
-    const { gain, source } = humming;
-    gain.gain.setTargetAtTime(0, context.currentTime, 0.15);
-    source.stop(context.currentTime + 1);
-    humming = null;
+/** Hold a machine loop at this volume and speed. Call every frame; volume 0 ends it. */
+export function hum(name: string, volume: number, rate = 1) {
+  if (!context || !awake) return;
+  const current = hums.get(name);
+  if (volume < 0.005) {
+    if (current && current !== "loading") {
+      current.gain.gain.setTargetAtTime(0, context.currentTime, 0.15);
+      current.source.stop(context.currentTime + 1);
+    }
+    hums.delete(name);
+    return;
   }
-  humAsked = name ?? "";
-  if (!name || !on) return;
-  if (!humming) {
+  if (!on || current === "loading") return;
+  if (!current) {
+    hums.set(name, "loading");
     void load(name).then((buffer) => {
-      if (!buffer || !context || humming || humAsked !== name) return;
-      const source = context.createBufferSource();
-      const gain = context.createGain();
+      if (hums.get(name) !== "loading") return;
+      if (!buffer) return void hums.delete(name);
+      const source = context!.createBufferSource();
+      const gain = context!.createGain();
       source.buffer = buffer;
       source.loop = true;
       // Each file repeats its start at its end, so both points avoid MP3 padding.
@@ -142,14 +196,21 @@ export function hum(name: string | null, volume: number) {
       gain.gain.value = 0;
       source.connect(gain).connect(master);
       source.start(0, 0.2);
-      humming = { name, gain, source };
-      humVolume = 0;
+      hums.set(name, { gain, source, volume: 0, rate: 1 });
     });
     return;
   }
-  if (Math.abs(volume - humVolume) > 0.01) {
-    humVolume = volume;
-    humming.gain.gain.setTargetAtTime(volume, context.currentTime, 0.12);
+  if (Math.abs(volume - current.volume) > 0.01) {
+    current.volume = volume;
+    current.gain.gain.setTargetAtTime(volume, context.currentTime, 0.12);
+  }
+  if (Math.abs(rate - current.rate) > 0.01) {
+    current.rate = rate;
+    current.source.playbackRate.setTargetAtTime(
+      rate,
+      context.currentTime,
+      0.08,
+    );
   }
 }
 
@@ -165,7 +226,7 @@ export function setTone(frequency: number) {
 /** Current loudness of the low end, 0 to 1. Read once per frame. */
 export function readLevel() {
   let target = 0;
-  if (on && context) {
+  if (on && awake) {
     analyser.getByteFrequencyData(bins);
     for (let i = 1; i < 14; i++) target += bins[i];
     target /= 13 * 255;
@@ -174,9 +235,54 @@ export function readLevel() {
   return level;
 }
 
+/** The music as the face hears it. Every value is 0 to 1; `beats` counts the drum hits. */
+export const music = { bass: 0, mid: 0, high: 0, beats: 0, playing: false };
+const peaks = { bass: 0.001, mid: 0.001, high: 0.001, hit: 0.001 };
+/** The analyser answers in decibels; loudness is easier to compare. */
+const loudness = Float32Array.from({ length: 256 }, (_, value) =>
+  value ? Math.pow(10, ((value / 255) * 82 - 82) / 20) : 0,
+);
+const heardBefore = new Float32Array(512);
+let lastBeat = 0;
+
+/** Listen once per frame. */
+export function hearMusic(now: number) {
+  const playing = on && awake && context!.state === "running";
+  music.playing = playing;
+  if (playing) ear.getByteFrequencyData(spectrum);
+  // Measure against the loudest recent moment, so quiet passages still move.
+  const against = (name: keyof typeof peaks, value: number) => {
+    peaks[name] = Math.max(0.001, value, peaks[name] * 0.997);
+    return value / peaks[name];
+  };
+  const band = (name: "bass" | "mid" | "high", from: number, to: number) => {
+    let sum = 0;
+    if (playing) for (let i = from; i < to; i++) sum += loudness[spectrum[i]];
+    const value = playing ? against(name, sum / (to - from)) : 0;
+    music[name] += (value - music[name]) * (value > music[name] ? 0.6 : 0.1);
+  };
+  band("bass", 1, 5);
+  band("mid", 8, 40);
+  band("high", 90, 220);
+  // A drum hit is a sudden rise, wherever in the spectrum it is. Never more
+  // than about two rings a second, so the light does not flash.
+  if (!playing) return music;
+  let rise = 0;
+  for (let i = 1; i < 220; i++) {
+    const value = Math.sqrt(loudness[spectrum[i]]);
+    rise += Math.max(0, value - heardBefore[i]);
+    heardBefore[i] = value;
+  }
+  if (against("hit", rise) > 0.4 && now - lastBeat > 0.42) {
+    lastBeat = now;
+    music.beats++;
+  }
+  return music;
+}
+
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
-    if (!on || !context) return;
+    if (!on || !awake || !context) return;
     void (document.hidden ? context.suspend() : context.resume());
   });
 }

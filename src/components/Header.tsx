@@ -5,12 +5,19 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { site } from "@/content/site";
-import { readLevel, setSound, soundOn, subscribeSound } from "@/lib/sound";
+import {
+  armSound,
+  readLevel,
+  setSound,
+  soundOn,
+  subscribeSound,
+} from "@/lib/sound";
 import { Roll } from "./Roll";
 
 function SoundToggle() {
-  const on = useSyncExternalStore(subscribeSound, soundOn, () => false);
+  const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
   const bars = useRef<HTMLSpanElement>(null);
+  useEffect(armSound, []);
   useEffect(() => {
     if (!on) return;
     const element = bars.current!;
@@ -32,6 +39,7 @@ function SoundToggle() {
     <button
       type="button"
       className="sound"
+      data-sound=""
       aria-pressed={on}
       onClick={() => setSound(!on)}
     >
