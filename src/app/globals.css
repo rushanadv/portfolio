@@ -125,6 +125,15 @@
     position: relative;
     z-index: 1;
   }
+  .can-hold {
+    cursor: grab;
+  }
+  .holding {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
 
   .clip {
     display: block;
@@ -377,31 +386,20 @@
   .loader b {
     display: inline-block;
     font-weight: inherit;
-    opacity: 0;
-    transform-origin: 50% 88%;
-  }
-  .loader em {
-    position: absolute;
-    inset: 0;
-    text-align: center;
-    font-style: normal;
-    transform-origin: 50% 88%;
-    scale: 1 var(--h, 1);
-    transition: scale 0.09s linear;
+    scale: 1 var(--h, 0);
+    transform-origin: 50% var(--from, 88%);
   }
   .loader i[data-set] b {
-    opacity: 1;
+    scale: 1;
     animation: strike 0.42s var(--out);
-  }
-  .loader i[data-set] em {
-    display: none;
   }
   .loader[data-measure] b {
     animation: none !important;
+    scale: 1 !important;
   }
   @keyframes strike {
     from {
-      transform: scale(0.8, 5);
+      transform: scale(1, var(--peak, 2));
     }
     35% {
       transform: scale(1.12, 0.62);
@@ -731,6 +729,22 @@
     .act-card:hover img {
       scale: 1.05;
     }
+  }
+
+  /* Said once, beside the first object, until the visitor has done it. */
+  .hold-hint {
+    position: absolute;
+    top: 76svh;
+    left: 70%;
+    translate: -50% 0;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 5);
+    transition: visibility 0s 0.2s;
+  }
+  html:not(.field-on) .hold-hint,
+  .has-held .hold-hint {
+    visibility: hidden;
   }
 
   /* Commits */
@@ -1645,6 +1659,10 @@
 
   /* Tall screens: the characters take the place of the small picture. */
   @media (max-aspect-ratio: 9/10) {
+    .hold-hint {
+      top: 58svh;
+      left: 50%;
+    }
     .exp .act-card {
       display: none;
     }

@@ -10,6 +10,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/field.ts`              | Draws the characters with three.js                                                                           |
 | `src/lib/sound.ts`              | Web Audio. Loads nothing until the browser allows sound                                                      |
 | `src/lib/machines.ts`           | The moving parts of the three robots, and the sounds they make                                               |
+| `src/lib/burst.ts`              | Press and hold: breaks an object into pieces, and tells a hold from a scroll                                 |
 | `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                            |
 | `src/lib/arena.ts`              | The robot game: world, driving, hits, collisions and camera. Loaded only on `/robot`                         |
 | `src/lib/robotModel.ts`         | The two 3D robots, built in code                                                                             |

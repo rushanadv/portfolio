@@ -17,10 +17,11 @@ import {
 } from "three";
 import { sceneIndex, scenes, type Pose, type Scene } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
+import { breakUp, pieces, touches, watchHold } from "./burst";
 import { buildShape, type Shape } from "./shapes";
 import { atlas, glyphOf } from "./glyphs";
 import { keepPace } from "./pace";
-import { hearMusic, hum, play, readLevel } from "./sound";
+import { hearMusic, hum, play, readLevel, setTone } from "./sound";
 import {
   edge,
   frontAt,
@@ -42,6 +43,9 @@ const vertexShader = /* glsl */ `
   uniform float uFace, uLive, uAbout, uRead, uClear;
   uniform vec3 uTaps[6];
   uniform float uFront, uSame;
+  attribute float piece;
+  uniform float uBurst, uBurstB, uImpact;
+  uniform vec3 uPieceAt[${pieces}], uPieceTo[${pieces}], uPieceTurn[${pieces}];
   uniform vec4 uPoseA, uPoseB;
   varying vec3 vColor;
   varying float vGlyph, vAlpha;
@@ -54,9 +58,25 @@ const vertexShader = /* glsl */ `
     return p * at.z + vec3(at.xy, 0.0);
   }
 
+  // Pulled apart: each piece moves and turns as one solid thing.
+  vec3 burst(vec3 p, float amount) {
+    if (amount == 0.0 || piece < -0.5) return p;
+    int k = int(piece + 0.5);
+    float drift = uTime * 0.9 + piece * 2.4;
+    vec3 turn = (uPieceTurn[k] + 0.09 * vec3(sin(drift), cos(drift * 0.8), sin(drift * 0.6))) * amount;
+    float angle = length(turn) + 1e-5;
+    vec3 axis = turn / angle;
+    vec3 v = p - uPieceAt[k];
+    v = v * cos(angle) + cross(axis, v) * sin(angle) + axis * dot(axis, v) * (1.0 - cos(angle));
+    vec3 to = uPieceTo[k] + 0.025 * vec3(cos(drift * 0.7), sin(drift), 0.0);
+    // A few crumbs come loose along the way.
+    vec3 crumb = step(0.95, seed.z) * (seed.yxw - 0.5) * vec3(1.1, 1.1, 1.4);
+    return uPieceAt[k] + v + (to + crumb) * amount;
+  }
+
   void main() {
-    vec3 a = pose(placeA.xyz, uPoseA);
-    vec3 b = pose(placeB.xyz, uPoseB);
+    vec3 a = pose(burst(placeA.xyz, uBurst * (1.0 - uBurstB)), uPoseA);
+    vec3 b = pose(burst(placeB.xyz, uBurst * uBurstB), uPoseB);
     // Typeset: the edge of the rising sheet picks up each line as it passes.
     float start = clamp(a.y * 0.5 + 0.5, 0.0, 1.0) * 0.44 + seed.x * 0.14;
     // The same shape in a new place is a camera move: nothing comes apart.
@@ -78,6 +98,9 @@ const vertexShader = /* glsl */ `
     // A character lights up as it lands.
     float set = min(m > 0.0 ? m : 1.0, gather);
     float land = smoothstep(0.6, 0.9, set) * (1.0 - smoothstep(0.9, 1.0, set));
+
+    // Snapped back together, the object rings.
+    land = max(land, uImpact * step(-0.5, piece) * (0.45 + 0.55 * seed.z));
 
     // At rest the surface breathes with the music.
     float wave = sin(p.x * 5.0 + uTime * 0.9) * cos(p.y * 4.0 - uTime * 0.7);
@@ -244,6 +267,10 @@ export async function startField(
       }
     }
   };
+  geometry.setAttribute(
+    "piece",
+    new BufferAttribute(new Float32Array(count).fill(-1), 1),
+  );
   const portrait = sceneIndex("contact");
   let boundA = first;
   let boundB = first;
@@ -283,6 +310,14 @@ export async function startField(
     uFront: { value: 9 },
     /** 1 when both scenes show the same shape. */
     uSame: { value: 0 },
+    /** How far the held object has come apart, and whether it is shape B. */
+    uBurst: { value: 0 },
+    uBurstB: { value: 0 },
+    /** Fades from 1 after the pieces hit each other. */
+    uImpact: { value: 0 },
+    uPieceAt: { value: Array.from({ length: pieces }, () => new Vector3()) },
+    uPieceTo: { value: Array.from({ length: pieces }, () => new Vector3()) },
+    uPieceTurn: { value: Array.from({ length: pieces }, () => new Vector3()) },
     uScreen: { value: new Vector2(1, 1) },
     uCell: { value: 16 },
     uLine: { value: 0 },
@@ -361,6 +396,86 @@ export async function startField(
   const setPose = (value: Vector4, pose: Pose) =>
     value.set(pose.x * aspect, pose.y, pose.s, pose.r ?? 0);
 
+  /** The object being pulled apart. The face and plain dust never are. */
+  const held = { index: -1, pull: 0, speed: 0, peak: 0, down: false };
+  const canHold = () => {
+    const { shape } = scenes[stage.from];
+    return (
+      stage.mix < 0.02 &&
+      stage.sweep < 0.02 &&
+      stage.form > 0.9 &&
+      stage.fade > 0.6 &&
+      shape !== "portrait" &&
+      shape !== "dust" &&
+      boundA === stage.from
+    );
+  };
+  const hold = watchHold({
+    hit(clientX, clientY) {
+      const shape = ready.get(stage.from);
+      if (!shape || !canHold()) return false;
+      const { x, y, z: size, w: turn } = uniforms.uPoseA.value;
+      const px = ((clientX / window.innerWidth) * 2 - 1) * aspect - x;
+      const py = 1 - (clientY / window.innerHeight) * 2 - y;
+      return touches(shape, px / size / Math.cos(turn), py / size);
+    },
+    start() {
+      if (!canHold()) return;
+      if (held.index !== stage.from || held.pull < 0.05) {
+        const piece = geometry.getAttribute("piece") as BufferAttribute;
+        breakUp(
+          ready.get(stage.from)!,
+          (geometry.getAttribute("placeA") as BufferAttribute)
+            .array as Float32Array,
+          piece.array as Float32Array,
+          uniforms.uPieceAt.value,
+          uniforms.uPieceTo.value,
+          uniforms.uPieceTurn.value,
+        );
+        piece.needsUpdate = true;
+      }
+      held.index = stage.from;
+      held.down = true;
+      held.peak = 0;
+      document.documentElement.classList.add("has-held");
+      void play("smash", 0.4);
+      // The music goes under water until the object is whole again.
+      setTone(420);
+    },
+    end() {
+      held.down = false;
+    },
+  });
+  const pull = (delta: number) => {
+    uniforms.uImpact.value *= Math.exp(-5.5 * delta);
+    if (held.index < 0) return;
+    if (held.down && stage.mix > 0.02) hold.stop();
+    // Off the stage altogether: there is nothing left to put together.
+    const gone = held.index !== boundA && held.index !== boundB;
+    // It opens with a slow heave and closes hard. Small steps keep the spring calm.
+    const [stiff, damp] = held.down ? [70, 11] : [260, 9];
+    for (let i = 0; i < 4; i++) {
+      held.speed +=
+        (((held.down ? 1 : 0) - held.pull) * stiff - held.speed * damp) *
+        (delta / 4);
+      held.pull += held.speed * (delta / 4);
+    }
+    held.peak = Math.max(held.peak, held.pull);
+    if (gone || (!held.down && held.pull <= 0)) {
+      if (!gone) {
+        const force = Math.min(1, held.peak);
+        uniforms.uImpact.value = force;
+        void play("thud", 0.25 + force * 0.6);
+        navigator.vibrate?.(Math.round(force * 25));
+      }
+      setTone(scenes[stage.from].tone);
+      held.index = -1;
+      held.pull = held.speed = 0;
+    }
+    uniforms.uBurst.value = held.pull;
+    uniforms.uBurstB.value = held.index === boundA ? 0 : 1;
+  };
+
   /** Seconds each machine has been running, and how much power it has. */
   const running = new Map<number, { time: number; power: number }>();
   let humming = "";
@@ -388,6 +503,8 @@ export async function startField(
       const wish = scenes[index].throttled ? stage.throttle : 1;
       state.power +=
         ((share > 0.6 ? wish : 0) - state.power) * (1 - Math.exp(-3 * delta));
+      // Nothing runs while it is in pieces.
+      if (held.index === index) state.power = 0;
       const before = state.time;
       state.time += delta * state.power;
       const place = geometry.getAttribute(`place${side}`) as BufferAttribute;
@@ -508,7 +625,7 @@ export async function startField(
       beats.set(0, beats.x, beats.y, beats.z);
     }
     const whole = face > 0.02 || (scenes[from].throttled && mix < 0.5);
-    const push = whole ? 0 : press;
+    const push = whole || held.index >= 0 ? 0 : press;
     uniforms.uPress.value +=
       (push - uniforms.uPress.value) * (1 - Math.exp(-5.6 * delta));
     uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-12 * delta));
@@ -519,6 +636,11 @@ export async function startField(
     const tall = aspect < 0.9;
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
+    pull(delta);
+    // The blow shakes the object for a moment.
+    const shake = uniforms.uImpact.value ** 2 * 0.022;
+    uniforms.uPoseA.value.x += Math.sin(time * 71) * shake;
+    uniforms.uPoseA.value.y += Math.cos(time * 83) * shake;
     operate(delta);
     const strength = ({ alpha, tallAlpha }: Scene) =>
       (tall ? tallAlpha : undefined) ?? alpha ?? 1;
@@ -570,6 +692,7 @@ export async function startField(
     stop() {
       stopped = true;
       stage.sheet = false;
+      hold.destroy();
       sheet.geometry.dispose();
       sheet.material.dispose();
       if (humming) hum(humming, 0);
