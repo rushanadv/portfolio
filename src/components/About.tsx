@@ -15,9 +15,12 @@ export function About() {
     const spans = [...element.children] as HTMLElement[];
     let lit = -1;
     const tick = () => {
-      const { top, height } = element.getBoundingClientRect();
+      const { top } = element.getBoundingClientRect();
       const view = window.innerHeight;
-      const progress = (view * 0.82 - top) / (height + view * 0.32);
+      // Every word is lit by the time the page comes to rest on this block.
+      const spare = view - element.parentElement!.offsetHeight;
+      const end = (spare > 0 ? spare / 2 : spare) + view * 0.04;
+      const progress = (view * 0.82 - top) / (view * 0.82 - end);
       const next = Math.round(
         Math.max(0, Math.min(1, progress)) * spans.length,
       );
@@ -41,25 +44,27 @@ export function About() {
       <h2 id="about-title" className="visually-hidden">
         About
       </h2>
-      <p ref={text} className="about-text">
-        {words.map((word, i) => (
-          <span key={i}>{word} </span>
-        ))}
-      </p>
-      <dl className="about-facts">
-        <div>
-          <dt>Building now</dt>
-          <dd>
-            <Link className="link" href={`/work/${site.now.slug}`}>
-              {site.now.label}
-            </Link>
-          </dd>
-        </div>
-        <div>
-          <dt>Open to</dt>
-          <dd>{site.openTo}</dd>
-        </div>
-      </dl>
+      <div data-rest="">
+        <p ref={text} className="about-text">
+          {words.map((word, i) => (
+            <span key={i}>{word} </span>
+          ))}
+        </p>
+        <dl className="about-facts">
+          <div>
+            <dt>Building now</dt>
+            <dd>
+              <Link className="link" href={`/work/${site.now.slug}`}>
+                {site.now.label}
+              </Link>
+            </dd>
+          </div>
+          <div>
+            <dt>Open to</dt>
+            <dd>{site.openTo}</dd>
+          </div>
+        </dl>
+      </div>
     </section>
   );
 }

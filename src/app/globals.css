@@ -475,12 +475,12 @@
 
   /* About */
   .about {
-    min-height: 190svh;
-    padding: 32svh var(--edge) 40svh;
+    min-height: 150svh;
+    padding: 32svh var(--edge) 30svh;
   }
   .about-text {
     max-width: 21ch;
-    font-size: clamp(2.3rem, 6vw, 6.75rem);
+    font-size: clamp(2.3rem, min(6vw, 9.6svh), 6.75rem);
     font-weight: 750;
     font-stretch: 88%;
     letter-spacing: -0.04em;
@@ -498,7 +498,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 1.5rem clamp(2rem, 6vw, 6rem);
-    margin-top: 12svh;
+    margin-top: 7svh;
     font-size: var(--lead);
     line-height: 1.3;
   }
