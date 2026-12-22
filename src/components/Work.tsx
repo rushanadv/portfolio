@@ -26,7 +26,7 @@ export function Work() {
             </a>
           ))}
         </nav>
-        {site.projects.map((project) => {
+        {site.projects.map((project, i) => {
           const scene = scenes[sceneIndex(project.slug)];
           return (
             <article
@@ -72,6 +72,11 @@ export function Work() {
                   <span>{project.title}</span>
                 </span>
               </h2>
+              {i === 0 && (
+                <p className="hold-hint" aria-hidden="true">
+                  Press and hold the scales.
+                </p>
+              )}
               <div className="act-body">
                 <p>{project.summary}</p>
                 <div className="act-links">

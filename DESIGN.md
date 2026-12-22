@@ -16,6 +16,7 @@
 - **Shape:** square corners, no borders, no shadows.
 - **Motion:** one ease, `--out`. Titles slide in a mask with the scroll. Screenshot cards cross the stage from right to left while turning. Links roll to a copy of themselves.
 - **Handover:** one gesture for every change of scene or page. A sheet of the next colour rises from the bottom. Its edge is made of characters, light ones first and then heavier until it is solid, and each line of the old shape is picked up as the edge passes. The old words are covered, never faded through a mixed colour, so text always lies on its own ground. Scrolling moves the sheet by hand; links run it in 0.7 seconds and then change the page. When the colour stays the same, a line of type runs up instead. When the shape stays the same, it is a plain camera move.
+- **Hold:** press and hold any object and it comes apart into 14 solid pieces that hang in the air, while its machine stops and the music goes dull. Let go and they slam back with a thud. Never the face. Links and buttons on top of an object still work as links and buttons.
 - **At rest:** the shape breathes and turns slowly, and follows the pointer.
 - **Sound:** on by default. It starts as the page loads where the browser allows that. Elsewhere it starts at the first press or key, and nothing downloads before then. The choice is remembered. Each object has its own sound and the music filter changes per scene.
 

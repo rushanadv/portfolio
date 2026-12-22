@@ -125,6 +125,15 @@
     position: relative;
     z-index: 1;
   }
+  .can-hold {
+    cursor: grab;
+  }
+  .holding {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
 
   .clip {
     display: block;
@@ -731,6 +740,22 @@
     .act-card:hover img {
       scale: 1.05;
     }
+  }
+
+  /* Said once, beside the first object, until the visitor has done it. */
+  .hold-hint {
+    position: absolute;
+    top: 76svh;
+    left: 70%;
+    translate: -50% 0;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: calc(1 - max(var(--d, 0), -1 * var(--d, 0)) * 5);
+    transition: visibility 0s 0.2s;
+  }
+  html:not(.field-on) .hold-hint,
+  .has-held .hold-hint {
+    visibility: hidden;
   }
 
   /* Commits */
@@ -1645,6 +1670,10 @@
 
   /* Tall screens: the characters take the place of the small picture. */
   @media (max-aspect-ratio: 9/10) {
+    .hold-hint {
+      top: 58svh;
+      left: 50%;
+    }
     .exp .act-card {
       display: none;
     }
