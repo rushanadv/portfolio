@@ -1,0 +1,23 @@
+# Design
+
+## Concept card
+
+- **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 17,000 characters forms his face, then reshapes itself into each thing he has built.
+- **Metaphor:** source code as clay.
+- **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a sword, a planet, wheat, a die, a heart, a year of commits and a combat robot, then return to his face.
+- **Emotion:** "something is looking at me, and it is made of code."
+- **Motion verb:** typeset. Things come apart into characters and set again. Labels advance like a line of text.
+- **Screenshot:** the portrait with RUSHAN ADVANI set across the neck.
+
+## System
+
+- **Colour:** each scene owns the whole screen (ground, ink, and a two-tone ramp for the characters). All of it is in `src/content/scenes.ts`. The frame loop blends `--ground` and `--ink` on `<html>`, so text always follows.
+- **Type:** Archivo variable only. Weight 750 to 850 and width 62 to 88% for display, normal width for reading. Size, not a second family, makes the hierarchy.
+- **Shape:** square corners, no borders, no shadows.
+- **Motion:** one ease, `--out`. Titles slide in a mask with the scroll. Screenshot cards cross the stage from right to left while turning. Links roll to a copy of themselves.
+- **At rest:** the shape breathes and turns slowly, and follows the pointer.
+- **Sound:** off until the visitor asks. Each object has its own sound, the music filter changes per scene, and the characters swell with the music.
+
+## Without motion or WebGL
+
+`html.exp` is set before first paint only when motion is allowed. Without it, the page is a plain stacked layout: sections paint their own colour, the hero shows the photograph and projects show their screenshots.
