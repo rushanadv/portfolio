@@ -16,7 +16,7 @@
 - **Shape:** square corners, no borders, no shadows.
 - **Motion:** one ease, `--out`. Titles slide in a mask with the scroll. Screenshot cards cross the stage from right to left while turning. Links roll to a copy of themselves.
 - **At rest:** the shape breathes and turns slowly, and follows the pointer.
-- **Sound:** on by default. Browsers keep it silent until the first click or key, and nothing downloads before that. The choice is remembered. Each object has its own sound and the music filter changes per scene.
+- **Sound:** on by default. It starts as the page loads where the browser allows that. Elsewhere it starts at the first press or key, and nothing downloads before then. The choice is remembered. Each object has its own sound and the music filter changes per scene.
 
 - **Preloader:** a sheet of paper lies on the hero and runs through the colours of the projects, tile by tile. Tall loose characters are struck down into the name, letter by letter, as the fonts, the engine and the portrait really load. Each letter lands in the exact place it has on the page. Then the paper falls apart into the characters that become the face. About 2.6 seconds, on the home page only. No spot on the screen may flash more than three times a second.
 - **Characters:** real ASCII art. Each character has as much ink as its spot has light, and edges are drawn with strokes that run along them. Shapes are set line by line from the top, and each character lights up as it lands.
