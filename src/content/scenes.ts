@@ -1,0 +1,200 @@
+/** Where a shape sits. x is a fraction of half the viewport width; y and s are fractions of half its height. */
+export interface Pose {
+  x: number;
+  y: number;
+  s: number;
+  /** Resting turn around the vertical axis, in radians. */
+  r?: number;
+}
+
+export interface Scene {
+  id: string;
+  /** Key of the shape the characters form. */
+  shape: string;
+  ground: string;
+  ink: string;
+  /** Character colours, from the object's shadows to its highlights. */
+  lo: string;
+  hi: string;
+  wide: Pose;
+  tall: Pose;
+  alpha?: number;
+  /** File in /public/sound, played when the scene settles. */
+  sound?: string;
+  /** Low-pass cutoff for the music, in Hz. */
+  tone: number;
+}
+
+const night = {
+  ground: "#0b0a0d",
+  ink: "#f3efe9",
+  lo: "#5d5a66",
+  hi: "#f3efe9",
+};
+const right: Pose = { x: 0.42, y: 0.1, s: 0.78 };
+const top: Pose = { x: 0, y: 0.24, s: 0.48 };
+
+export const scenes: Scene[] = [
+  {
+    id: "hero",
+    shape: "portrait",
+    ...night,
+    wide: { x: 0, y: 0.06, s: 1 },
+    tall: { x: 0, y: 0.16, s: 0.62 },
+    tone: 20000,
+  },
+  {
+    id: "about",
+    shape: "portrait",
+    ...night,
+    ground: "#1a1210",
+    wide: { x: 0.72, y: -0.62, s: 3.1, r: -0.3 },
+    tall: { x: 0.5, y: -0.1, s: 1.7, r: -0.3 },
+    alpha: 0.3,
+    tone: 900,
+  },
+  {
+    id: "docsdrive",
+    shape: "docsdrive",
+    ground: "#1530f0",
+    ink: "#ffffff",
+    lo: "#6f8bff",
+    hi: "#ffffff",
+    wide: right,
+    tall: top,
+    sound: "docsdrive",
+    tone: 6000,
+  },
+  {
+    id: "vaani",
+    shape: "vaani",
+    ground: "#b9f0da",
+    ink: "#05281f",
+    lo: "#2f9c7c",
+    hi: "#05382b",
+    wide: { x: 0.42, y: -0.02, s: 0.96 },
+    tall: { x: 0, y: 0.18, s: 0.48 },
+    sound: "vaani",
+    tone: 9000,
+  },
+  {
+    id: "nyaylink",
+    shape: "nyaylink",
+    ground: "#1d0f06",
+    ink: "#ffe8cb",
+    lo: "#a34f16",
+    hi: "#ffd48f",
+    wide: { x: 0.4, y: 0.12, s: 0.86 },
+    tall: top,
+    sound: "nyaylink",
+    tone: 2600,
+  },
+  {
+    id: "sword-history",
+    shape: "sword-history",
+    ground: "#8c0d16",
+    ink: "#ffece3",
+    lo: "#e2503f",
+    hi: "#fff4ec",
+    wide: { x: 0.26, y: 0.18, s: 1.16 },
+    tall: { x: 0, y: 0.24, s: 0.52 },
+    sound: "sword-history",
+    tone: 1800,
+  },
+  {
+    id: "gurukul-ai",
+    shape: "gurukul-ai",
+    ground: "#030303",
+    ink: "#f4f4f4",
+    lo: "#4c4c4c",
+    hi: "#ffffff",
+    wide: { x: 0.38, y: 0.12, s: 1.06 },
+    tall: { x: 0, y: 0.24, s: 0.54 },
+    sound: "gurukul-ai",
+    tone: 1100,
+  },
+  {
+    id: "fasalsathi",
+    shape: "fasalsathi",
+    ground: "#cfe07a",
+    ink: "#1a2606",
+    lo: "#6d8416",
+    hi: "#233307",
+    wide: { x: 0.42, y: 0.12, s: 0.92 },
+    tall: top,
+    sound: "fasalsathi",
+    tone: 7000,
+  },
+  {
+    id: "liferpg",
+    shape: "liferpg",
+    ground: "#ff7fb0",
+    ink: "#2a0416",
+    lo: "#d12a72",
+    hi: "#3a0620",
+    wide: { x: 0.42, y: 0.1, s: 0.82 },
+    tall: top,
+    sound: "liferpg",
+    tone: 12000,
+  },
+  {
+    id: "repo-vitals",
+    shape: "repo-vitals",
+    ground: "#0c3329",
+    ink: "#d8ffea",
+    lo: "#1f9a6b",
+    hi: "#d8ffea",
+    wide: { x: 0.42, y: 0.1, s: 0.86 },
+    tall: top,
+    sound: "repo-vitals",
+    tone: 1500,
+  },
+  {
+    id: "commits",
+    shape: "commits",
+    ...night,
+    lo: "#1d7a86",
+    hi: "#8ff6ff",
+    wide: { x: -0.04, y: -0.08, s: 1.3 },
+    tall: { x: 0, y: 0.0, s: 0.62 },
+    tone: 4000,
+  },
+  {
+    id: "robotics",
+    shape: "robot",
+    ground: "#ffc21a",
+    ink: "#15110a",
+    lo: "#9a6a00",
+    hi: "#15110a",
+    wide: { x: 0.2, y: 0.12, s: 1.2 },
+    tall: { x: 0, y: 0.2, s: 0.46 },
+    sound: "robot",
+    tone: 5000,
+  },
+  {
+    id: "proof",
+    shape: "dust",
+    ground: "#f2f0ec",
+    ink: "#141316",
+    lo: "#c9c5bd",
+    hi: "#a7a29a",
+    wide: { x: 0, y: 0, s: 1 },
+    tall: { x: 0, y: 0, s: 1 },
+    alpha: 0.7,
+    tone: 9000,
+  },
+  {
+    id: "contact",
+    shape: "portrait",
+    ...night,
+    wide: { x: 0.48, y: 0.02, s: 0.94, r: -0.35 },
+    tall: { x: 0, y: 0.5, s: 0.42 },
+    tone: 20000,
+  },
+];
+
+export const sceneIndex = (id: string) =>
+  Math.max(
+    0,
+    scenes.findIndex((scene) => scene.id === id),
+  );

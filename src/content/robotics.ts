@@ -69,11 +69,11 @@ export const robotics: RoboticsEntry[] = [
     slug: "comfest-2024",
     title: "Combat robot",
     date: "2024-09",
-    displayDate: "26–28 Sep 2024",
-    event: "COMFEST'24 · Robowar · Kanpur",
-    built: "A fighting / combat robot for the robo-war arena.",
+    displayDate: "26 to 28 September 2024",
+    event: "COMFEST'24 Robowar, Kanpur",
+    built: "A fighting robot for the robo-war arena.",
     summary:
-      "COMFEST'24, the 25th edition, 26–28 September 2024, run by Jaipuria Computer Club (JCC) at Seth Anandram Jaipuria School, Kanpur.",
+      "COMFEST'24, the 25th edition, run by Jaipuria Computer Club (JCC) at Seth Anandram Jaipuria School, Kanpur.",
     images: [
       "/img/robotics/comfest-arena.webp",
       "/img/robotics/comfest-award.webp",
@@ -87,7 +87,7 @@ export const robotics: RoboticsEntry[] = [
       },
       {
         src: "/img/robotics/comfest-award.webp",
-        alt: "A framed COMFEST'24 award (25th edition, 26–28 September 2024, Seth Anandram Jaipuria School, Kanpur)",
+        alt: "A framed COMFEST'24 award (25th edition, 26 to 28 September 2024, Seth Anandram Jaipuria School, Kanpur)",
         width: 1400,
         height: 1050,
       },
