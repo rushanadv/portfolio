@@ -1,7 +1,9 @@
 /** Web Audio engine. Nothing is fetched until the browser lets it play. */
 
+import { songs } from "@/content/songs";
+
+/** Each song repeats its first two seconds, so both loop points avoid MP3 padding. */
 const LOOP_START = 0.5;
-const LOOP_LENGTH = 102.88;
 /** Seconds before a machine loop repeats. */
 const HUM_LENGTH = 4;
 
@@ -39,21 +41,55 @@ function load(name: string) {
   return buffer;
 }
 
+let song = songs[0];
+/** The visitor has picked a song, so the face wears its earphones. */
+let picked = false;
+let playing: { file: string; gain: GainNode; source: AudioBufferSourceNode };
+
+/** Starts the chosen song and fades out the one before it. */
 async function startMusic() {
-  const buffer = await load("music");
-  if (!buffer || !context) return;
+  const { file, loop } = song;
+  if (playing?.file === file) return;
+  const buffer = await load(file);
+  // They may have picked another while this one was loading.
+  if (!buffer || !context || file !== song.file || playing?.file === file)
+    return;
+  const now = context.currentTime;
+  if (playing) {
+    const old = playing;
+    old.gain.gain.cancelScheduledValues(now);
+    old.gain.gain.setTargetAtTime(0, now, 0.22);
+    old.source.stop(now + 1.4);
+    // A decoded song is large. The browser keeps the file itself.
+    buffers.delete(old.file);
+  }
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  // The file repeats its first two seconds, so both loop points avoid MP3 padding.
   source.loopStart = LOOP_START;
-  source.loopEnd = LOOP_START + LOOP_LENGTH;
+  source.loopEnd = LOOP_START + loop;
   const gain = context.createGain();
-  gain.gain.setValueAtTime(0, context.currentTime);
-  gain.gain.linearRampToValueAtTime(0.6, context.currentTime + 1.5);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.6, now + (playing ? 0.5 : 1.5));
   source.connect(gain).connect(tone);
   gain.connect(ear);
   source.start(0, LOOP_START);
+  playing = { file, gain, source };
+}
+
+export const currentSong = () => song.id;
+export const wearing = () => picked && on && awake;
+
+/** Plays this song, and turns the sound on if it was off. */
+export function changeSong(id: string) {
+  song = songs.find((entry) => entry.id === id) ?? songs[0];
+  picked = true;
+  try {
+    localStorage.setItem("song", song.id);
+  } catch {}
+  if (!on || !awake) setSound(true);
+  else listeners.forEach((listener) => listener());
+  void startMusic();
 }
 
 function create() {
@@ -123,10 +159,13 @@ export function setSound(next: boolean) {
  */
 export function armSound() {
   try {
-    if (localStorage.getItem("sound") === "off") {
-      on = false;
-      listeners.forEach((listener) => listener());
+    const last = songs.find(({ id }) => id === localStorage.getItem("song"));
+    if (last) {
+      song = last;
+      picked = true;
     }
+    if (localStorage.getItem("sound") === "off") on = false;
+    if (last || !on) listeners.forEach((listener) => listener());
   } catch {}
   const attempt = () => {
     if (!on || awake || document.hidden) return;
@@ -273,9 +312,9 @@ let lastBeat = 0;
 
 /** Listen once per frame. */
 export function hearMusic(now: number) {
-  const playing = on && awake && context!.state === "running";
-  music.playing = playing;
-  if (playing) ear.getByteFrequencyData(spectrum);
+  const live = on && awake && context!.state === "running";
+  music.playing = live;
+  if (live) ear.getByteFrequencyData(spectrum);
   // Measure against the loudest recent moment, so quiet passages still move.
   const against = (name: keyof typeof peaks, value: number) => {
     peaks[name] = Math.max(0.001, value, peaks[name] * 0.997);
@@ -283,8 +322,8 @@ export function hearMusic(now: number) {
   };
   const band = (name: "bass" | "mid" | "high", from: number, to: number) => {
     let sum = 0;
-    if (playing) for (let i = from; i < to; i++) sum += loudness[spectrum[i]];
-    const value = playing ? against(name, sum / (to - from)) : 0;
+    if (live) for (let i = from; i < to; i++) sum += loudness[spectrum[i]];
+    const value = live ? against(name, sum / (to - from)) : 0;
     music[name] += (value - music[name]) * (value > music[name] ? 0.6 : 0.1);
   };
   band("bass", 1, 5);
@@ -292,7 +331,7 @@ export function hearMusic(now: number) {
   band("high", 90, 220);
   // A drum hit is a sudden rise, wherever in the spectrum it is. Never more
   // than about two rings a second, so the light does not flash.
-  if (!playing) return music;
+  if (!live) return music;
   let rise = 0;
   for (let i = 1; i < 220; i++) {
     const value = Math.sqrt(loudness[spectrum[i]]);
