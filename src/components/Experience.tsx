@@ -18,6 +18,7 @@ import {
 } from "@/lib/stage";
 import { site } from "@/content/site";
 import { loaded } from "@/lib/loading";
+import { lockScroll } from "@/lib/lock";
 import { play } from "@/lib/sound";
 
 /** The scene a link on this site leads to. */
@@ -66,8 +67,11 @@ export function Experience({
       lerp: 0.11,
       anchors: true,
       // The page holds still behind an open picture.
-      virtualScroll: () => !document.querySelector("dialog[open]"),
+      virtualScroll: ({ deltaY, event }) =>
+        !document.querySelector("dialog[open]") &&
+        (event.type !== "wheel" || lock.wheel(deltaY, event as WheelEvent)),
     });
+    const lock = lockScroll(scroll);
     lenis.current = scroll;
     if (root.classList.contains("loading")) {
       stage.formTarget = 0.12;
@@ -82,6 +86,7 @@ export function Experience({
       if (scroll.isStopped && !root.classList.contains("loading"))
         scroll.start();
       scroll.raf(time * 1000);
+      lock.frame();
       if (field) field.frame(time, delta);
       else {
         updateStage(Math.min(delta / 1000, 0.06), performance.now());
@@ -198,6 +203,7 @@ export function Experience({
       document.removeEventListener("focusin", focus);
       gsap.ticker.remove(tick);
       observer.disconnect();
+      lock.stop();
       scroll.destroy();
       lenis.current = null;
       field?.stop();

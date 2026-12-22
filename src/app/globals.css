@@ -265,8 +265,15 @@
     text-decoration: underline;
     text-underline-offset: 0.35em;
   }
-  .sound {
+  .header-sound {
     justify-self: end;
+    display: flex;
+    gap: clamp(1rem, 2.2vw, 2.2rem);
+  }
+  .header-sound button {
+    padding-block: 0.4rem;
+  }
+  .sound {
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -303,6 +310,160 @@
     .footer-mail:hover span {
       translate: 0.6rem 0;
     }
+  }
+
+  /* The song station: the page leaves, the face stays and listens. */
+  main {
+    transition:
+      opacity 0.45s 0.15s,
+      visibility 0s;
+  }
+  [data-station] main {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.25s,
+      visibility 0s 0.25s;
+  }
+  [data-station] .header {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .station {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100svh;
+    max-height: none;
+    padding: 1.6rem var(--edge) 2.2rem;
+    border: 0;
+    overflow: hidden auto;
+    background: none;
+    color: #f3efe9;
+    --ink: #f3efe9;
+    --ground: var(--own-ground);
+  }
+  .station[open] {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+  .station::backdrop {
+    background: none;
+  }
+  .station-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .station h2 {
+    font-size: clamp(1.4rem, 2.3vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+  .station ul {
+    position: relative;
+    width: fit-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .station li button {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: end;
+    column-gap: 1.4rem;
+    text-align: left;
+  }
+  .station-song {
+    padding-block: 0.05em 0.09em;
+    font-size: clamp(3rem, min(8.4vw, 14.5svh), 10rem);
+    font-weight: 850;
+    font-stretch: 70%;
+    letter-spacing: -0.045em;
+    line-height: 0.86;
+    white-space: nowrap;
+    opacity: 0.42;
+    transform-origin: 0 100%;
+    transition:
+      opacity 0.35s,
+      translate 0.6s var(--out);
+  }
+  .station-mood {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding-bottom: 1.1em;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    translate: -1rem 0;
+    transition:
+      opacity 0.3s,
+      translate 0.6s var(--out);
+  }
+  .station-mood .sound-bars {
+    display: none;
+  }
+  .station li [aria-pressed="true"] .sound-bars {
+    display: flex;
+  }
+  .station li [aria-pressed="true"] .sound-bars i {
+    transition: none;
+  }
+  .station li [aria-pressed="true"] :is(.station-song, .station-mood) {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .station li :focus-visible :is(.station-song, .station-mood) {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @media (hover: hover) {
+    .station li button:hover .station-song {
+      opacity: 1;
+      translate: 0.12em 0;
+    }
+    .station li button:hover .station-mood {
+      opacity: 1;
+      translate: 0.6rem 0;
+    }
+  }
+  .exp .station[open] li,
+  .exp .station[open] .station-top {
+    animation: station-in 0.7s calc(0.12s + var(--i, 0) * 0.055s) var(--out)
+      backwards;
+  }
+  @keyframes station-in {
+    from {
+      opacity: 0;
+      translate: 0 3.5rem;
+    }
+  }
+  .station-still {
+    display: none;
+  }
+  :is(html:not(.exp), .no-field) .station {
+    background: var(--own-ground);
+  }
+  :is(html:not(.exp), .no-field) .station-still {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: min(86svh, 60vw);
+    /* The photo's own dark backdrop takes the colour of the song. */
+    mix-blend-mode: lighten;
+    mask-image: radial-gradient(
+      ellipse 50% 62% at 50% 48%,
+      #000 55%,
+      transparent 100%
+    );
   }
 
   /* Preloader: a sheet of paper lying on the hero, set in the same place. */
@@ -415,7 +576,9 @@
 
   /* Hero */
   .hero {
-    height: 165svh;
+    /* It holds still while the next colour rises over it. */
+    height: 200svh;
+    margin-bottom: -100svh;
   }
   .hero-stage {
     position: sticky;
@@ -504,8 +667,10 @@
     font-weight: 600;
   }
   .hero-scroll {
-    align-self: end;
-    padding-block: 0.4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
     opacity: 0;
     translate: 0 1.5rem;
     font-weight: 550;
@@ -562,7 +727,11 @@
     position: relative;
   }
   .work-steps > div {
-    height: 135svh;
+    height: 100svh;
+  }
+  #work {
+    padding-bottom: 100svh;
+    margin-bottom: -100svh;
   }
   .work-stage {
     position: absolute;
@@ -749,7 +918,9 @@
 
   /* Commits */
   .commits {
-    height: 210svh;
+    /* It holds still while the next colour rises over it. */
+    height: 200svh;
+    margin-bottom: -100svh;
   }
   .commits-stage {
     position: sticky;
@@ -885,7 +1056,9 @@
 
   /* The way into the game: a fight poster, all of it one link. */
   .duel {
-    height: 190svh;
+    /* It holds still while the next colour rises over it. */
+    height: 200svh;
+    margin-bottom: -100svh;
   }
   .duel-poster {
     position: sticky;
@@ -1712,9 +1885,34 @@
     .hero-foot {
       margin-top: 1rem;
     }
-    .hero-scroll {
+    .hero-scroll > a {
       max-width: 56%;
       line-height: 1.35;
+    }
+    .station {
+      padding: 1rem var(--edge) 1.4rem;
+    }
+    .station .button {
+      padding-inline: 1.1rem;
+    }
+    .station li button {
+      grid-template-columns: auto;
+      width: 100%;
+    }
+    .station-song {
+      font-size: clamp(2.6rem, min(14.5vw, 8.2svh), 5rem);
+    }
+    /* Only the song that plays says what it is. */
+    .station-mood {
+      height: 0;
+      padding: 0;
+      transition:
+        height 0.5s var(--out),
+        opacity 0.3s,
+        translate 0.6s var(--out);
+    }
+    .station li [aria-pressed="true"] .station-mood {
+      height: 2.1rem;
     }
     .hero-enter {
       gap: 1.1rem;
@@ -1851,6 +2049,10 @@
     }
     & .header {
       position: absolute;
+    }
+    & :is(.hero, .commits, .duel, #work) {
+      margin-bottom: 0;
+      padding-bottom: 0;
     }
     & .work-steps {
       display: none;

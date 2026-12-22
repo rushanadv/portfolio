@@ -23,6 +23,8 @@ export const stage = {
   throttle: 1,
   /** How much of the introduction has been read, from 0 to 1. */
   read: 0,
+  /** The song station lies over the page. */
+  station: false,
   /** Letters the visitor has written that reach the face this frame. */
   strikes: [] as { letter: string; x: number; y: number }[],
   entered: false,
@@ -42,7 +44,10 @@ let jump: {
 let leaving: HTMLElement | null = null;
 let arriving = false;
 let pinned: number | null = null;
-let marks: { index: number; edge: number }[] = [];
+/** The next scene arrives while the page scrolls from `start` to `end`. */
+let marks: { index: number; start: number; end: number }[] = [];
+/** Where each section is complete, from the top of the page down. */
+export const stops = { list: [] as { from: number; to: number }[] };
 let articles: { index: number; element: HTMLElement; last: number }[] = [];
 let papers: { index: number; element: HTMLElement; clip: string }[] = [];
 let header: HTMLElement | null = null;
@@ -100,12 +105,25 @@ export function measureStage() {
   const y = window.scrollY;
   const height = window.innerHeight;
   const box = (element: Element) => element.getBoundingClientRect();
-  marks = [...document.querySelectorAll<HTMLElement>("[data-scene]")].map(
-    (element) => ({
-      index: sceneIndex(element.dataset.scene!),
-      edge: box(element).top + y - height * 0.5,
-    }),
-  );
+  marks = [];
+  stops.list = [];
+  for (const element of document.querySelectorAll<HTMLElement>(
+    "[data-scene], [data-flow='']",
+  )) {
+    const from = Math.round(box(element).top + y);
+    const to = Math.round(box(element).bottom + y - height);
+    const before = stops.list.at(-1)?.to ?? from - height;
+    if (element.dataset.scene)
+      marks.push({
+        index: sceneIndex(element.dataset.scene),
+        start: Math.min(before, from - 1),
+        end: from,
+      });
+    const long = element.dataset.flow === "";
+    stops.list.push({ from, to: long ? Math.max(from, to) : from });
+  }
+  // Pages with one scene scroll as they like.
+  if (document.querySelector("[data-pin]")) stops.list = [];
   articles = [...document.querySelectorAll<HTMLElement>("[data-act]")].map(
     (element) => ({
       index: sceneIndex(element.dataset.act!),
@@ -133,8 +151,9 @@ export function measureStage() {
   runs = [...document.querySelectorAll<HTMLElement>("[data-progress]")].map(
     (element) => ({
       element,
-      top: box(element).top + y,
-      length: Math.max(1, box(element).height - height),
+      // It is well on its way by the time the page comes to rest there.
+      top: box(element).top + y - height * 0.7,
+      length: Math.max(1, box(element).height - height * 0.3),
     }),
   );
   // "tall" areas count only on phones.
@@ -210,12 +229,11 @@ export function updateStage(delta: number, now: number) {
   const height = window.innerHeight;
   if (pinned === null) {
     if (y > 40) enter();
-    const reach = height * 0.25;
     let position = marks.length ? marks[0].index : 0;
     for (let i = 1; i < marks.length; i++)
       position +=
         (marks[i].index - marks[i - 1].index) *
-        smooth(marks[i].edge - reach, marks[i].edge + reach, y);
+        smooth(marks[i].start, marks[i].end, y);
     target = position;
     // Arriving from another page: morph straight there instead of through every scene.
     if (!jump && Math.abs(target - t) > (arriving ? 0.6 : 4))
@@ -241,7 +259,7 @@ export function updateStage(delta: number, now: number) {
       done?.();
     }
   } else {
-    t += (target - t) * (1 - Math.exp(-14 * delta));
+    t += (target - t) * (1 - Math.exp(-20 * delta));
     if (Math.abs(target - t) < 0.0004) t = target;
     stage.from = Math.min(scenes.length - 1, Math.floor(t));
     stage.to = Math.min(scenes.length - 1, stage.from + 1);
@@ -257,7 +275,7 @@ export function updateStage(delta: number, now: number) {
     document.documentElement.toggleAttribute("data-away", false);
   } else if (Math.abs(y - lastY) > 3) {
     const inside = flow.some(
-      ({ top, bottom }) => y > top - 90 && y < bottom - 60,
+      ({ top, bottom }) => y > top - height * 0.85 && y < bottom - 60,
     );
     // Coming back up, it lies on the text, so it brings its own background.
     if (inside !== over) {
@@ -280,7 +298,7 @@ export function updateStage(delta: number, now: number) {
         smooth(area.top - height * 0.75, area.top - height * 0.2, y) *
         (1 - smooth(area.bottom - height * 0.7, area.bottom - height * 0.2, y)),
     );
-  stage.fade = 1 - cover;
+  stage.fade = stage.station ? 1 : 1 - cover;
 
   const near = stage.mix < 0.5 ? stage.from : stage.to;
   const still = stage.mix < 0.04 || stage.mix > 0.96;

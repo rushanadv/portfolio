@@ -6,9 +6,11 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `src/content/`                  | All copy and facts. `scenes.ts` holds the shape, colours, position and sound of each scene                   |
 | `src/lib/stage.ts`              | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables    |
+| `src/lib/lock.ts`               | Turns one scroll gesture into one section. `stops` in `stage.ts` says where each section is complete         |
 | `src/lib/shapes.ts`             | Turns a picture or the commit history into positions and colours for the characters                          |
 | `src/lib/field.ts`              | Draws the characters with three.js                                                                           |
 | `src/lib/sound.ts`              | Web Audio. Loads nothing until the browser allows sound                                                      |
+| `src/lib/earphones.ts`          | The wired earphones: their line on the portrait, and how they thread in                                      |
 | `src/lib/machines.ts`           | The moving parts of the three robots, and the sounds they make                                               |
 | `src/lib/burst.ts`              | Press and hold: breaks an object into pieces, and tells a hold from a scroll                                 |
 | `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                            |
@@ -34,6 +36,10 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 ## Adding a project
 
 Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`, a greyscale picture on black in `public/img/objects/` and a sound in `public/sound/`.
+
+## Adding a song
+
+Add it to `src/content/songs.ts` and put its file in `public/sound/`. The file must loop after exactly `loop` seconds and then repeat its first two seconds, at about -20 LUFS. Its scene and colour are made from the same entry.
 
 ## Services
 
