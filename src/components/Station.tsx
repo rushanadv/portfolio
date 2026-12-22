@@ -16,6 +16,7 @@ import {
   subscribeSound,
 } from "@/lib/sound";
 import { pinScene, stage } from "@/lib/stage";
+import { EarphonesButton } from "./Music";
 import { Roll } from "./Roll";
 
 const listeners = new Set<() => void>();
@@ -118,9 +119,10 @@ export function Station() {
           <br />
           I’ll listen along.
         </h2>
-        <form method="dialog">
+        <form method="dialog" className="music">
+          <EarphonesButton />
           <button className="button">
-            <Roll>Back to the page</Roll>
+            <Roll>Close</Roll>
           </button>
         </form>
       </div>

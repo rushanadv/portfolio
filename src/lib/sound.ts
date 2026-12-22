@@ -10,6 +10,7 @@ const HUM_LENGTH = 4;
 let context: AudioContext | undefined;
 let master: GainNode;
 let tone: BiquadFilterNode;
+let bass: BiquadFilterNode;
 let analyser: AnalyserNode;
 let bins: Uint8Array<ArrayBuffer>;
 let ear: AnalyserNode;
@@ -42,8 +43,8 @@ function load(name: string) {
 }
 
 let song = songs[0];
-/** The visitor has picked a song, so the face wears its earphones. */
-let picked = false;
+/** The face wears its earphones, and the music is heard through them. */
+let worn = false;
 let playing: { file: string; gain: GainNode; source: AudioBufferSourceNode };
 
 /** Starts the chosen song and fades out the one before it. */
@@ -78,17 +79,26 @@ async function startMusic() {
 }
 
 export const currentSong = () => song.id;
-export const wearing = () => picked && on && awake;
+export const wearing = () => worn;
+
+/** Puts the earphones in or takes them out. In them, the music is close and full. */
+export function equip(next: boolean) {
+  worn = next;
+  try {
+    localStorage.setItem("earphones", next ? "on" : "off");
+  } catch {}
+  setTone(cutoff);
+  listeners.forEach((listener) => listener());
+}
 
 /** Plays this song, and turns the sound on if it was off. */
 export function changeSong(id: string) {
   song = songs.find((entry) => entry.id === id) ?? songs[0];
-  picked = true;
   try {
     localStorage.setItem("song", song.id);
   } catch {}
+  equip(true);
   if (!on || !awake) setSound(true);
-  else listeners.forEach((listener) => listener());
   void startMusic();
 }
 
@@ -104,7 +114,12 @@ function create() {
   analyser.fftSize = 256;
   analyser.smoothingTimeConstant = 0.82;
   bins = new Uint8Array(analyser.frequencyBinCount);
-  tone.connect(master);
+  // The earphones bring the bass closer.
+  bass = context.createBiquadFilter();
+  bass.type = "lowshelf";
+  bass.frequency.value = 130;
+  bass.gain.value = worn ? 4 : 0;
+  tone.connect(bass).connect(master);
   master.connect(analyser);
   analyser.connect(context.destination);
   // Listens to the music alone, before the filter, so the face hears every beat.
@@ -160,12 +175,10 @@ export function setSound(next: boolean) {
 export function armSound() {
   try {
     const last = songs.find(({ id }) => id === localStorage.getItem("song"));
-    if (last) {
-      song = last;
-      picked = true;
-    }
+    if (last) song = last;
+    worn = localStorage.getItem("earphones") === "on";
     if (localStorage.getItem("sound") === "off") on = false;
-    if (last || !on) listeners.forEach((listener) => listener());
+    if (last || worn || !on) listeners.forEach((listener) => listener());
   } catch {}
   const attempt = () => {
     if (!on || awake || document.hidden) return;
@@ -283,9 +296,17 @@ export function preload(names: string[]) {
   if (context) names.forEach((name) => void load(name));
 }
 
+/** The current scene's own sound of the music. */
+let cutoff = 20000;
+
 export function setTone(frequency: number) {
-  if (context)
-    tone.frequency.setTargetAtTime(frequency, context.currentTime, 0.6);
+  cutoff = frequency;
+  if (!context) return;
+  const { currentTime } = context;
+  // Earphones keep the room out, but a held object still pulls the music under.
+  const heard = worn && frequency > 420 ? 20000 : frequency;
+  tone.frequency.setTargetAtTime(heard, currentTime, 0.6);
+  bass.gain.setTargetAtTime(worn ? 4 : 0, currentTime, 0.3);
 }
 
 /** Current loudness of the low end, 0 to 1. Read once per frame. */

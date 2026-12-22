@@ -180,6 +180,56 @@
   .button:focus-visible {
     outline-color: var(--ink);
   }
+  .music {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.8rem;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    transition: scale 0.3s var(--out);
+  }
+  .chip:active {
+    scale: 0.96;
+  }
+  .chip-full,
+  .chip[data-worn] {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .chip svg {
+    flex: none;
+    width: 1.05rem;
+    height: 1.05rem;
+    overflow: visible;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    transition: rotate 0.5s var(--out);
+  }
+  .chip path {
+    fill: none;
+  }
+  @media (hover: hover) {
+    .chip:hover svg {
+      rotate: -14deg;
+    }
+  }
+  .hero-music .chip,
+  .station .chip {
+    min-height: 3.25rem;
+    padding-inline: 1.3rem;
+  }
   .link,
   .text-button,
   .footer a {
@@ -270,10 +320,22 @@
     display: flex;
     gap: clamp(1rem, 2.2vw, 2.2rem);
   }
-  .header-sound button {
-    padding-block: 0.4rem;
+  .header-sound {
+    align-items: center;
+  }
+  @media (max-width: 1240px) {
+    .header-music .roll {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .header-music .chip {
+      padding-inline: 0.6rem;
+    }
   }
   .sound {
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -1882,12 +1944,52 @@
       font-size: 27.5vw;
       line-height: 0.82;
     }
-    .hero-foot {
+    /* Both the same height, so the name stays put when the loader opens. */
+    .hero-foot,
+    .loader-foot {
+      min-height: 6.5rem;
       margin-top: 1rem;
     }
+    /* The menu keeps two small buttons; the words are on the first screen. */
+    .header-sound {
+      gap: 0.75rem;
+    }
+    .header-music {
+      gap: 0.35rem;
+    }
+    .header-music .chip {
+      min-height: 2rem;
+      padding: 0.3rem 0.5rem;
+    }
+    .header-music .roll {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .hero-scroll {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 0.6rem;
+    }
     .hero-scroll > a {
-      max-width: 56%;
       line-height: 1.35;
+      text-wrap: balance;
+    }
+    .hero-music .chip {
+      flex: 1;
+      justify-content: center;
+      min-height: 3rem;
+      padding-inline: 0.6rem;
+    }
+    .station .chip {
+      padding-inline: 0.9rem;
+    }
+    .station .chip .roll {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
     }
     .station {
       padding: 1rem var(--edge) 1.4rem;
