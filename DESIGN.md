@@ -4,7 +4,7 @@
 
 - **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 17,000 characters forms his face, then reshapes itself into each thing he has built.
 - **Metaphor:** source code as clay.
-- **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a sword, a planet, wheat, a die, a heart, a year of commits and a combat robot, then return to his face.
+- **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a sword, a planet, wheat, a die, a heart, a year of commits and three robots, then return to his face.
 - **Emotion:** "something is looking at me, and it is made of code."
 - **Motion verb:** typeset. Things come apart into characters and set again. Labels advance like a line of text.
 - **Screenshot:** the portrait with RUSHAN ADVANI set across the neck.
@@ -17,6 +17,10 @@
 - **Motion:** one ease, `--out`. Titles slide in a mask with the scroll. Screenshot cards cross the stage from right to left while turning. Links roll to a copy of themselves.
 - **At rest:** the shape breathes and turns slowly, and follows the pointer.
 - **Sound:** off until the visitor asks. Each object has its own sound, the music filter changes per scene, and the characters swell with the music.
+
+- **Preloader:** a sheet of paper lies on the hero. The name is set on it letter by letter as the fonts, the engine and the portrait really load, in the exact place it has on the page. The sheet lifts and the ink turns to light. At most 2.4 seconds, on the home page only.
+- **Face:** the portrait never parts around the pointer. Only objects do.
+- **Labels:** every project says what it is: a startup, a hackathon prototype or a personal build.
 
 ## Without motion or WebGL
 

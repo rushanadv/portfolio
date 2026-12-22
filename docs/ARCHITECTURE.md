@@ -9,6 +9,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/shapes.ts`             | Turns a picture or the commit history into positions and colours for the characters                       |
 | `src/lib/field.ts`              | Draws the characters with three.js                                                                        |
 | `src/lib/sound.ts`              | Web Audio. Loads nothing until sound is switched on                                                       |
+| `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                           |
 | `src/components/Experience.tsx` | Lives in the root layout, so the characters survive page changes. Owns the only frame loop                |
 
 ## Markup contract
@@ -17,6 +18,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 - `data-act="id"`: content that belongs to a scene. Gets `--d` from -1 to 1, and `data-on` while it is on stage.
 - `data-pin="id"`: on `<main>` of other pages, holds one scene.
 - `data-reading`: fades the characters behind text. With the value `tall`, only on phones.
+- `data-progress`: gets `--p` from 0 to 1 while it scrolls through the screen.
 - `data-flow`: the header steps aside while reading down this section.
 
 ## Adding a project
