@@ -13,6 +13,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/arena.ts`              | The robot game: world, driving, collisions and camera. Loaded only on `/robot`                            |
 | `src/lib/robotModel.ts`         | The 3D robot, built in code                                                                               |
 | `src/lib/glyphs.ts`             | The picture of all 64 characters that both three.js scenes draw from                                      |
+| `src/lib/pace.ts`               | Draws with fewer pixels on slow machines, if that helps                                                   |
 | `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                           |
 | `src/components/Experience.tsx` | Lives in the root layout, so the characters survive page changes. Owns the only frame loop                |
 
@@ -23,7 +24,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 - `data-pin="id"`: on `<main>` of other pages, holds one scene.
 - `data-reading`: fades the characters behind text. With the value `tall`, only on phones.
 - `data-progress`: gets `--p` from 0 to 1 while it scrolls through the screen.
-- `data-flow`: the header steps aside while reading down this section.
+- `data-flow`: the header steps aside while reading down this section, and brings its own background on the way up. With the value `tall`, only on phones.
 
 ## Adding a project
 
