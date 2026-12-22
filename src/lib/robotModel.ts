@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
@@ -17,15 +18,16 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-/** The combat robot, one unit to about 20 cm. It faces down the negative z axis. */
+/** A robot, one unit to about 20 cm. It faces down the negative z axis. */
 export interface RobotModel {
   root: Group;
   /** Everything above the wheels, so it can lean. */
   body: Group;
   saw: Group;
-  /** Front left, front right, back left, back right. */
+  /** Left and right by turns, front to back. */
   wheels: Group[];
-  sawAt: { y: number; z: number; radius: number };
+  wheelRadius: number;
+  lamp: MeshBasicMaterial;
 }
 
 const WHEEL = 0.52;
@@ -58,7 +60,7 @@ function scratches() {
 }
 
 /** The name on the lid, painted like a stencil. */
-function plate(font: string) {
+function plate(font: string, text: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 256;
@@ -67,7 +69,7 @@ function plate(font: string) {
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.font = `850 210px ${font}`;
-  context.fillText("RUSHAN", 512, 140, 980);
+  context.fillText(text, 512, 140, 980);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -114,49 +116,92 @@ const join = (parts: BufferGeometry[]) => {
   return merged;
 };
 
-export function buildRobot(font: string): RobotModel {
+/** The metals and paints both robots are made of. */
+function finishes(colour: number) {
   const rough = scratches();
-  const steel = new MeshStandardMaterial({
-    color: 0x9ea2a8,
-    metalness: 0.88,
-    roughness: 0.62,
-    roughnessMap: rough,
-    bumpMap: rough,
-    bumpScale: 0.6,
-  });
-  const paint = new MeshStandardMaterial({
-    color: 0xffb80f,
-    metalness: 0.25,
-    roughness: 0.7,
-    roughnessMap: rough,
-  });
-  const black = new MeshStandardMaterial({
-    color: 0x1b1b1e,
-    metalness: 0.5,
-    roughness: 0.55,
-  });
-  const rubber = new MeshStandardMaterial({ color: 0x141415, roughness: 0.92 });
-  const blade = new MeshStandardMaterial({
-    color: 0xdfe2e6,
-    metalness: 0.95,
-    roughness: 0.4,
-    roughnessMap: rough,
-  });
-  const lamp = new MeshBasicMaterial({ color: 0xff4a1c });
+  return {
+    steel: new MeshStandardMaterial({
+      color: 0x9ea2a8,
+      metalness: 0.88,
+      roughness: 0.62,
+      roughnessMap: rough,
+      bumpMap: rough,
+      bumpScale: 0.6,
+    }),
+    paint: new MeshStandardMaterial({
+      color: colour,
+      metalness: 0.25,
+      roughness: 0.7,
+      roughnessMap: rough,
+    }),
+    black: new MeshStandardMaterial({
+      color: 0x1b1b1e,
+      metalness: 0.5,
+      roughness: 0.55,
+    }),
+    rubber: new MeshStandardMaterial({ color: 0x141415, roughness: 0.92 }),
+    blade: new MeshStandardMaterial({
+      color: 0xdfe2e6,
+      metalness: 0.95,
+      roughness: 0.4,
+      roughnessMap: rough,
+    }),
+    lamp: new MeshBasicMaterial({ color: 0xff4a1c }),
+  };
+}
 
+function add(
+  parent: Group,
+  geometry: BufferGeometry,
+  material: MeshStandardMaterial | MeshBasicMaterial,
+) {
+  const mesh = new Mesh(geometry, material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+}
+
+/** A tyre with two rows of lugs, and a rim with five spokes. */
+function wheelParts() {
+  const lugs = Array.from({ length: 36 }, (_, i) => {
+    const angle = (i / 36) * Math.PI * 2 + (i % 2 ? Math.PI / 36 : 0);
+    const lug = new BoxGeometry(0.25, 0.09, 0.11);
+    lug.translate(i % 2 ? 0.14 : -0.14, WHEEL - 0.045, 0);
+    lug.rotateX(angle);
+    return lug;
+  });
+  const ring = new TorusGeometry(0.4, 0.075, 8, 32);
+  ring.rotateY(Math.PI / 2);
+  const tyre = join([
+    drum(0.455, 0.46, 0, 36),
+    ring.clone().translate(0.2, 0, 0),
+    ring.clone().translate(-0.2, 0, 0),
+    ...lugs,
+  ]);
+  const spokes = [-1, 1].flatMap((sideways) =>
+    Array.from({ length: 5 }, (_, i) => {
+      const spoke = new BoxGeometry(0.05, 0.27, 0.085);
+      spoke.translate(sideways * 0.255, 0.16, 0);
+      spoke.rotateX((i / 5) * Math.PI * 2);
+      return spoke;
+    }),
+  );
+  const lip = new TorusGeometry(0.31, 0.028, 8, 32);
+  lip.rotateY(Math.PI / 2);
+  const rim = join([
+    ...spokes,
+    lip.clone().translate(0.25, 0, 0),
+    lip.translate(-0.25, 0, 0),
+    drum(0.085, 0.6, 0, 6),
+  ]);
+  ring.dispose();
+  return { tyre, rim };
+}
+
+export function buildRobot(font: string): RobotModel {
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xffb80f);
   const root = new Group();
   const body = new Group();
   root.add(body);
-  const add = (
-    parent: Group,
-    geometry: BufferGeometry,
-    material: MeshStandardMaterial | MeshBasicMaterial,
-  ) => {
-    const mesh = new Mesh(geometry, material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
 
   // Hull: a low tray with a painted lid.
   add(
@@ -192,7 +237,7 @@ export function buildRobot(font: string): RobotModel {
   );
   const name = new Mesh(
     new PlaneGeometry(1.24, 0.31),
-    new MeshBasicMaterial({ map: plate(font), transparent: true }),
+    new MeshBasicMaterial({ map: plate(font, "RUSHAN"), transparent: true }),
   );
   name.rotation.set(-Math.PI / 2, 0, 0);
   name.position.set(0, 0.869, 0.86);
@@ -348,39 +393,7 @@ export function buildRobot(font: string): RobotModel {
   );
   body.add(saw);
 
-  // Wheels: a tyre with two rows of lugs, and a rim with five spokes.
-  const lugs = Array.from({ length: 36 }, (_, i) => {
-    const angle = (i / 36) * Math.PI * 2 + (i % 2 ? Math.PI / 36 : 0);
-    const lug = new BoxGeometry(0.25, 0.09, 0.11);
-    lug.translate(i % 2 ? 0.14 : -0.14, WHEEL - 0.045, 0);
-    lug.rotateX(angle);
-    return lug;
-  });
-  const ring = new TorusGeometry(0.4, 0.075, 8, 32);
-  ring.rotateY(Math.PI / 2);
-  const tyre = join([
-    drum(0.455, 0.46, 0, 36),
-    ring.clone().translate(0.2, 0, 0),
-    ring.clone().translate(-0.2, 0, 0),
-    ...lugs,
-  ]);
-  const spokes = [-1, 1].flatMap((sideways) =>
-    Array.from({ length: 5 }, (_, i) => {
-      const spoke = new BoxGeometry(0.05, 0.27, 0.085);
-      spoke.translate(sideways * 0.255, 0.16, 0);
-      spoke.rotateX((i / 5) * Math.PI * 2);
-      return spoke;
-    }),
-  );
-  const lip = new TorusGeometry(0.31, 0.028, 8, 32);
-  lip.rotateY(Math.PI / 2);
-  const rim = join([
-    ...spokes,
-    lip.clone().translate(0.25, 0, 0),
-    lip.translate(-0.25, 0, 0),
-    drum(0.085, 0.6, 0, 6),
-  ]);
-  ring.dispose();
+  const { tyre, rim } = wheelParts();
   const wheels = [
     [-1.06, -0.78],
     [1.06, -0.78],
@@ -395,7 +408,136 @@ export function buildRobot(font: string): RobotModel {
     return wheel;
   });
 
-  return { root, body, saw, wheels, sawAt };
+  return { root, body, saw, wheels, wheelRadius: WHEEL, lamp };
 }
 
-export const wheelRadius = WHEEL;
+/** The rival: a low red drum spinner on two big wheels. `saw` is its drum. */
+export function buildRival(font: string): RobotModel {
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe0301a);
+  const root = new Group();
+  const body = new Group();
+  root.add(body);
+  const drumAt = { y: 0.58, z: -1.42 };
+
+  // Hull, with a bent red plate over it.
+  add(
+    body,
+    join([
+      cut(
+        [
+          [-1.2, 0.3],
+          [0.95, 0.3],
+          [1.0, 0.7],
+          [0.5, 1.02],
+          [-0.95, 1.02],
+          [-1.2, 0.72],
+        ],
+        1.5,
+      ),
+      drum(0.1, 2.1).translate(0, 0.74, 0.42),
+    ]),
+    black,
+  );
+  const lid: [number, number][] = [
+    [-1.0, 1.04],
+    [0.52, 1.04],
+    [1.06, 0.7],
+    [1.14, 0.78],
+    [0.57, 1.15],
+    [-1.0, 1.15],
+  ];
+  add(
+    body,
+    join([
+      cut(lid, 1.62),
+      // Fins along the back.
+      ...[-0.68, 0.68].map((x) =>
+        cut(
+          [
+            [-1.15, 1.12],
+            [0.3, 1.12],
+            [-0.75, 1.46],
+            [-1.15, 1.5],
+          ],
+          0.09,
+          x,
+        ),
+      ),
+    ]),
+    paint,
+  );
+  const name = new Mesh(
+    new PlaneGeometry(1.2, 0.34),
+    new MeshBasicMaterial({
+      map: plate(font, "SYNTAX ERROR"),
+      transparent: true,
+    }),
+  );
+  name.rotation.set(-Math.PI / 2, 0, 0);
+  name.position.set(0, 1.182, 0.1);
+  body.add(name);
+
+  // Arms that hold the drum, spikes at the back.
+  const arm: [number, number][] = [
+    [0.55, 0.36],
+    [1.6, 0.36],
+    [1.72, 0.58],
+    [1.6, 0.82],
+    [0.9, 0.98],
+    [0.55, 0.92],
+  ];
+  add(
+    body,
+    join([
+      cut(arm, 0.13, -0.98),
+      cut(arm, 0.13, 0.98),
+      ...[-0.54, -0.18, 0.18, 0.54].map((x) =>
+        new ConeGeometry(0.09, 0.42, 6)
+          .rotateX(Math.PI / 2)
+          .translate(x, 0.52, 1.4),
+      ),
+      ...[-0.62, 0.62].flatMap((x) =>
+        [-0.42, 0.72].map((z) => bolt(x * 0.92, 1.19, z)),
+      ),
+    ]),
+    steel,
+  );
+  add(
+    body,
+    join(
+      [-0.44, 0.44].map((x) =>
+        new BoxGeometry(0.36, 0.1, 0.07).rotateX(-0.6).translate(x, 1.0, -0.86),
+      ),
+    ),
+    lamp,
+  );
+
+  const saw = new Group();
+  saw.position.set(0, drumAt.y, drumAt.z);
+  add(saw, join([drum(0.34, 1.76), drum(0.12, 2.16)]), black);
+  add(
+    saw,
+    join(
+      Array.from({ length: 15 }, (_, i) =>
+        new BoxGeometry(0.24, 0.26, 0.17)
+          .translate(((i % 5) - 2) * 0.34, 0.4, 0)
+          .rotateX((Math.floor(i / 5) / 3 + (i % 5) * 0.07) * Math.PI * 2),
+      ),
+    ),
+    blade,
+  );
+  body.add(saw);
+
+  const { tyre, rim } = wheelParts();
+  const radius = 0.74;
+  const wheels = [-1.02, 1.02].map((x) => {
+    const wheel = new Group();
+    wheel.position.set(x, radius, 0.42);
+    wheel.scale.set(0.8, radius / WHEEL, radius / WHEEL);
+    add(wheel, tyre, rubber);
+    add(wheel, rim, paint);
+    root.add(wheel);
+    return wheel;
+  });
+  return { root, body, saw, wheels, wheelRadius: radius, lamp };
+}

@@ -6,11 +6,13 @@ import {
   CanvasTexture,
   Color,
   DirectionalLight,
+  DoubleSide,
   Fog,
   Group,
   HemisphereLight,
   Material,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   NormalBlending,
   PCFSoftShadowMap,
@@ -20,6 +22,8 @@ import {
   Points,
   Scene,
   ShaderMaterial,
+  Shape,
+  ShapeGeometry,
   SRGBColorSpace,
   Texture,
   Vector3,
@@ -28,7 +32,8 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { atlas } from "./glyphs";
 import { keepPace } from "./pace";
-import { buildRobot, wheelRadius } from "./robotModel";
+import { bearing, feel, newRival, think } from "./rival";
+import { buildRival, buildRobot, type RobotModel } from "./robotModel";
 import { hum, play } from "./sound";
 
 /** What the driver is asking for. */
@@ -40,12 +45,48 @@ export interface Controls {
   saw: boolean;
 }
 
+export type Side = "you" | "rival";
+
 export interface ArenaEvents {
   /** The first time the robot is asked to move. */
   start(): void;
-  /** One block is gone. */
-  smash(index: number): void;
-  finish(seconds: number): void;
+  /** How many letters of its name a robot has left. */
+  armour(side: Side, letters: number): void;
+  finish(won: boolean, seconds: number): void;
+}
+
+/** A robot in the fight. */
+interface Bot {
+  model: RobotModel;
+  side: Side;
+  x: number;
+  z: number;
+  heading: number;
+  vx: number;
+  vz: number;
+  /** Speed along its own nose. */
+  forward: number;
+  turn: number;
+  /** Power of its weapon, from 0 to 1. */
+  blade: number;
+  lean: number;
+  roll: number;
+  left: number;
+  right: number;
+  letters: number;
+  most: number;
+  /** Cannot be hurt again before this moment. */
+  safeUntil: number;
+  /** Two circles stand for its body: how far ahead each is, and its radius. */
+  circles: [ahead: number, radius: number][];
+  /** How far ahead the weapon bites. */
+  bite: number;
+  colour: number;
+  /** Wrecked: thrown up, then lying still. */
+  dead: boolean;
+  y: number;
+  vy: number;
+  flip: number;
 }
 
 const HALF = 9;
@@ -204,6 +245,7 @@ const SIZE = 1.05;
 export async function startArena(
   canvas: HTMLCanvasElement,
   word: string,
+  names: Record<Side, number>,
   controls: Controls,
   events: ArenaEvents,
   calm: boolean,
@@ -239,10 +281,10 @@ export async function startArena(
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {
-    left: -7,
-    right: 7,
-    top: 7,
-    bottom: -7,
+    left: -9,
+    right: 9,
+    top: 9,
+    bottom: -9,
     near: 1,
     far: 30,
   });
@@ -370,6 +412,7 @@ export async function startArena(
   const flying = Array.from({ length: most }, () => ({
     life: 0,
     span: 1,
+    fall: 15,
     vx: 0,
     vy: 0,
     vz: 0,
@@ -390,11 +433,12 @@ export async function startArena(
     hex: number,
     size: number,
     span: number,
+    fall = 15,
   ) => {
     const i = nextBit;
     nextBit = (nextBit + 1) % most;
     colour.set(hex);
-    Object.assign(flying[i], { vx, vy, vz, size, span, life: span });
+    Object.assign(flying[i], { vx, vy, vz, size, span, fall, life: span });
     Object.assign(flying[i], { r: colour.r, g: colour.g, b: colour.b });
     bitPlace.setXYZ(i, x, y, z);
     bitKind.setXYZ(i, size, Math.floor(Math.random() * 64), 0);
@@ -417,14 +461,11 @@ export async function startArena(
     const mesh = new Mesh(blockShape, material);
     mesh.castShadow = mesh.receiveShadow = true;
     world.add(mesh);
-    // Two rows that read as the two words from the driver's seat.
-    const top = word.indexOf(" ");
-    const row = i < top ? 0 : 1;
-    const inRow = row ? letters.length - top : top;
-    const at = row ? i - top : i;
+    // Along the far wall, so they read as words from the driver's seat.
+    const gap = i < word.indexOf(" ") ? 0 : 0.8;
     return {
       mesh,
-      home: [(at - (inRow - 1) / 2) * 1.75, row ? -2.6 : -5.6],
+      home: [(i - (letters.length - 1) / 2) * 1.75 + gap - 0.4, -7.2],
       x: 0,
       y: 0,
       z: 0,
@@ -437,31 +478,88 @@ export async function startArena(
     };
   });
 
-  const robot = buildRobot(family);
-  world.add(robot.root);
-  const state = {
-    x: 0,
-    z: 5.2,
-    heading: 0,
-    vx: 0,
-    vz: 0,
-    turn: 0,
-    blade: 0,
-    lean: 0,
-    roll: 0,
-    left: 0,
-    right: 0,
+  const enlist = (
+    side: Side,
+    model: RobotModel,
+    most: number,
+    circles: Bot["circles"],
+    bite: number,
+    colour: number,
+  ): Bot => {
+    world.add(model.root);
+    return {
+      ...{ side, model, most, circles, bite, colour, letters: most },
+      ...{ x: 0, z: 0, heading: 0, vx: 0, vz: 0, forward: 0, turn: 0 },
+      ...{ blade: 0, lean: 0, roll: 0, left: 0, right: 0, safeUntil: 0 },
+      ...{ dead: false, y: 0, vy: 0, flip: 0 },
+    };
   };
+  const you = enlist(
+    "you",
+    buildRobot(family),
+    names.you,
+    [
+      [1.15, 1.1],
+      [-0.7, 1.15],
+    ],
+    1.75,
+    0xffb80f,
+  );
+  const foe = enlist(
+    "rival",
+    buildRival(family),
+    names.rival,
+    [
+      [0.9, 1.1],
+      [-0.45, 1.1],
+    ],
+    1.5,
+    0xff3a1c,
+  );
+  const bots = [you, foe];
+  let mind = newRival();
+
+  // Points at the rival when it is out of sight.
+  const arrow = new Shape();
+  arrow.moveTo(0, 0.42);
+  arrow.lineTo(0.36, -0.2);
+  arrow.lineTo(-0.36, -0.2);
+  const pointer = new Mesh(
+    new ShapeGeometry(arrow),
+    new MeshBasicMaterial({
+      color: 0xff4a24,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: DoubleSide,
+    }),
+  );
+  pointer.rotation.order = "YXZ";
+  world.add(pointer);
+
   let started = false;
   let finished = false;
   let clock = 0;
+  /** Seconds until the result shows, once a robot is wrecked. */
+  let ending = -1;
   let cheer = 0;
   let shake = 0;
   let lastBump = 0;
   let intro = 1;
+  /** How far the camera has turned to the wreck. */
+  let outro = 0;
+  /** From the wreck to that camera, so that the winner is not in the way. */
+  const aside = { x: 0, z: 1 };
 
   const reset = () => {
-    Object.assign(state, { x: 0, z: 5.2, heading: 0, vx: 0, vz: 0, turn: 0 });
+    for (const bot of bots) {
+      Object.assign(bot, { vx: 0, vz: 0, forward: 0, turn: 0, blade: 0 });
+      Object.assign(bot, { lean: 0, roll: 0, safeUntil: 0, dead: false });
+      Object.assign(bot, { y: 0, vy: 0, flip: 0, letters: bot.most });
+    }
+    Object.assign(you, { x: 0, z: 3.4, heading: 0 });
+    Object.assign(foe, { x: 1.7, z: -2.2, heading: Math.PI + 0.3 });
+    mind = newRival();
     for (const block of blocks) {
       [block.x, block.z] = block.home;
       Object.assign(block, { y: 0, vx: 0, vy: 0, vz: 0, spin: 0, tip: 0 });
@@ -470,6 +568,7 @@ export async function startArena(
     }
     started = finished = false;
     clock = 0;
+    ending = -1;
   };
   reset();
 
@@ -504,106 +603,200 @@ export async function startArena(
     shake = Math.max(shake, clamp(strength / 26, 0, 0.3));
   };
 
-  const smash = (block: Block, forwardX: number, forwardZ: number) => {
+  const nose = (bot: Bot) =>
+    [-Math.sin(bot.heading), -Math.cos(bot.heading)] as const;
+
+  const sparks = (
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    hex: number,
+  ) => {
+    for (let i = 0; i < count; i++)
+      throwBit(
+        x + spread(0.5),
+        y + spread(0.4),
+        z + spread(0.5),
+        spread(11),
+        1 + Math.random() * 6,
+        spread(11),
+        i % 3 ? hex : 0xffe9b8,
+        0.09 + Math.random() * 0.1,
+        0.3 + Math.random() * 0.4,
+      );
+  };
+
+  /** A letter block is gone. For the visitor it is a spare part. */
+  const smash = (block: Block, bot: Bot) => {
+    const [fx, fz] = nose(bot);
     block.alive = block.mesh.visible = false;
     for (let i = 0; i < (small ? 46 : 80); i++)
       throwBit(
         block.x + spread(SIZE),
         block.y + SIZE / 2 + spread(SIZE),
         block.z + spread(SIZE),
-        forwardX * 3 + spread(8),
+        fx * 3 + spread(8),
         3 + Math.random() * 6,
-        forwardZ * 3 + spread(8),
+        fz * 3 + spread(8),
         i % 3 ? 0xf3efe9 : 0xffb80f,
         0.16 + Math.random() * 0.2,
         0.9 + Math.random() * 0.9,
       );
     void play("smash", 0.6);
-    cheer = 1;
-    shake = 0.26;
-    events.smash(blocks.indexOf(block));
-    if (blocks.every((one) => !one.alive)) {
-      finished = true;
-      cheer = 2.4;
-      void play("cheer", 0.5);
-      events.finish(clock);
+    shake = Math.max(shake, 0.2);
+    bot.vx *= 0.72;
+    bot.vz *= 0.72;
+    if (bot === you && !bot.dead && bot.letters < bot.most) {
+      bot.letters++;
+      cheer = 1;
+      events.armour("you", bot.letters);
     }
   };
 
-  /** Move the robot, then everything it touches. */
-  const drive = (delta: number, now: number) => {
-    const { drive: gas, steer, saw } = controls;
-    if (!started && !finished && (gas || steer || saw)) {
-      started = true;
-      events.start();
-    }
-    if (started && !finished) clock += delta;
+  /** Knock one letter off a robot's name, and the robot away. */
+  const hurt = (bot: Bot, by: Bot, now: number) => {
+    const dx = bot.x - by.x;
+    const dz = bot.z - by.z;
+    const gap = Math.hypot(dx, dz) || 1;
+    bot.letters--;
+    bot.safeUntil = now + (bot === you ? 1.1 : 0.9);
+    bot.vx += (dx / gap) * 5.5;
+    bot.vz += (dz / gap) * 5.5;
+    bot.turn += spread(5);
+    by.vx -= (dx / gap) * 2.6;
+    by.vz -= (dz / gap) * 2.6;
+    const x = bot.x - (dx / gap) * 0.9;
+    const z = bot.z - (dz / gap) * 0.9;
+    sparks(x, 0.8, z, small ? 26 : 44, 0xff9a2e);
+    // The letter itself, in pieces.
+    for (let i = 0; i < 16; i++)
+      throwBit(
+        x,
+        1,
+        z,
+        spread(7),
+        4 + Math.random() * 5,
+        spread(7),
+        bot.colour,
+        0.24 + Math.random() * 0.14,
+        1.1 + Math.random() * 0.6,
+      );
+    void play("clash", 0.5);
+    shake = Math.max(shake, bot === you ? 0.34 : 0.22);
+    cheer = Math.max(cheer, bot === you ? 0.5 : 1);
+    if (bot === you && !calm) navigator.vibrate?.(60);
+    events.armour(bot.side, bot.letters);
+    if (bot.letters > 0) return;
 
-    let fx = -Math.sin(state.heading);
-    let fz = -Math.cos(state.heading);
-    let forward = state.vx * fx + state.vz * fz;
+    bot.dead = true;
+    const inward = -dz * bot.x + dx * bot.z > 0 ? -1 : 1;
+    aside.x = (-dz / gap) * inward;
+    aside.z = (dx / gap) * inward;
+    bot.vy = 7.5;
+    ending = 1.7;
+    cheer = 2.4;
+    shake = 0.5;
+    for (let i = 0; i < (small ? 120 : 260); i++)
+      throwBit(
+        bot.x + spread(1.8),
+        0.4 + Math.random(),
+        bot.z + spread(1.8),
+        spread(13),
+        3 + Math.random() * 10,
+        spread(13),
+        [bot.colour, 0xf3efe9, 0x8a8a90][i % 3],
+        0.16 + Math.random() * 0.24,
+        1.2 + Math.random() * 1.3,
+      );
+    void play("wreck", 0.7);
+    if (bot === foe) void play("cheer", 0.5);
+  };
+
+  /** Speed, grip and steering of one robot. */
+  const move = (
+    bot: Bot,
+    gas: number,
+    steer: number,
+    delta: number,
+    now: number,
+  ) => {
+    const [fx, fz] = nose(bot);
     const rx = -fz;
     const rz = fx;
-    let slide = state.vx * rx + state.vz * rz;
-    const wish = gas * (gas < 0 ? 5 : 8.6);
+    let forward = bot.vx * fx + bot.vz * fz;
+    let slide = bot.vx * rx + bot.vz * rz;
     const before = forward;
-    forward += (wish - forward) * ease(gas ? 2.6 : 3.4, delta);
+    forward +=
+      (gas * (gas < 0 ? 5 : 8.6) - forward) * ease(gas ? 2.6 : 3.4, delta);
     // Rubber on plywood: it holds, but not completely.
     slide *= Math.exp(-5.5 * delta);
-    const bite = 0.42 + 0.58 * clamp(Math.abs(forward) / 3, 0, 1);
-    const want = -steer * 3.1 * bite * (forward < -0.6 ? -1 : 1);
-    state.turn += (want - state.turn) * ease(9, delta);
-    state.heading += state.turn * delta;
-    state.vx = fx * forward + rx * slide;
-    state.vz = fz * forward + rz * slide;
-    state.x += state.vx * delta;
-    state.z += state.vz * delta;
-    fx = -Math.sin(state.heading);
-    fz = -Math.cos(state.heading);
-    state.blade += ((saw ? 1 : 0) - state.blade) * ease(saw ? 2.6 : 1.1, delta);
+    const grip = 0.42 + 0.58 * clamp(Math.abs(forward) / 3, 0, 1);
+    const want = -steer * 3.1 * grip * (forward < -0.6 ? -1 : 1);
+    bot.turn += (want - bot.turn) * ease(9, delta);
+    bot.heading += bot.turn * delta;
+    bot.vx = fx * forward + rx * slide;
+    bot.vz = fz * forward + rz * slide;
+    bot.x += bot.vx * delta;
+    bot.z += bot.vz * delta;
+    bot.forward = forward;
 
-    // The robot is two circles: one around the wedge, one around the back.
-    const circles = [
-      [1.15, 1.1],
-      [-0.7, 1.15],
-    ];
-    for (const [ahead, radius] of circles) {
+    // Weight: it squats when it pulls away and rolls out of a turn.
+    const pull = clamp((forward - before) / Math.max(delta, 0.001), -22, 22);
+    bot.lean += (pull * 0.0042 - bot.lean) * ease(9, delta);
+    bot.roll += (bot.turn * forward * 0.0042 - bot.roll) * ease(7, delta);
+    const { wheelRadius } = bot.model;
+    bot.left += (forward + bot.turn * 1.06) * (delta / wheelRadius);
+    bot.right += (forward - bot.turn * 1.06) * (delta / wheelRadius);
+
+    if (!bot.dead) return;
+    bot.vy -= 15 * delta;
+    bot.y += bot.vy * delta;
+    if (bot.y > 0) {
+      // The rival ends on its back. The taller saw keeps the other one upright.
+      if (bot === foe) bot.flip = Math.min(Math.PI, bot.flip + delta * 4.4);
+    } else {
+      if (bot.vy < -3) bump(-bot.vy, now);
+      bot.y = 0;
+      bot.vy = bot.vy < -3 ? -bot.vy * 0.25 : 0;
+      // It lands on its back or on its wheels, never on its side.
+      const rest = bot.flip > 1.2 ? Math.PI : 0;
+      bot.flip += (rest - bot.flip) * ease(10, delta);
+      bot.vx *= Math.exp(-3 * delta);
+      bot.vz *= Math.exp(-3 * delta);
+    }
+  };
+
+  /** Keep a robot inside the walls and push the blocks it meets. */
+  const collide = (bot: Bot, now: number) => {
+    const [fx, fz] = nose(bot);
+    let wallHit = 0;
+    for (const [ahead, radius] of bot.circles) {
       for (const axis of ["x", "z"] as const) {
-        const at = state[axis] + (axis === "x" ? fx : fz) * ahead;
+        const at = bot[axis] + (axis === "x" ? fx : fz) * ahead;
         const over = Math.abs(at) + radius - HALF;
         if (over <= 0) continue;
         const wall = Math.sign(at);
-        state[axis] -= wall * over;
+        bot[axis] -= wall * over;
         const key = axis === "x" ? "vx" : "vz";
-        const speed = state[key] * wall;
-        if (speed > 0) {
-          bump(speed, now);
-          state[key] = -speed * 0.35 * wall;
-          if (speed > 3)
-            for (let i = 0; i < 14; i++)
-              throwBit(
-                state.x + fx * 1.9 + spread(0.6),
-                0.4 + Math.random() * 0.5,
-                state.z + fz * 1.9 + spread(0.6),
-                spread(6),
-                Math.random() * 4,
-                spread(6),
-                0xff9a2e,
-                0.1,
-                0.35,
-              );
-        }
+        const speed = bot[key] * wall;
+        if (speed <= 0) continue;
+        bump(speed, now);
+        bot[key] = -speed * 0.35 * wall;
+        wallHit = Math.max(wallHit, speed);
+        if (speed > 3)
+          sparks(bot.x + fx * 1.9, 0.5, bot.z + fz * 1.9, 14, 0xff9a2e);
       }
       for (const block of blocks) {
         if (!block.alive || block.y > 0.9) continue;
-        const dx = block.x - (state.x + fx * ahead);
-        const dz = block.z - (state.z + fz * ahead);
+        const dx = block.x - (bot.x + fx * ahead);
+        const dz = block.z - (bot.z + fz * ahead);
         const gap = Math.hypot(dx, dz) || 0.001;
         const over = radius + SIZE * 0.55 - gap;
         if (over <= 0) continue;
         const nx = dx / gap;
         const nz = dz / gap;
-        const hit = (state.vx - block.vx) * nx + (state.vz - block.vz) * nz;
+        const hit = (bot.vx - block.vx) * nx + (bot.vz - block.vz) * nz;
         block.x += nx * over;
         block.z += nz * over;
         const edge = HALF - SIZE / 2;
@@ -612,40 +805,102 @@ export async function startArena(
         block.x += stuckX;
         block.z += stuckZ;
         // A block against the wall holds the robot back.
-        state.x += stuckX;
-        state.z += stuckZ;
-        if (hit > 0) {
-          bump(hit * 0.8, now);
-          block.vx += nx * hit * 1.25;
-          block.vz += nz * hit * 1.25;
-          // The wedge throws it up.
-          if (ahead > 0 && hit > 3) {
-            block.vy = Math.max(block.vy, hit * 0.42);
-            block.tip = spread(hit * 0.9);
-          }
-          block.spin += spread(hit);
-          state.vx -= nx * hit * 0.22;
-          state.vz -= nz * hit * 0.22;
+        bot.x += stuckX;
+        bot.z += stuckZ;
+        if (hit <= 0) continue;
+        bump(hit * 0.8, now);
+        block.vx += nx * hit * 1.25;
+        block.vz += nz * hit * 1.25;
+        // The wedge throws it up.
+        if (ahead > 0 && hit > 3) {
+          block.vy = Math.max(block.vy, hit * 0.42);
+          block.tip = spread(hit * 0.9);
         }
+        block.spin += spread(hit);
+        bot.vx -= nx * hit * 0.22;
+        bot.vz -= nz * hit * 0.22;
       }
     }
+    return wallHit;
+  };
 
-    // The blade reaches past the wedge.
-    if (state.blade > 0.45) {
-      const sx = state.x + fx * 1.75;
-      const sz = state.z + fz * 1.75;
-      for (const block of blocks)
-        if (
-          block.alive &&
-          block.y < 1.6 &&
-          Math.hypot(block.x - sx, block.z - sz) < 1.18
-        ) {
-          smash(block, fx, fz);
-          state.vx *= 0.72;
-          state.vz *= 0.72;
-        }
+  /** Does the weapon of one robot reach the body of the other? */
+  const reaches = (bot: Bot, other: Bot, room: number) => {
+    const [fx, fz] = nose(bot);
+    const [ox, oz] = nose(other);
+    const x = bot.x + fx * bot.bite;
+    const z = bot.z + fz * bot.bite;
+    return other.circles.some(
+      ([ahead, radius]) =>
+        Math.hypot(other.x + ox * ahead - x, other.z + oz * ahead - z) <
+        radius + room,
+    );
+  };
+
+  /** Push the robots apart, then decide who got hurt. */
+  const fight = (now: number) => {
+    const [ax, az] = nose(you);
+    const [bx, bz] = nose(foe);
+    for (const [aheadA, radiusA] of you.circles)
+      for (const [aheadB, radiusB] of foe.circles) {
+        const dx = foe.x + bx * aheadB - (you.x + ax * aheadA);
+        const dz = foe.z + bz * aheadB - (you.z + az * aheadA);
+        const gap = Math.hypot(dx, dz) || 0.001;
+        const over = radiusA + radiusB - gap;
+        if (over <= 0 || Math.abs(foe.y - you.y) > 0.9) continue;
+        const nx = dx / gap;
+        const nz = dz / gap;
+        you.x -= (nx * over) / 2;
+        you.z -= (nz * over) / 2;
+        foe.x += (nx * over) / 2;
+        foe.z += (nz * over) / 2;
+        const hit = (you.vx - foe.vx) * nx + (you.vz - foe.vz) * nz;
+        if (hit <= 0) continue;
+        bump(hit, now);
+        const push = hit * 0.62;
+        you.vx -= nx * push;
+        you.vz -= nz * push;
+        foe.vx += nx * push;
+        foe.vz += nz * push;
+      }
+    if (you.dead || foe.dead) return;
+
+    const cuts = you.blade > 0.45 && reaches(you, foe, 0.62);
+    const drums = foe.blade > 0.6 && reaches(foe, you, 0.62);
+    // Weapon against weapon: nobody is hurt, but the rival loses its rhythm.
+    if (cuts && drums && ax * bx + az * bz < -0.7) {
+      if (now < foe.safeUntil) return;
+      foe.safeUntil = now + 0.45;
+      you.safeUntil = Math.max(you.safeUntil, now + 0.35);
+      const x = (you.x + foe.x) / 2;
+      const z = (you.z + foe.z) / 2;
+      sparks(x, 0.9, z, small ? 40 : 70, 0xffc46a);
+      you.vx -= ax * 6;
+      you.vz -= az * 6;
+      foe.vx -= bx * 2.5;
+      foe.vz -= bz * 2.5;
+      you.blade *= 0.2;
+      foe.blade = 0.65;
+      feel(mind, "stalk", 0.4);
+      shake = Math.max(shake, 0.3);
+      void play("clash", 0.6);
+      return;
     }
+    if (cuts && now > foe.safeUntil) {
+      hurt(foe, you, now);
+      // One opening is worth two hits. Then it gets away.
+      if (mind.mood === "stunned" && !mind.hits) mind.hits = 1;
+      else {
+        feel(mind, "back", 0.75);
+        foe.safeUntil = now + 1.7;
+      }
+    } else if (drums && now > you.safeUntil) {
+      hurt(you, foe, now);
+      feel(mind, "back", 0.8);
+    }
+  };
 
+  const tumble = (delta: number, now: number) => {
     for (const block of blocks) {
       if (!block.alive) continue;
       block.vy -= 17 * delta;
@@ -701,14 +956,118 @@ export async function startArena(
       block.mesh.rotation.x += block.tip * delta;
       block.mesh.position.set(block.x, block.y + SIZE / 2, block.z);
     }
+  };
 
-    // Weight: it squats when it pulls away and rolls out of a turn.
-    const pull = clamp((forward - before) / Math.max(delta, 0.001), -22, 22);
-    state.lean += (pull * 0.0042 - state.lean) * ease(9, delta);
-    state.roll += (state.turn * forward * 0.0042 - state.roll) * ease(7, delta);
-    state.left += (forward + state.turn * 1.06) * (delta / wheelRadius);
-    state.right += (forward - state.turn * 1.06) * (delta / wheelRadius);
-    return forward;
+  const idle: Controls = { drive: 0, steer: 0, saw: false };
+  /** One step of the whole fight. */
+  const step = (delta: number, now: number) => {
+    const { drive: gas, steer, saw } = finished ? idle : controls;
+    if (!started && !finished && (gas || steer || saw)) {
+      started = true;
+      foe.safeUntil = now + 1.6;
+      events.start();
+    }
+    if (started && ending < 0 && !finished) clock += delta;
+    if (ending >= 0) {
+      ending -= delta;
+      if (ending < 0 && !finished) {
+        finished = true;
+        events.finish(foe.dead, clock);
+      }
+    }
+
+    move(you, you.dead ? 0 : gas, you.dead ? 0 : steer, delta, now);
+    you.blade +=
+      ((saw && !you.dead ? 1 : 0) - you.blade) *
+      ease(saw && !you.dead ? 2.6 : 1.1, delta);
+    collide(you, now);
+
+    const anger = 1 - foe.letters / foe.most;
+    const live = started && !foe.dead && !you.dead;
+    const plan = live ? think(mind, foe, you, anger, delta) : null;
+    move(foe, plan?.gas ?? 0, plan?.steer ?? 0, delta, now);
+    const armed = live && mind.mood !== "stunned";
+    foe.blade += ((armed ? 1 : 0) - foe.blade) * ease(armed ? 2.4 : 3, delta);
+    if (collide(foe, now) > 4 && mind.mood === "charge")
+      feel(mind, "stunned", 1.9);
+
+    fight(now);
+    for (const bot of bots) {
+      if (bot.dead || bot.blade < 0.45) continue;
+      const [fx, fz] = nose(bot);
+      for (const block of blocks)
+        if (
+          block.alive &&
+          block.y < 1.6 &&
+          Math.hypot(
+            block.x - bot.x - fx * bot.bite,
+            block.z - bot.z - fz * bot.bite,
+          ) < 1.18
+        )
+          smash(block, bot);
+    }
+    tumble(delta, now);
+  };
+
+  /** Put a robot's parts where the fight says they are. */
+  const pose = (bot: Bot, delta: number, time: number) => {
+    const { root, body, saw, wheels, lamp } = bot.model;
+    root.position.set(bot.x, bot.y + Math.sin(bot.flip / 2) * 1.25, bot.z);
+    root.rotation.set(0, bot.heading, bot.flip);
+    body.position.y =
+      spread(bot.blade * 0.006) + Math.abs(bot.forward) * spread(0.0012);
+    body.rotation.set(bot.lean, 0, bot.roll);
+    wheels.forEach((wheel, i) => {
+      wheel.rotation.x = -(i % 2 ? bot.right : bot.left);
+    });
+    saw.rotation.x -= (0.25 * (intro > 0.5 ? 1 : 0) + bot.blade * 30) * delta;
+
+    // Its lamps say what the rival is about to do.
+    if (bot === foe) {
+      const mood = started ? mind.mood : "stalk";
+      const flash = Math.sin(time * (calm ? 6 : 34)) > 0;
+      const bright =
+        foe.dead || mood === "stunned"
+          ? 0.12
+          : mood === "aim"
+            ? flash
+              ? 3
+              : 0.3
+            : mood === "charge"
+              ? 3
+              : 0.5;
+      lamp.color.set(0xfff1cf);
+      lamp.color.multiplyScalar(bright);
+    }
+
+    const [fx, fz] = nose(bot);
+    if (bot.blade > 0.75 && Math.random() < 0.3)
+      throwBit(
+        bot.x + fx * 2.1,
+        0.7,
+        bot.z + fz * 2.1,
+        fx * 3 + spread(2),
+        3 + Math.random() * 3,
+        fz * 3 + spread(2),
+        0xff8a1f,
+        0.075,
+        0.4,
+      );
+    // Smoke, once half its name is gone.
+    const worn = 1 - bot.letters / bot.most;
+    if (worn > 0.45 && Math.random() < worn * 40 * delta)
+      throwBit(
+        bot.x + spread(0.7),
+        1 + bot.y,
+        bot.z + spread(0.7),
+        spread(0.8),
+        0.9 + Math.random(),
+        spread(0.8),
+        0xb5afa6,
+        0.16 + worn * 0.16,
+        1.3 + Math.random() * 0.8,
+        -1,
+      );
   };
 
   const sharpest = ratio;
@@ -719,32 +1078,13 @@ export async function startArena(
   let stopped = false;
   const frame = (time: number, deltaMs: number) => {
     if (stopped || document.hidden) return;
-    const delta = Math.min(deltaMs / 1000, 0.034);
-    const forward = drive(delta, time);
-    const { root, body, saw, wheels } = robot;
-    root.position.set(state.x, 0, state.z);
-    root.rotation.y = state.heading;
-    const buzz = state.blade * 0.006;
-    body.position.y = spread(buzz) + Math.abs(forward) * spread(0.0012);
-    body.rotation.set(state.lean, 0, state.roll);
-    wheels[0].rotation.x = wheels[2].rotation.x = -state.left;
-    wheels[1].rotation.x = wheels[3].rotation.x = -state.right;
-    saw.rotation.x -= (0.25 * (intro > 0.5 ? 1 : 0) + state.blade * 30) * delta;
-
-    const fx = -Math.sin(state.heading);
-    const fz = -Math.cos(state.heading);
-    if (state.blade > 0.75 && Math.random() < 0.3)
-      throwBit(
-        state.x + fx * 2.1,
-        0.7,
-        state.z + fz * 2.1,
-        fx * 3 + spread(2),
-        3 + Math.random() * 3,
-        fz * 3 + spread(2),
-        0xff8a1f,
-        0.075,
-        0.4,
-      );
+    // The last blow plays in slow motion.
+    const slow = !calm && ending > 1 ? 0.35 : 1;
+    const delta = Math.min(deltaMs / 1000, 0.034) * slow;
+    step(delta, time);
+    for (const bot of bots) pose(bot, delta, time);
+    const { forward } = you;
+    const [fx, fz] = nose(you);
     for (let i = 0; i < most; i++) {
       const bit = flying[i];
       if (bit.life <= 0) continue;
@@ -753,7 +1093,7 @@ export async function startArena(
         bitPlace.setY(i, -50);
         continue;
       }
-      bit.vy -= 15 * delta;
+      bit.vy -= bit.fall * delta;
       let y = bitPlace.getY(i) + bit.vy * delta;
       if (y < 0.06) {
         y = 0.06;
@@ -779,27 +1119,63 @@ export async function startArena(
     // Before the first move the camera walks around the robot. Then it takes the driver's seat.
     const parked = !started && !finished;
     intro += ((parked ? 1 : 0) - intro) * ease(parked ? 1.4 : 2.6, delta);
-    const far = tall ? 7.4 : 6.6;
+    const far = tall ? 7.8 : 7.2;
     const fast = clamp(forward / 8.6, 0, 1);
     wantSeat.set(
-      state.x - fx * (far + fast * 0.9),
+      you.x - fx * (far + fast * 0.9),
       (tall ? 5.6 : 4.1) + fast * 0.3,
-      state.z - fz * (far + fast * 0.9),
+      you.z - fz * (far + fast * 0.9),
     );
-    wantAim.set(state.x + fx * 2.6, 0.5, state.z + fz * 2.6);
+    wantAim.set(you.x + fx * 2.6, 0.5, you.z + fz * 2.6);
+    // Lean towards the rival while it is in front.
+    const off = bearing(you, foe.x, foe.z);
+    const inFront = clamp(Math.cos(off) * 1.6, 0, 1);
+    wantAim.x += (foe.x - wantAim.x) * 0.24 * inFront;
+    wantAim.z += (foe.z - wantAim.z) * 0.24 * inFront;
+    pointer.position.set(
+      you.x - Math.sin(you.heading + off) * 2.7,
+      0.04,
+      you.z - Math.cos(you.heading + off) * 2.7,
+    );
+    pointer.rotation.set(-Math.PI / 2, you.heading + off, 0);
+    pointer.material.opacity =
+      started && ending < 0 && !finished
+        ? clamp(1.1 - Math.cos(off) * 1.8, 0, 1)
+        : 0;
     if (intro > 0.002) {
-      const angle = calm ? 0.75 : 0.75 + Math.sin(time * 0.22) * 0.55;
-      const away = tall ? 9.4 : 5.6;
+      // Side on, so both robots are in the picture. On a phone, over the shoulder.
+      const angle =
+        (tall ? -2.5 : -1.42) + (calm ? 0 : Math.sin(time * 0.3) * 0.12);
+      const away = tall ? 6.6 : 6.4;
       const n = intro * intro * (3 - 2 * intro);
       wantSeat.lerp(
         aim.set(
-          state.x + Math.sin(angle) * away * (tall ? 0.8 : 1),
-          tall ? 2.9 : 2.1,
-          state.z - Math.cos(angle) * away,
+          you.x + Math.sin(angle) * away * (tall ? 0.8 : 1),
+          tall ? 3.4 : 1.9,
+          you.z - Math.cos(angle) * away,
         ),
         n,
       );
-      wantAim.lerp(aim.set(state.x, tall ? 0.6 : 0.62, state.z - 0.5), n);
+      wantAim.lerp(
+        aim.set(you.x + (tall ? 0.5 : 0), 0.62, you.z - (tall ? 1.4 : 1.9)),
+        n,
+      );
+    }
+    // After the last blow it looks at the wreck.
+    const wreck = foe.dead ? foe : you.dead ? you : null;
+    outro = wreck ? outro + (1 - outro) * ease(2.2, delta / slow) : 0;
+    if (wreck) {
+      const back = tall ? 7.4 : 6.2;
+      const drift = calm ? 0 : Math.sin(time * 0.25) * 0.8;
+      wantSeat.lerp(
+        aim.set(
+          clamp(wreck.x + aside.x * back - aside.z * drift, -8.4, 8.4),
+          tall ? 4 : 3,
+          clamp(wreck.z + aside.z * back + aside.x * drift, -8.4, 8.4),
+        ),
+        outro,
+      );
+      wantAim.lerp(aim.set(wreck.x, 0.6 + wreck.y * 0.4, wreck.z), outro);
     }
     const follow = seat.lengthSq() === 0 ? 1 : ease(parked ? 4 : 5.2, delta);
     seat.lerp(wantSeat, follow);
@@ -813,33 +1189,43 @@ export async function startArena(
     );
     // The parked robot stands clear of the words.
     camera.lookAt(looking);
-    if (intro > 0.002)
+    if (intro > 0.002 || outro > 0.002)
       camera.setViewOffset(
         canvas.clientWidth,
         canvas.clientHeight,
-        tall ? 0 : -canvas.clientWidth * 0.17 * intro,
-        tall ? -canvas.clientHeight * 0.05 * intro : 0,
+        tall ? 0 : -canvas.clientWidth * (0.06 * intro + 0.14 * outro),
+        canvas.clientHeight *
+          ((tall ? -0.05 : 0.1) * intro + (tall ? 0.1 : 0.08) * outro),
         canvas.clientWidth,
         canvas.clientHeight,
       );
     else if (camera.view?.enabled) camera.clearViewOffset();
 
-    sun.position.set(state.x + 5, 11, state.z + 4);
-    sun.target.position.set(state.x, 0, state.z - 0.5);
+    const lightX = you.x + (foe.x - you.x) * 0.4;
+    const lightZ = you.z + (foe.z - you.z) * 0.4;
+    sun.position.set(lightX + 5, 11, lightZ + 4);
+    sun.target.position.set(lightX, 0, lightZ - 0.5);
 
     const effort = clamp(
-      Math.abs(forward) / 8.6 + Math.abs(state.turn) * 0.1,
+      Math.abs(forward) / 8.6 + Math.abs(you.turn) * 0.1,
       0,
       1,
     );
     hum("motor", started ? 0.07 + effort * 0.38 : 0, 0.7 + effort * 0.9);
-    hum("saw", state.blade * 0.36, 0.45 + state.blade * 0.6);
+    hum("saw", you.blade * 0.34, 0.45 + you.blade * 0.6);
+    // The rival sounds lower, and louder as it comes closer.
+    const near = clamp(
+      1.3 - Math.hypot(foe.x - you.x, foe.z - you.z) / 13,
+      0,
+      1,
+    );
+    hum("saw:rival", foe.blade * 0.3 * near, 0.3 + foe.blade * 0.28);
 
     renderer.render(world, camera);
 
     if (sharpest > 1) watchPace(deltaMs);
   };
-  const looking = new Vector3(0, 0.6, 4.7);
+  const looking = new Vector3(0, 0.6, 1.5);
 
   return {
     frame,
@@ -848,6 +1234,7 @@ export async function startArena(
       stopped = true;
       hum("motor", 0);
       hum("saw", 0);
+      hum("saw:rival", 0);
       observer.disconnect();
       world.traverse((object) => {
         if (!(object instanceof Mesh || object instanceof Points)) return;

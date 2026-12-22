@@ -175,7 +175,10 @@ interface Hum {
 }
 const hums = new Map<string, Hum | "loading">();
 
-/** Hold a machine loop at this volume and speed. Call every frame; volume 0 ends it. */
+/**
+ * Hold a machine loop at this volume and speed. Call every frame; volume 0 ends it.
+ * Two machines can share a file: "saw:rival" plays saw.mp3 a second time.
+ */
 export function hum(name: string, volume: number, rate = 1) {
   if (!context || !awake) return;
   const current = hums.get(name);
@@ -190,7 +193,7 @@ export function hum(name: string, volume: number, rate = 1) {
   if (!on || current === "loading") return;
   if (!current) {
     hums.set(name, "loading");
-    void load(name).then((buffer) => {
+    void load(name.split(":")[0]).then((buffer) => {
       if (hums.get(name) !== "loading") return;
       if (!buffer) return void hums.delete(name);
       const source = context!.createBufferSource();

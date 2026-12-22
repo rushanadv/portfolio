@@ -3,11 +3,14 @@
 import { gsap } from "gsap";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Controls } from "@/lib/arena";
+import type { Controls, Side } from "@/lib/arena";
 import { Roll } from "./Roll";
 
-const word = "SYNTAX ERROR";
-const letters = [...word].filter((letter) => letter !== " ");
+/** The letters of a name are the robot's armour: every hit knocks one off. */
+const names: Record<Side, string> = { you: "RUSHAN", rival: "SYNTAX ERROR" };
+const spares = "FIX IT";
+const count = (name: string) => name.replace(" ", "").length;
+const full = { you: count(names.you), rival: count(names.rival) };
 const keys: Record<string, "up" | "down" | "left" | "right" | "saw"> = {
   KeyW: "up",
   ArrowUp: "up",
@@ -21,18 +24,41 @@ const keys: Record<string, "up" | "down" | "left" | "right" | "saw"> = {
 };
 const format = (seconds: number) => seconds.toFixed(1);
 
+function Name({ side, left }: { side: Side; left: number }) {
+  const name = names[side];
+  const space = name.indexOf(" ");
+  return (
+    <p
+      className="drive-name"
+      data-side={side}
+      role="img"
+      aria-label={`${name}: ${left} of ${full[side]} letters left`}
+    >
+      {[...name.replace(" ", "")].map((letter, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          data-gone={i >= left || undefined}
+          data-space={i === space || undefined}
+        >
+          {letter}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /** The combat robot in its arena, with the visitor at the controls. */
 export function RobotGame() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stick = useRef<HTMLDivElement>(null);
-  const timer = useRef<HTMLSpanElement>(null);
   const again = useRef<HTMLButtonElement>(null);
   const controls = useRef<Controls>({ drive: 0, steer: 0, saw: false });
   const restart = useRef<() => void>(() => {});
   const [phase, setPhase] = useState<
-    "loading" | "ready" | "driving" | "done" | "failed"
+    "loading" | "ready" | "driving" | "won" | "lost" | "failed"
   >("loading");
-  const [gone, setGone] = useState<number[]>([]);
+  const [left, setLeft] = useState(full);
   const [result, setResult] = useState({ time: 0, best: 0 });
 
   useEffect(() => {
@@ -42,39 +68,32 @@ export function RobotGame() {
       ReturnType<typeof import("@/lib/arena").startArena>
     > | null = null;
     let stopped = false;
-    let from = 0;
-    let running = false;
     const tick = (time: number, delta: number) => {
       arena?.frame(time, delta);
-      if (running && timer.current)
-        timer.current.textContent = format((performance.now() - from) / 1000);
     };
     void import("@/lib/arena")
       .then(({ startArena }) =>
         startArena(
           canvas.current!,
-          word,
+          spares,
+          full,
           asked,
           {
-            start() {
-              from = performance.now();
-              running = true;
-              setPhase("driving");
-            },
-            smash: (index) => setGone((list) => [...list, index]),
-            finish() {
-              running = false;
-              const time = (performance.now() - from) / 1000;
+            start: () => setPhase("driving"),
+            armour: (side, letters) =>
+              setLeft((all) => ({ ...all, [side]: letters })),
+            finish(won, time) {
+              if (!won) return setPhase("lost");
               let best = time;
               try {
                 best = Math.min(
                   time,
-                  Number(localStorage.getItem("robot-best")) || Infinity,
+                  Number(localStorage.getItem("robot-fight")) || Infinity,
                 );
-                localStorage.setItem("robot-best", String(best));
+                localStorage.setItem("robot-fight", String(best));
               } catch {}
               setResult({ time, best });
-              setPhase("done");
+              setPhase("won");
             },
           },
           calm,
@@ -85,9 +104,8 @@ export function RobotGame() {
         arena = started;
         restart.current = () => {
           started.reset();
-          setGone([]);
+          setLeft(full);
           setPhase("ready");
-          if (timer.current) timer.current.textContent = format(0);
         };
         gsap.ticker.add(tick);
         setPhase("ready");
@@ -137,7 +155,8 @@ export function RobotGame() {
   }, []);
 
   useEffect(() => {
-    if (phase === "done") again.current?.focus({ preventScroll: true });
+    if (phase === "won" || phase === "lost")
+      again.current?.focus({ preventScroll: true });
   }, [phase]);
 
   const steer = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -165,20 +184,20 @@ export function RobotGame() {
       id="main"
       tabIndex={-1}
       className="drive"
-      data-pin="combat"
+      data-pin="duel"
       data-reading=""
       data-phase={phase}
     >
       <canvas
         ref={canvas}
         role="img"
-        aria-label="A yellow and steel combat robot with a spinning saw, in a black plywood arena full of letter blocks"
+        aria-label="A yellow combat robot with a spinning saw faces a low red robot with a spinning drum, in a black plywood arena"
       />
       <div className="drive-intro" inert={phase !== "ready"}>
         <h1>Drive my robot</h1>
         <p>
-          There is a syntax error in the arena. Saw it to pieces, letter by
-          letter.
+          The red one is Syntax Error. It flashes before it charges. Dodge, then
+          saw it while it is stunned.
         </p>
         <p className="drive-keys">
           <span>
@@ -191,25 +210,10 @@ export function RobotGame() {
             <kbd>Space</kbd> to run the saw
           </span>
         </p>
-        <p className="drive-touch">
-          Left thumb drives. Right thumb runs the saw.
-        </p>
+        <p className="drive-touch">Left thumb drives, right thumb saws.</p>
       </div>
-      <p className="drive-word" role="img" aria-label={word}>
-        {letters.map((letter, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            data-gone={gone.includes(i) || undefined}
-            data-space={i === word.indexOf(" ") || undefined}
-          >
-            {letter}
-          </span>
-        ))}
-      </p>
-      <p className="drive-time" aria-hidden="true">
-        <span ref={timer}>0.0</span> s
-      </p>
+      <Name side="you" left={left.you} />
+      <Name side="rival" left={left.rival} />
       <div className="drive-pads" aria-hidden="true">
         <div
           className="pad"
@@ -239,14 +243,17 @@ export function RobotGame() {
         </div>
       </div>
       <div className="drive-done" role="status">
-        {phase === "done" && (
+        {(phase === "won" || phase === "lost") && (
           <>
-            <h2>No errors.</h2>
+            <h2>{phase === "won" ? "Error fixed." : "Still broken."}</h2>
             <p>
-              Fixed in {format(result.time)} seconds
-              {result.best < result.time
-                ? `. Your best is ${format(result.best)}.`
-                : ", your best so far."}
+              {phase === "lost"
+                ? `Syntax Error still has ${left.rival} ${left.rival === 1 ? "letter" : "letters"}. Saw the FIX IT blocks to win yours back.`
+                : `Done in ${format(result.time)} seconds${
+                    result.best < result.time
+                      ? `. Your best is ${format(result.best)}.`
+                      : ", your best so far."
+                  }`}
             </p>
             <div>
               <button
@@ -258,7 +265,7 @@ export function RobotGame() {
                   restart.current();
                 }}
               >
-                <Roll>Break it again</Roll>
+                <Roll>Fight again</Roll>
               </button>
               <Link className="text-button" href="/#robotics">
                 Back to the robots
