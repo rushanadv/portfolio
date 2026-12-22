@@ -244,7 +244,7 @@ export function updateStage(delta: number, now: number) {
   }
 
   if (jump) {
-    const progress = clamp((now - jump.at) / 680);
+    const progress = clamp((now - jump.at) / 960);
     const { done } = jump;
     stage.from = jump.from;
     stage.to = jump.to;

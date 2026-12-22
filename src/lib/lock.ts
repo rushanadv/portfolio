@@ -1,14 +1,19 @@
 import type Lenis from "lenis";
 import { stops } from "./stage";
 
-/** Quick to answer, slow to land. */
-const glide = (t: number) => 1 - Math.pow(1 - Math.pow(t, 1.25), 4);
+/** Gathers itself, sweeps across, and settles slowly. */
+const glide = (t: number) => 1 - Math.pow(1 - Math.pow(t, 1.6), 2.7);
 /** After a finger, which has already set the page in motion. */
-const land = (t: number) => 1 - Math.pow(1 - t, 4);
+const land = (t: number) => 1 - Math.pow(1 - t, 3.4);
+/** How far a wheel must turn before the page goes: two notches, or one real flick. */
+const effort = 190;
+/** How far the page leans in the meantime, in shares of the screen. */
+const lean = 0.1;
 
 /**
- * One gesture is one section. A scene is complete at exactly one place, so a
- * scroll there carries on to the next one by itself. Sections with more to read
+ * One gesture is one section. A scene is complete at exactly one place. The page
+ * leans while the visitor pushes, and with enough of a push it carries on to the
+ * next one by itself; with less it falls back. Sections with more to read
  * than fits the screen scroll freely, and let go at their ends.
  */
 export function lockScroll(scroll: Lenis) {
@@ -22,6 +27,8 @@ export function lockScroll(scroll: Lenis) {
   let peak = 0;
   let way = 0;
   let push = 0;
+  /** Where the page rested before it began to lean. */
+  let base: number | null = null;
   let quietAt = 0;
   let lastY = window.scrollY;
   let heading = 1;
@@ -35,12 +42,13 @@ export function lockScroll(scroll: Lenis) {
       ? stops.list.find(({ from }) => from > y + 2)?.from
       : stops.list.findLast(({ to }) => to < y - 2)?.to;
 
-  const go = (to: number | undefined, seconds = 1.05, easing = glide) => {
+  const go = (to: number | undefined, seconds = 1.8, easing = glide) => {
     if (to === undefined) return;
     const step = { from: window.scrollY, to };
     moving = step;
     spent = true;
     push = 0;
+    base = null;
     scroll.scrollTo(to, {
       duration: seconds,
       easing,
@@ -69,7 +77,8 @@ export function lockScroll(scroll: Lenis) {
     const amount = Math.abs(deltaY);
     const direction = Math.sign(deltaY);
     const gap = now - last > 140 || direction !== way;
-    if (gap) peak = push = 0;
+    if (gap) peak = 0;
+    if (direction !== way) push = 0;
     peak = Math.max(peak, amount);
     // Momentum only fades. Anything else is a hand.
     const fresh =
@@ -88,7 +97,7 @@ export function lockScroll(scroll: Lenis) {
     if (spent && !fresh) return hold();
     spent = false;
 
-    const y = scroll.targetScroll;
+    const y = base ?? scroll.targetScroll;
     const here = at(y);
     if (here && here.to - here.from > 4) {
       const edge = direction > 0 ? here.to : here.from;
@@ -102,8 +111,17 @@ export function lockScroll(scroll: Lenis) {
         return hold();
       }
     }
+    const next = beyond(y, direction);
+    if (next === undefined) return hold();
     push += amount;
-    if (push > 5) go(beyond(y, direction));
+    if (push >= effort) go(next);
+    else {
+      base = y;
+      scroll.scrollTo(
+        y + direction * window.innerHeight * lean * Math.sqrt(push / effort),
+        { lerp: 0.14, force: true },
+      );
+    }
     return hold();
   };
 
@@ -131,7 +149,7 @@ export function lockScroll(scroll: Lenis) {
         if (!event.repeat) again(direction);
         return;
       }
-      const y = window.scrollY;
+      const y = base ?? window.scrollY;
       const here = at(y);
       const room = here ? (direction > 0 ? here.to - y : y - here.from) : 0;
       if (room > 2) return;
@@ -213,16 +231,18 @@ export function lockScroll(scroll: Lenis) {
     const y = window.scrollY;
     const moved = y - page;
     const flick =
-      performance.now() - lastAt! < 90 && Math.abs(speed!) > 0.25
+      performance.now() - lastAt! < 90 &&
+      Math.abs(speed!) > 0.3 &&
+      Math.abs(moved) > window.innerHeight * 0.07
         ? Math.sign(speed!)
         : 0;
-    const far = Math.abs(moved) > window.innerHeight * 0.16;
+    const far = Math.abs(moved) > window.innerHeight * 0.2;
     const direction = flick || (far ? Math.sign(moved) : 0);
     // Without a clear push it falls back to where it was.
     const back = at(page) ? page : beyond(page, heading);
     go(
       direction && direction === Math.sign(moved) ? beyond(y, direction) : back,
-      0.75,
+      1.45,
       land,
     );
   };
@@ -241,12 +261,20 @@ export function lockScroll(scroll: Lenis) {
       }
       lastY = y;
       if (moving && Math.abs(y - moving.to) < 1) moving = null;
+      if (base !== null && !moving) {
+        // Not pushed far enough: it falls back to where it was.
+        if (now - last > 260) {
+          go(base, 0.7, land);
+          spent = false;
+        }
+        return;
+      }
       if (moving || finger || now - quietAt < 220 || !free() || at(y)) return;
       const [ahead, behind] = [beyond(y, heading), beyond(y, -heading)];
       const begun =
         behind === undefined ||
         Math.abs(y - behind) > window.innerHeight * 0.12;
-      go(begun ? (ahead ?? behind) : behind, 0.8);
+      go(begun ? (ahead ?? behind) : behind, 1.1);
     },
     stop: () => events.abort(),
   };
