@@ -16,6 +16,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/robotModel.ts`         | The two 3D robots, built in code                                                                             |
 | `src/lib/glyphs.ts`             | The picture of all 64 characters that both three.js scenes draw from                                         |
 | `src/lib/pace.ts`               | Draws with fewer pixels on slow machines, if that helps                                                      |
+| `src/lib/signature.ts`          | The path, width and timing of the pen that signs the end of the page                                         |
 | `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                              |
 | `src/lib/ink.ts`                | Draws the letters typed in the contact form as they fly to the face, then hands them over in `stage.strikes` |
 | `src/components/Skyline.tsx`    | The contact headline, whose letters change height every frame                                                |

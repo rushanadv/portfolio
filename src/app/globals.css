@@ -1481,12 +1481,19 @@
       color: var(--on);
     }
   }
+  /* The page is signed at the end, on a dark sheet of its own. */
+  .signature {
+    display: block;
+    width: calc(100% + 2 * var(--edge));
+    height: 76svh;
+    margin-inline: calc(var(--edge) * -1);
+    pointer-events: none;
+  }
   .footer {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 1rem 2.2rem;
-    padding-top: 12svh;
     font-weight: 600;
   }
   .footer-mail {
@@ -1809,6 +1816,9 @@
     }
     .contact-else a {
       font-size: 11.5vw;
+    }
+    .signature {
+      height: 65svh;
     }
     .footer {
       gap: 1rem 1.5rem;
