@@ -13,6 +13,7 @@ import {
   subscribeSound,
 } from "@/lib/sound";
 import { Roll } from "./Roll";
+import { openStation } from "./Station";
 
 function SoundToggle() {
   const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
@@ -83,7 +84,15 @@ export function Header() {
           </Link>
         ))}
       </nav>
-      <SoundToggle />
+      <div className="header-sound">
+        {/* The game has the screen to itself. */}
+        {pathname !== "/robot" && (
+          <button type="button" aria-haspopup="dialog" onClick={openStation}>
+            <Roll>Songs</Roll>
+          </button>
+        )}
+        <SoundToggle />
+      </div>
     </header>
   );
 }

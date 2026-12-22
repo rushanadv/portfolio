@@ -6,6 +6,7 @@ import { site } from "@/content/site";
 import { setSound } from "@/lib/sound";
 import { enter, stage, subscribeEnter } from "@/lib/stage";
 import { Roll } from "./Roll";
+import { openStation } from "./Station";
 
 export function Hero() {
   const entered = useSyncExternalStore(
@@ -77,9 +78,19 @@ export function Hero() {
               Enter in silence
             </button>
           </div>
-          <a className="hero-scroll" href="#about" inert={!entered}>
-            {site.tagline} <span aria-hidden="true">↓</span>
-          </a>
+          <div className="hero-scroll" inert={!entered}>
+            <a href="#about">
+              {site.tagline} <span aria-hidden="true">↓</span>
+            </a>
+            <button
+              type="button"
+              className="text-button"
+              aria-haspopup="dialog"
+              onClick={openStation}
+            >
+              Change the song
+            </button>
+          </div>
         </div>
       </div>
     </section>
