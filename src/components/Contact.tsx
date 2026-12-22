@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
 import {
   contactFields,
@@ -11,7 +11,11 @@ import {
   type ContactField,
   type ContactMessage,
 } from "@/lib/contactFields";
+import { startInk } from "@/lib/ink";
+import { play } from "@/lib/sound";
+import { loosen } from "@/lib/stage";
 import { Roll } from "./Roll";
+import { Skyline } from "./Skyline";
 
 type Status = { kind: "idle" | "sending" | "sent" | "error"; text: string };
 
@@ -20,6 +24,35 @@ export function Contact() {
   const [errors, setErrors] = useState<Partial<ContactMessage>>({});
   const [copied, setCopied] = useState(false);
   const attempt = useRef("");
+  const sheet = useRef<HTMLCanvasElement>(null);
+  const ink = useRef<ReturnType<typeof startInk>>(null);
+  const written = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!document.documentElement.classList.contains("exp")) return;
+    const started = startInk(sheet.current!);
+    ink.current = started;
+    return () => {
+      ink.current = null;
+      started.stop();
+    };
+  }, []);
+
+  function write(event: React.FormEvent<HTMLFormElement>) {
+    const { target } = event;
+    if (
+      !(target instanceof HTMLInputElement) &&
+      !(target instanceof HTMLTextAreaElement)
+    )
+      return;
+    const { name, value } = target;
+    const before = written.current[name] ?? "";
+    written.current[name] = value;
+    // What was typed, pasted or filled in, wherever the caret is.
+    const added = (event.nativeEvent as InputEvent).data;
+    if (value.length > before.length)
+      ink.current?.write(added ?? value.slice(before.length), target);
+  }
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,6 +93,13 @@ export function Contact() {
       }
       attempt.current = "";
       form.reset();
+      written.current = {};
+      if (ink.current) {
+        // The face comes apart, and is set again from what was written.
+        loosen(true);
+        void play("bloom", 0.8);
+        setTimeout(() => loosen(false), 900);
+      }
       setStatus({ kind: "sent", text: "Sent. I will write back by email." });
     } catch {
       setStatus({
@@ -107,8 +147,12 @@ export function Contact() {
       data-ground="night"
       aria-labelledby="contact-title"
     >
-      <h2 id="contact-title">Your turn to write.</h2>
-      <form data-reading="tall" noValidate onSubmit={send}>
+      <canvas ref={sheet} className="contact-ink" aria-hidden="true" />
+      <div className="contact-open">
+        <Skyline id="contact-title" lines={["Your turn", "to write."]} />
+        <p>Every letter you type becomes part of my face.</p>
+      </div>
+      <form noValidate onSubmit={send} onInput={write}>
         {field("name", "Your name", "name")}
         {field("email", "Your email", "email")}
         {field("message", "Your message")}
