@@ -1,0 +1,130 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  bringSong,
+  currentSong,
+  followPlayer,
+  guestSong,
+  subscribeSound,
+} from "@/lib/sound";
+import { findSong, playerState, playerUrl, readLink } from "@/lib/spotify";
+import { Roll } from "./Roll";
+
+const silent = playerState();
+const notes = {
+  "": "",
+  looking: "Finding your song",
+  unknown:
+    "That is not a song I can open. In Spotify, press Share and copy the link.",
+  offline: "Spotify did not answer. Try again in a moment.",
+};
+
+/** Paste a link from Spotify, and its own player plays the song. */
+export function SpotifySong() {
+  const [note, setNote] = useState<keyof typeof notes>("");
+  const [stuck, setStuck] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const latest = useRef(0);
+  const guest = useSyncExternalStore(subscribeSound, guestSong, () => null);
+  const chosen =
+    useSyncExternalStore(subscribeSound, currentSong, () => "late") === "guest";
+  const player = useSyncExternalStore(
+    subscribeSound,
+    playerState,
+    () => silent,
+  );
+  // A song kept from an earlier visit loads only once it is picked.
+  if (chosen && !asked) setAsked(true);
+  const path = asked ? guest?.path : undefined;
+
+  useEffect(() => {
+    if (path) return followPlayer(frame.current!);
+  }, [path]);
+
+  // Some browsers want the press to be on the player itself.
+  const waiting = chosen && !player.started;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setStuck(true), 7000);
+    return () => {
+      clearTimeout(timer);
+      setStuck(false);
+    };
+  }, [waiting, path]);
+
+  const bring = async (text: string) => {
+    if (!text.trim()) return input.current!.focus();
+    const turn = ++latest.current;
+    setNote("looking");
+    const found = await findSong(text);
+    if (turn !== latest.current) return;
+    if (typeof found === "string") return setNote(found);
+    setNote("");
+    input.current!.value = "";
+    bringSong(found);
+  };
+
+  const hint =
+    notes[note] ||
+    (chosen && stuck
+      ? "Press play on the Spotify player to start it."
+      : chosen && player.preview
+        ? "Spotify plays a short preview unless you are signed in there."
+        : "");
+
+  return (
+    <div className="station-link">
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void bring(input.current!.value);
+        }}
+      >
+        <label htmlFor="spotify-link">Paste a Spotify link</label>
+        <div>
+          <input
+            ref={input}
+            id="spotify-link"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="open.spotify.com/track/..."
+            aria-describedby="spotify-note"
+            aria-invalid={note === "unknown" || undefined}
+            onInput={() => note !== "looking" && setNote("")}
+            onPaste={(event) => {
+              // A whole link needs no second press.
+              const text = event.clipboardData.getData("text");
+              if (!readLink(text)) return;
+              event.preventDefault();
+              input.current!.value = text.trim();
+              void bring(text);
+            }}
+          />
+          <button className="button">
+            <Roll>Play it</Roll>
+          </button>
+        </div>
+      </form>
+      {path && (
+        <iframe
+          key={path}
+          ref={frame}
+          src={playerUrl(path)}
+          title="Spotify player"
+          allow="autoplay; encrypted-media"
+          hidden={!chosen}
+        />
+      )}
+      <p id="spotify-note" role="status">
+        {hint}
+      </p>
+    </div>
+  );
+}
