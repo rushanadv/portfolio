@@ -4,7 +4,7 @@ import { WorkIndex } from "@/components/WorkIndex";
 export const metadata: Metadata = {
   title: "All work",
   description:
-    "Every project, from hackathon builds to a legal access startup.",
+    "Every project by Rushan Advani, from hackathon prototypes to NyayLink, a legal access startup.",
   alternates: { canonical: "/work" },
 };
 

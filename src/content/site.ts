@@ -219,10 +219,15 @@ const projects: Project[] = [
 export const site = {
   name: "Rushan Advani",
   role: "Student developer",
+  /** How people also type the name into a search box. */
+  otherNames: ["Rushan", "RushanAdvani", "rushanadvani", "rushanadv"],
+  /** What search engines and link previews show. */
+  description:
+    "Rushan Advani is a student developer who writes Java and Python, builds at hackathons and makes combat robots. See the projects and drive the robot.",
   headline: "I build things that feel alive.",
   tagline: "Everything here is made of text, because I write it.",
   statement:
-    "I am a student developer, four months into building in public. I write Java and Python, I am learning Spring Boot on my own, and I ship. Most of it started at a hackathon.",
+    "I am Rushan Advani, a student developer four months into building in public. I write Java and Python, I am learning Spring Boot on my own, and I ship. Most of it started at a hackathon.",
   now: { label: "NyayLink", slug: "nyaylink" },
   openTo: "internships and freelance work",
   email: "rushan.a26300@nst.rishihood.edu.in",

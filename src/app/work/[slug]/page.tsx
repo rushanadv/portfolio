@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Roll } from "@/components/Roll";
+import { StructuredData } from "@/components/StructuredData";
 import { scenes, sceneIndex } from "@/content/scenes";
 import { site } from "@/content/site";
+import { projectData } from "@/lib/structuredData";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -57,6 +59,7 @@ export default async function ProjectPage({ params }: Props) {
         } as React.CSSProperties
       }
     >
+      <StructuredData data={projectData(project)} />
       <header className="case-head">
         <Link className="link case-back" href={`/#work-${slug}`}>
           Back to the tour

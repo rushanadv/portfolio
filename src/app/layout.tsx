@@ -21,13 +21,20 @@ const title = `${site.name}, ${site.role.toLowerCase()}`;
 export const metadata: Metadata = {
   metadataBase: siteOrigin,
   title: { default: title, template: `%s | ${site.name}` },
-  description: `${site.headline} ${site.tagline}`,
-  robots: { index: isIndexable, follow: isIndexable },
+  description: site.description,
+  applicationName: site.name,
+  authors: [{ name: site.name, url: siteOrigin }],
+  creator: site.name,
+  robots: {
+    index: isIndexable,
+    follow: isIndexable,
+    "max-image-preview": "large",
+  },
   openGraph: {
     type: "website",
     siteName: site.name,
     title,
-    description: `${site.headline} ${site.tagline}`,
+    description: site.description,
   },
   twitter: { card: "summary_large_image" },
 };
