@@ -12,25 +12,26 @@ import {
 } from "@/lib/sound";
 import {
   findSong,
+  isVideo,
   playerState,
   playerUrl,
   readLink,
   signInUrl,
+  silentPlayer,
   songUrl,
-} from "@/lib/spotify";
+} from "@/lib/guest";
 import { Roll } from "./Roll";
 
-const silent = playerState();
 const notes = {
   "": "",
   looking: "Finding your song",
   unknown:
-    "That is not a song I can open. In Spotify, press Share and copy the link.",
-  offline: "Spotify did not answer. Try again in a moment.",
+    "That is not a song I can open. In Spotify or YouTube, press Share and copy the link.",
+  offline: "There was no answer. Try again in a moment.",
 };
 
-/** Paste a link from Spotify, and its own player plays the song. */
-export function SpotifySong() {
+/** Paste a link from Spotify or YouTube, and that site's player plays the song. */
+export function GuestSong() {
   const [note, setNote] = useState<keyof typeof notes>("");
   const [stuck, setStuck] = useState(false);
   const [asked, setAsked] = useState(false);
@@ -46,14 +47,14 @@ export function SpotifySong() {
   const player = useSyncExternalStore(
     subscribeSound,
     playerState,
-    () => silent,
+    silentPlayer,
   );
   // A song kept from an earlier visit loads only once it is picked.
   if (chosen && !asked) setAsked(true);
   const path = asked ? guest?.path : undefined;
 
   useEffect(() => {
-    if (path) return followPlayer(frame.current!);
+    if (path) return followPlayer(frame.current!, path);
   }, [path, returns]);
 
   useEffect(() => {
@@ -92,7 +93,10 @@ export function SpotifySong() {
 
   const hint =
     notes[note] ||
-    (chosen && stuck ? "Press play on the Spotify player to start it." : "");
+    (chosen && stuck && !player.failed
+      ? "Press play on the player to start it."
+      : "");
+  const blocked = !notes[note] && chosen && player.failed && path;
   const preview = !hint && chosen && player.preview && path;
 
   return (
@@ -104,18 +108,18 @@ export function SpotifySong() {
           void bring(input.current!.value);
         }}
       >
-        <label htmlFor="spotify-link">Paste a Spotify link</label>
+        <label htmlFor="song-link">Paste a Spotify or YouTube link</label>
         <div>
           <input
             ref={input}
-            id="spotify-link"
+            id="song-link"
             type="text"
             inputMode="url"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="open.spotify.com/track/..."
-            aria-describedby="spotify-note"
+            placeholder="https://"
+            aria-describedby="song-note"
             aria-invalid={note === "unknown" || undefined}
             onInput={() => note !== "looking" && setNote("")}
             onPaste={(event) => {
@@ -137,13 +141,23 @@ export function SpotifySong() {
           key={`${path} ${returns}`}
           ref={frame}
           src={playerUrl(path)}
-          title="Spotify player"
+          title={isVideo(path) ? "YouTube player" : "Spotify player"}
+          data-video={isVideo(path) || undefined}
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media"
           hidden={!chosen}
         />
       )}
-      <p id="spotify-note" role="status">
+      <p id="song-note" role="status">
         {hint}
+        {blocked && (
+          <>
+            YouTube only plays this one on its own site.{" "}
+            <a href={songUrl(path)} target="_blank" rel="noopener">
+              Open it on YouTube
+            </a>
+          </>
+        )}
         {preview &&
           (returns ? (
             <>

@@ -34,7 +34,8 @@ export function lockScroll(scroll: Lenis) {
   let heading = 1;
 
   const free = () =>
-    stops.list.length > 1 && !document.querySelector("dialog[open]");
+    stops.list.length > 1 &&
+    !document.querySelector("dialog[open]:not([data-docked])");
   const at = (y: number) =>
     stops.list.find(({ from, to }) => y >= from - 2 && y <= to + 2);
   const beyond = (y: number, direction: number) =>
@@ -127,7 +128,7 @@ export function lockScroll(scroll: Lenis) {
 
   const typing = (target: EventTarget | null) =>
     (target as Element | null)?.closest?.(
-      "input, textarea, select, video, dialog",
+      "input, textarea, select, video, dialog:not([data-docked])",
     );
   window.addEventListener(
     "keydown",

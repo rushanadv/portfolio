@@ -3,11 +3,11 @@
 import {
   connectPlayer,
   expectPlayer,
+  isGuest,
   playerState,
-  readLink,
   wantPlayer,
   type Guest,
-} from "./spotify";
+} from "./guest";
 
 /** The song repeats its first two seconds, so both loop points avoid MP3 padding. */
 const LOOP_START = 0.5;
@@ -49,7 +49,7 @@ function load(name: string) {
   return buffer;
 }
 
-/** Late shift is the site's own song. The other is a visitor's, played by Spotify. */
+/** Late shift is the site's own song. The other is a visitor's, from Spotify or YouTube. */
 export type Song = "late" | "guest";
 /** Seconds until Late shift repeats. The file runs two seconds longer. */
 const LOOP_LENGTH = 102.88;
@@ -91,7 +91,7 @@ function stopMusic() {
 }
 
 export const currentSong = () => song;
-/** The visitor's last Spotify song, whether it plays or not. */
+/** The visitor's last song, whether it plays or not. */
 export const guestSong = () => guest;
 export const wearing = () => worn;
 
@@ -126,12 +126,12 @@ export function bringSong(next: Guest) {
   if (next.path !== guest?.path) expectPlayer();
   guest = next;
   try {
-    localStorage.setItem("spotify", JSON.stringify(next));
+    localStorage.setItem("guest", JSON.stringify(next));
   } catch {}
   changeSong("guest");
 }
 
-/** Hushes the Spotify player while the visitor signs in on another tab. */
+/** Hushes the player while the visitor signs in on another tab. */
 export const holdPlayer = () => wantPlayer(false);
 
 /** Plays their song again in a player that has just been loaded anew. */
@@ -140,15 +140,18 @@ export function reopenPlayer() {
   changeSong("guest");
 }
 
-/** Follows the Spotify player, so that only one song is ever heard. */
-export const followPlayer = (element: HTMLIFrameElement) =>
-  connectPlayer(element, {
+/** Back to Late shift, with the sound as it was. */
+export function dropGuest() {
+  choose("late");
+  tell();
+}
+
+/** Follows the player, so that only one song is ever heard. */
+export const followPlayer = (element: HTMLIFrameElement, path: string) =>
+  connectPlayer(element, path, {
     change: tell,
     pressed: () => changeSong("guest"),
-    over: () => {
-      choose("late");
-      tell();
-    },
+    over: dropGuest,
   });
 
 function create() {
@@ -224,10 +227,9 @@ export function setSound(next: boolean) {
  */
 export function armSound() {
   try {
-    // It waits in the station. Spotify is only asked once it is picked.
-    const last = JSON.parse(localStorage.getItem("spotify") ?? "null");
-    if (last?.title && readLink(`https://open.spotify.com/${last.path}`))
-      guest = last;
+    // It waits in the station. Its site is only asked once it is picked.
+    const last: unknown = JSON.parse(localStorage.getItem("guest") ?? "null");
+    if (isGuest(last)) guest = last;
     worn = localStorage.getItem("earphones") === "on";
     if (localStorage.getItem("sound") === "off") on = false;
     if (guest || worn || !on) tell();
@@ -390,7 +392,7 @@ const PULSE = 0.68;
 let lastPulse = 0;
 
 /**
- * A browser never lets a page listen to Spotify's player. While it plays, the
+ * A browser never lets a page listen to another site's player. While it plays, the
  * face keeps a calm time of its own, and it stops when the song does.
  */
 function imagineMusic(now: number) {

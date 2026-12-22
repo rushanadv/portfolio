@@ -555,6 +555,65 @@
     border-radius: 12px;
     color-scheme: normal;
   }
+  /* YouTube asks for 200 pixels each way, and that nothing covers them. */
+  .station-link iframe[data-video] {
+    height: clamp(200px, 27svh, 306px);
+    border-radius: 0;
+    background: #000;
+  }
+  .station[data-video] .station-song {
+    font-size: calc(clamp(2.6rem, min(7.4vw, 10.5svh), 9rem) * var(--fit, 1));
+  }
+  /* Left in a corner of the page while a video plays on. */
+  .station[data-docked] {
+    --side: calc(var(--edge) + 3.5rem);
+    display: block;
+    position: fixed;
+    z-index: 30;
+    inset: 8.5rem var(--side) auto auto;
+    width: 20rem;
+    height: auto;
+    padding: 0;
+    overflow: hidden;
+    background: #000;
+  }
+  .station[data-docked="1"] {
+    inset: auto var(--side) 6.5rem auto;
+  }
+  .station[data-docked="2"] {
+    inset: auto auto 6.5rem var(--edge);
+  }
+  .station[data-docked="3"] {
+    inset: 8.5rem auto auto var(--edge);
+  }
+  .station[data-docked]
+    :is(.station-still, .station-top, ul, form, [role="status"]) {
+    display: none;
+  }
+  .station[data-docked] :is(.station-songs, .station-link) {
+    display: block;
+    max-width: none;
+  }
+  .station[data-docked] iframe {
+    height: 200px;
+  }
+  .station-dock {
+    display: flex;
+  }
+  .station-dock button {
+    flex: 1;
+    min-height: 2.75rem;
+    font-weight: 650;
+  }
+  .station-dock button:focus-visible {
+    outline-offset: -4px;
+  }
+  @media (hover: hover) {
+    .station-dock button:hover {
+      background: var(--ink);
+      color: #000;
+    }
+  }
   .station-link [role="status"] {
     min-height: 1.5em;
   }
@@ -566,7 +625,7 @@
   .station-still {
     display: none;
   }
-  :is(html:not(.exp), .no-field) .station {
+  :is(html:not(.exp), .no-field) .station:not([data-docked]) {
     background: var(--own-ground);
   }
   :is(html:not(.exp), .no-field) .station-still {
@@ -1605,7 +1664,7 @@
       translate: 0 2.5rem;
     }
   }
-  html:has(dialog[open]) {
+  html:has(dialog[open]:not([data-docked])) {
     overflow: hidden;
   }
   .certificate::backdrop {
@@ -2065,6 +2124,36 @@
     .station-song {
       font-size: calc(clamp(2.8rem, min(17vw, 9svh), 5.5rem) * var(--fit, 1));
     }
+    .station[data-video] .station-song {
+      font-size: calc(2.8rem * var(--fit, 1));
+    }
+    .station[data-video] :is(.station-songs, .station-link) {
+      gap: 0.5rem;
+    }
+    .station[data-video] .station-link label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .station-link iframe[data-video] {
+      height: 200px;
+    }
+    /* Here the words are at the bottom, so it starts at the top. */
+    .station[data-docked] {
+      inset: 5.2rem var(--edge) auto auto;
+      width: 14rem;
+      padding: 0;
+    }
+    .station[data-docked="1"] {
+      inset: 5.2rem auto auto var(--edge);
+    }
+    .station[data-docked="2"] {
+      inset: auto auto 1rem var(--edge);
+    }
+    .station[data-docked="3"] {
+      inset: auto var(--edge) 1rem auto;
+    }
     /* On a short phone the songs keep off the face. */
     @media (max-height: 740px) {
       .station {
@@ -2073,8 +2162,11 @@
       .station-songs {
         gap: 0.4rem;
       }
-      .station-song {
-        font-size: calc(2.5rem * var(--fit, 1));
+      .station .station-song {
+        font-size: calc(2.2rem * var(--fit, 1));
+      }
+      .station[data-video] .station-song {
+        font-size: calc(2rem * max(var(--fit, 1), 0.66));
       }
       .station-link {
         gap: 0.5rem;

@@ -39,7 +39,7 @@ Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`
 
 ## Songs
 
-`public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/spotify.ts` reads a pasted Spotify link, asks Spotify's public oEmbed address for the title and drives Spotify's player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com` for this and nothing else, and no Spotify script runs in the page.
+`public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/guest.ts` reads a pasted Spotify or YouTube link, asks that site's public oEmbed address for the title and drives its player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com`, `www.youtube.com` (titles) and `www.youtube-nocookie.com` (the player) for this and nothing else, and none of their scripts run in the page. YouTube's rules ask for a player of at least 200 by 200 pixels that is never covered or hidden while it plays, so `Station.tsx` docks its dialog in a corner (`data-docked`) instead of closing it. A docked dialog is open but not modal: code that asks whether a dialog is open must leave it out.
 
 ## Services
 

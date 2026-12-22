@@ -9,6 +9,7 @@ import { sceneIndex, scenes } from "@/content/scenes";
 import {
   changeSong,
   currentSong,
+  dropGuest,
   guestSong,
   music,
   play,
@@ -16,10 +17,11 @@ import {
   subscribeSound,
   type Song,
 } from "@/lib/sound";
+import { isVideo } from "@/lib/guest";
 import { pinScene, stage } from "@/lib/stage";
 import { EarphonesButton } from "./Music";
 import { Roll } from "./Roll";
-import { SpotifySong } from "./SpotifySong";
+import { GuestSong } from "./GuestSong";
 
 const listeners = new Set<() => void>();
 /** Opens the song station over whatever page is on screen. */
@@ -37,12 +39,18 @@ const widthOf = (text: string) =>
 function setTitle(title: string) {
   const middle = title.length / 2;
   const spaces = [...title.matchAll(/\s+/g)].map(({ index }) => index);
-  const cut = spaces.sort(
-    (a, b) => Math.abs(a - middle) - Math.abs(b - middle),
-  )[0];
+  const dash = title.search(/\s+[-–]\s/);
+  const cut =
+    dash > 0
+      ? dash
+      : spaces.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
   const lines =
     title.length > 15 && cut
-      ? [title.slice(0, cut), title.slice(cut).trim()]
+      ? [
+          // A new line says as much as the dash between artist and song.
+          title.slice(0, cut).replace(/\s+[-–]$/, ""),
+          title.slice(cut).replace(/^\s+(?:[-–]\s+)?/, ""),
+        ]
       : [title];
   const longest = Math.max(...lines.map(widthOf));
   return {
@@ -64,19 +72,27 @@ export function Station() {
   const guest = useSyncExternalStore(subscribeSound, guestSong, () => null);
   const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
   const pathname = usePathname();
+  const video = chosen === "guest" && !!guest && isVideo(guest.path);
+  /** A video must stay in sight, so it is left in a corner of the page. */
+  const [corner, setCorner] = useState<number | null>(null);
+  const docked = corner !== null;
   const songs: { id: Song; title: string; mood: string }[] = [
     { id: "late", title: "Late shift", mood: "Lo-fi, for slow evenings" },
     {
       id: "guest",
       title: guest?.title ?? "Your song",
-      mood: guest ? "Your song, from Spotify" : "Paste a link below",
+      mood: guest
+        ? `Your song, from ${isVideo(guest.path) ? "YouTube" : "Spotify"}`
+        : "Paste a link below",
     },
   ];
 
   useEffect(() => {
     const show = () => {
       const element = dialog.current!;
-      if (element.open) return;
+      if (stage.station) return;
+      element.removeAttribute("open");
+      setCorner(null);
       element.showModal();
       list.current!.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
       document.documentElement.toggleAttribute("data-station", true);
@@ -88,7 +104,17 @@ export function Station() {
   }, []);
 
   // Going back in the browser leaves the station too.
-  useEffect(() => dialog.current?.close(), [pathname]);
+  useEffect(() => {
+    if (stage.station) dialog.current!.close();
+  }, [pathname]);
+
+  // The corner empties when the video ends. The game needs the whole screen.
+  useEffect(() => {
+    if (!docked || (video && pathname !== "/robot")) return;
+    dialog.current!.removeAttribute("open");
+    setCorner(null);
+    if (video) dropGuest();
+  }, [docked, video, pathname]);
 
   // The bars beside the song that plays move with what is heard.
   useEffect(() => {
@@ -112,9 +138,13 @@ export function Station() {
     const page = document.querySelector<HTMLElement>("[data-pin]");
     pinScene(page?.dataset.pin ?? null, { soft: false });
     setOpen(false);
+    if (!video) return;
+    // Opened this way, it leaves the focus where it was.
+    dialog.current!.setAttribute("open", "");
+    setCorner(0);
   };
 
-  // The song also changes by itself, when one from Spotify ends.
+  // The song also changes by itself, when the visitor's ends.
   useEffect(() => {
     if (open) pinScene(`song-${chosen}`, { soft: false });
   }, [open, chosen]);
@@ -142,7 +172,9 @@ export function Station() {
       className="station"
       aria-labelledby="station-title"
       data-sound=""
-      data-lenis-prevent=""
+      data-docked={corner ?? undefined}
+      data-video={video || undefined}
+      data-lenis-prevent={docked ? undefined : ""}
       style={
         {
           "--own-ground": scenes[sceneIndex(`song-${chosen}`)].ground,
@@ -204,7 +236,17 @@ export function Station() {
             );
           })}
         </ul>
-        <SpotifySong />
+        <GuestSong />
+        {docked && (
+          <div className="station-dock">
+            <button type="button" onClick={() => setCorner((corner + 1) % 4)}>
+              Move
+            </button>
+            <button type="button" onClick={dropGuest}>
+              Stop
+            </button>
+          </div>
+        )}
       </div>
     </dialog>
   );
