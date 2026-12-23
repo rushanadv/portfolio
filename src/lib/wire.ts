@@ -159,12 +159,14 @@ export function makeWire(
       nodes.forEach((node, i) => {
         if (!i || (fixed && i === count - 1)) return;
         const { x, y } = node;
-        const drag = i === count - 1 ? 0.996 : 0.984;
+        const drag = i === count - 1 ? 0.99 : 0.984;
         node.x += (x - node.px) * drag;
         node.y += (y - node.py) * drag + 2400 * time * time;
         node.px = x;
         node.py = y;
       });
+      // However it swings, the jack stays within reach.
+      if (!fixed) end.x = clamp(end.x, 22, width - 22);
       nodes[0].x = from.x;
       nodes[0].y = from.y;
       for (let round = 0; round < 14; round++) {
@@ -345,7 +347,7 @@ export function makeWire(
       const from = hero
         ? field!.chest()
         : // The margin is the only free strip on a phone.
-          { x: tall ? width - 10 : socket.x - 46 * scale, y: -12 };
+          { x: tall ? width - 22 : socket.x - 46 * scale, y: -12 };
 
       // On a phone it runs behind the name.
       canvas.dataset.under = String(above);
