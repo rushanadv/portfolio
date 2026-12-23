@@ -39,7 +39,7 @@ Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`
 
 ## Songs
 
-`public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/spotify.ts` reads a pasted Spotify link, asks Spotify's public oEmbed address for the title and drives Spotify's player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com` for this and nothing else, and no Spotify script runs in the page.
+`public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/guest.ts` reads a pasted Spotify link, asks Spotify's public oEmbed address for the title and drives its player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com` for this and nothing else, and no Spotify script runs in the page. YouTube was tried and left out: its rules forbid playing a hidden video, and a video may not float over the pages. The player loads at once and the title follows (`nameSong`); `takeBack` undoes that when the link leads nowhere. `SongControls.tsx` reads `songTime()` and touches the page once a second.
 
 ## Services
 
