@@ -43,6 +43,14 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
+  // The project's first name. Old links and search results still use it.
+  redirects: async () => [
+    {
+      source: "/work/fasalsathi",
+      destination: "/work/fasalniti",
+      permanent: true,
+    },
+  ],
   headers: async () => [
     {
       source: "/:path*",

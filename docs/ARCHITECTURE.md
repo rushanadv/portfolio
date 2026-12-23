@@ -36,7 +36,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 
 ## Adding a project
 
-Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`, a greyscale picture on black in `public/img/objects/` and a sound in `public/sound/`.
+Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`, a greyscale picture on black in `public/img/objects/` and a sound in `public/sound/`. `shots` adds more pictures to its page. `download` adds a "Get the tool" section and a link on its act; test every file on a clean folder before linking it. If a slug changes, add a redirect in `next.config.ts` (FasalNiti was `fasalsathi`, and its picture and sound still are).
 
 ## Songs
 

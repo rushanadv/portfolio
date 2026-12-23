@@ -1987,8 +1987,12 @@
     gap: 14svh;
     padding: 16svh var(--edge) 18svh;
   }
-  .case-body > img {
+  .case-body img {
     width: 100%;
+  }
+  .case-shots {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 3rem);
   }
   .case-summary {
     max-width: 24ch;
@@ -2001,15 +2005,40 @@
     display: grid;
     gap: 9svh;
   }
-  .case-story section {
+  .case-story section,
+  .case-download {
     display: grid;
     grid-template-columns: 5fr 7fr;
     gap: 1.25rem;
   }
-  .case-story h2 {
+  .case-download {
+    scroll-margin-top: 16svh;
+    > div {
+      display: grid;
+      gap: 1.6rem;
+      min-width: 0;
+    }
+    .act-links {
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    code {
+      padding: 1.1rem 1.25rem;
+      background: rgb(0 0 0 / 0.28);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+  }
+  .case-story h2,
+  .case-download h2 {
     font-size: clamp(1.7rem, 2.8vw, 2.8rem);
   }
-  .case-story p {
+  .case-story p,
+  .case-download p {
     max-width: 54ch;
     font-size: var(--lead);
     line-height: 1.42;
@@ -2348,7 +2377,8 @@
       grid-template-columns: 1fr;
       gap: 0.8rem;
     }
-    .case-story section {
+    .case-story section,
+    .case-download {
       grid-template-columns: 1fr;
     }
     .index a {

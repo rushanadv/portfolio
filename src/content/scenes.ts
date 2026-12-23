@@ -97,6 +97,18 @@ export const scenes: Scene[] = [
     tone: 9000,
   },
   {
+    id: "sill",
+    shape: "sill",
+    ground: "#2b1f4f",
+    ink: "#ffe9c9",
+    lo: "#8a6fd0",
+    hi: "#ffd9a0",
+    wide: { x: 0.44, y: 0.08, s: 0.8 },
+    tall: low,
+    sound: "sill",
+    tone: 3000,
+  },
+  {
     id: "sword-history",
     shape: "sword-history",
     ground: "#8c0d16",
@@ -121,7 +133,7 @@ export const scenes: Scene[] = [
     tone: 1100,
   },
   {
-    id: "fasalsathi",
+    id: "fasalniti",
     shape: "fasalsathi",
     ground: "#cfe07a",
     ink: "#1a2606",
