@@ -528,6 +528,7 @@
     font-size: 1.125rem;
     font-weight: 600;
     letter-spacing: -0.01em;
+    text-overflow: ellipsis;
   }
   .station-link input::placeholder {
     color: inherit;
@@ -559,15 +560,6 @@
     from {
       opacity: 0;
     }
-  }
-  /* YouTube asks for 200 pixels each way, and that nothing covers them. */
-  .station-link[data-from="youtube"] iframe {
-    width: auto;
-    max-width: 100%;
-    height: clamp(200px, 29svh, 320px);
-    aspect-ratio: 16 / 9;
-    border-radius: 0;
-    background: #000;
   }
   .station-controls {
     display: grid;
@@ -650,46 +642,6 @@
   }
   .station-controls input:disabled::-webkit-slider-thumb {
     opacity: 0;
-  }
-  /* Beside a video there is room for the time to be as big as a title. */
-  @media (min-width: 1200px) {
-    .station-link[data-from="youtube"] {
-      grid-template: auto 1fr auto / auto minmax(0, 1fr);
-      gap: 0 1.75rem;
-      max-width: none;
-    }
-    .station-link[data-from="youtube"] iframe {
-      grid-row: 1 / 4;
-    }
-    .station-link[data-from="youtube"] .station-controls {
-      grid-area: 1 / 2;
-      grid-template-columns: auto auto minmax(0, 1fr);
-      row-gap: 0.6rem;
-    }
-    .station-link[data-from="youtube"] .station-time {
-      font-size: 4.25rem;
-      font-weight: 850;
-      font-stretch: 70%;
-      letter-spacing: -0.045em;
-      line-height: 0.76;
-    }
-    .station-link[data-from="youtube"] .station-length {
-      grid-column: 3;
-      align-self: end;
-    }
-    .station-link[data-from="youtube"] .station-controls .sound-bars {
-      display: none;
-    }
-    .station-link[data-from="youtube"] .station-controls input {
-      grid-area: 2 / 1 / 3 / 4;
-    }
-    .station-link[data-from="youtube"] [role="status"] {
-      grid-area: 2 / 2;
-      align-self: end;
-    }
-    .station-link[data-from="youtube"] form {
-      grid-area: 3 / 2;
-    }
   }
   .station-link [role="status"] {
     min-height: 1.5em;
@@ -2201,20 +2153,6 @@
     .station-song {
       font-size: calc(clamp(2.8rem, min(17vw, 9svh), 5.5rem) * var(--fit, 1));
     }
-    .station-songs:has([data-from="youtube"]) {
-      gap: 0.6rem;
-    }
-    .station-songs:has([data-from="youtube"]) .station-song {
-      font-size: calc(2.9rem * var(--fit, 1));
-    }
-    .station-link[data-from="youtube"] {
-      gap: 0.4rem;
-    }
-    .station-link[data-from="youtube"] iframe {
-      width: 100%;
-      height: auto;
-      min-height: 200px;
-    }
     .station-controls {
       column-gap: 0.75rem;
     }
@@ -2229,9 +2167,6 @@
       .station-controls button {
         width: 2.75rem;
         height: 2.75rem;
-      }
-      .station-link[data-from="youtube"] [role="status"]:not(:has(a)) {
-        display: none;
       }
     }
     @media (max-height: 740px) {

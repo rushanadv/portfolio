@@ -16,13 +16,11 @@ import {
   changeSong,
   currentSong,
   guestSong,
-  passTo,
   play,
   soundOn,
   subscribeSound,
   type Song,
 } from "@/lib/sound";
-import { isVideo } from "@/lib/guest";
 import { pinScene, stage } from "@/lib/stage";
 import { EarphonesButton } from "./Music";
 import { Roll } from "./Roll";
@@ -94,9 +92,6 @@ export function Station() {
   const guest = useSyncExternalStore(subscribeSound, guestSong, () => null);
   const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
   const pathname = usePathname();
-  const video = chosen === "guest" && !!guest && isVideo(guest.path);
-  /** A video plays only here, where it can be seen. It waits for them. */
-  const left = useRef(false);
   const songs: { id: Song; title: string }[] = [
     { id: "late", title: "Late shift" },
     { id: "guest", title: guest?.title ?? "Your song" },
@@ -106,7 +101,6 @@ export function Station() {
     const show = () => {
       const element = dialog.current!;
       if (element.open) return;
-      if (left.current) passTo("guest");
       element.showModal();
       const [mine, theirs] = list.current!.querySelectorAll("button");
       (currentSong() === "guest" ? theirs : mine).focus();
@@ -130,8 +124,6 @@ export function Station() {
     const page = document.querySelector<HTMLElement>("[data-pin]");
     pinScene(page?.dataset.pin ?? null, { soft: false });
     setOpen(false);
-    left.current = video;
-    if (video) passTo("late");
   };
 
   // Everything in the column glides from where it was to its new place.

@@ -4,8 +4,6 @@ const dev = process.env.NODE_ENV === "development";
 
 /** The song station looks up a pasted link and shows that site's player. */
 const spotify = "https://open.spotify.com";
-const youtube = "https://www.youtube.com";
-const youtubePlayer = "https://www.youtube-nocookie.com";
 
 /**
  * Only this site may supply what a page loads or talks to. Pages are built
@@ -19,9 +17,9 @@ const policy = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "media-src 'self'",
-  `connect-src 'self' ${spotify} ${youtube}${dev ? " ws:" : ""}`,
+  `connect-src 'self' ${spotify}${dev ? " ws:" : ""}`,
   "object-src 'none'",
-  `frame-src ${spotify} ${youtubePlayer}`,
+  `frame-src ${spotify}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'self'",

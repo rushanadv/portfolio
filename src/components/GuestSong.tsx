@@ -14,7 +14,6 @@ import {
 } from "@/lib/sound";
 import {
   findSong,
-  isVideo,
   playerState,
   playerUrl,
   readLink,
@@ -29,11 +28,11 @@ const notes = {
   "": "",
   looking: "Finding your song",
   unknown:
-    "That is not a song I can open. In Spotify or YouTube, press Share and copy the link.",
+    "That is not a Spotify link. In Spotify, press Share and copy the link.",
   offline: "There was no answer. Try again in a moment.",
 };
 
-/** Paste a link from Spotify or YouTube, and that site's player plays the song. */
+/** Paste a link from Spotify, and its own player plays the song. */
 export function GuestSong({ open }: { open: boolean }) {
   const [note, setNote] = useState<keyof typeof notes>("");
   const [stuck, setStuck] = useState(false);
@@ -58,7 +57,7 @@ export function GuestSong({ open }: { open: boolean }) {
   const path = asked ? guest?.path : undefined;
 
   useEffect(() => {
-    if (path) return followPlayer(frame.current!, path);
+    if (path) return followPlayer(frame.current!);
   }, [path, returns]);
 
   useEffect(() => {
@@ -84,14 +83,16 @@ export function GuestSong({ open }: { open: boolean }) {
   }, [waiting, path, returns]);
 
   const bring = async (text: string) => {
-    if (!text.trim()) return input.current!.focus();
     const turn = ++latest.current;
     const link = readLink(text);
     const before = guestSong();
+    // The link stays in the bar, so they see what is playing.
+    input.current!.value = text.trim();
+    setTyped(false);
+    setNote("looking");
     // The player loads while the name is still being asked for.
     if (link?.path && link.path !== before?.path)
       bringSong({ path: link.path, title: "Your song" });
-    setNote(link?.path ? "" : "looking");
     const found = await findSong(text);
     if (turn !== latest.current) return;
     if (typeof found === "string") {
@@ -99,19 +100,26 @@ export function GuestSong({ open }: { open: boolean }) {
       return setNote(found);
     }
     setNote("");
-    setTyped(false);
-    input.current!.value = "";
-    if (link?.path) nameSong(found);
-    else bringSong(found);
+    if (link?.path === guestSong()?.path) nameSong(found);
+    if (currentSong() !== "guest" || found.path !== guestSong()?.path)
+      bringSong(found);
   };
 
   // One press takes the link from the clipboard, where the browser allows it.
   const press = async () => {
-    if (input.current!.value.trim()) return bring(input.current!.value);
-    input.current!.focus();
+    const bar = input.current!;
+    if (typed) return bring(bar.value);
+    bar.focus();
+    bar.select();
     const text = await navigator.clipboard?.readText?.().catch(() => "");
     if (text) void bring(text);
   };
+
+  // A song from an earlier visit brings its link along.
+  const known = guest?.path;
+  useEffect(() => {
+    if (known) input.current!.value ||= songUrl(known);
+  }, [known]);
 
   // A link pasted anywhere in the station plays.
   useEffect(() => {
@@ -138,28 +146,17 @@ export function GuestSong({ open }: { open: boolean }) {
 
   const hint =
     notes[note] ||
-    (chosen && stuck && !player.failed
-      ? "Press play on the player to start it."
-      : chosen && path && isVideo(path) && !player.failed
-        ? "It plays while this is open."
-        : "");
-  const blocked = !notes[note] && chosen && player.failed && path;
+    (chosen && stuck ? "Press play on the player to start it." : "");
   const preview = !hint && chosen && player.preview && path;
 
   return (
-    <div
-      className="station-link"
-      data-from={
-        chosen && path ? (isVideo(path) ? "youtube" : "spotify") : undefined
-      }
-    >
+    <div className="station-link">
       {path && (
         <iframe
           key={`${path} ${returns}`}
           ref={frame}
           src={playerUrl(path)}
-          title={isVideo(path) ? "YouTube player" : "Spotify player"}
-          referrerPolicy="strict-origin-when-cross-origin"
+          title="Spotify player"
           allow="autoplay; encrypted-media"
           hidden={!chosen}
         />
@@ -169,10 +166,11 @@ export function GuestSong({ open }: { open: boolean }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          void press();
+          const link = input.current!.value;
+          if (link.trim()) void bring(link);
         }}
       >
-        <label htmlFor="song-link">Paste a Spotify or YouTube link</label>
+        <label htmlFor="song-link">Paste a Spotify link</label>
         <div>
           <input
             ref={input}
@@ -182,7 +180,8 @@ export function GuestSong({ open }: { open: boolean }) {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={chosen ? "Another link" : "Spotify or YouTube link"}
+            placeholder="Paste a Spotify link"
+            onFocus={(event) => event.currentTarget.select()}
             aria-describedby="song-note"
             aria-invalid={note === "unknown" || undefined}
             onInput={(event) => {
@@ -190,21 +189,13 @@ export function GuestSong({ open }: { open: boolean }) {
               if (note !== "looking") setNote("");
             }}
           />
-          <button>
+          <button type="button" onClick={press}>
             <Roll>{typed ? "Play it" : "Paste"}</Roll>
           </button>
         </div>
       </form>
       <p id="song-note" role="status">
         {hint}
-        {blocked && (
-          <>
-            YouTube only plays this one on its own site.{" "}
-            <a href={songUrl(path)} target="_blank" rel="noopener">
-              Open it on YouTube
-            </a>
-          </>
-        )}
         {preview &&
           (returns ? (
             <>

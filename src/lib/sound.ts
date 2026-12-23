@@ -51,7 +51,7 @@ function load(name: string) {
   return buffer;
 }
 
-/** Late shift is the site's own song. The other is a visitor's, from Spotify or YouTube. */
+/** Late shift is the site's own song. The other is a visitor's, from Spotify. */
 export type Song = "late" | "guest";
 /** Seconds until Late shift repeats. The file runs two seconds longer. */
 const LOOP_LENGTH = 102.88;
@@ -189,8 +189,8 @@ export function passTo(next: Song) {
 }
 
 /** Follows the player, so that only one song is ever heard. */
-export const followPlayer = (element: HTMLIFrameElement, path: string) =>
-  connectPlayer(element, path, {
+export const followPlayer = (element: HTMLIFrameElement) =>
+  connectPlayer(element, {
     change: tell,
     pressed: () => changeSong("guest"),
     over: () => passTo("late"),

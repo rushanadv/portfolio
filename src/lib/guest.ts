@@ -1,22 +1,16 @@
 /**
- * Songs a visitor brings, from Spotify or YouTube, each in that site's own
- * player. Neither is asked for anything until there is a link. The page and
- * the player only exchange messages, the same ones the sites' own scripts
- * send, so none of their code runs here.
+ * Songs a visitor brings from Spotify, in Spotify's own player. It is asked
+ * for nothing until there is a link. The page and the player only exchange
+ * messages, the same ones Spotify's script sends, so none of its code runs here.
  */
 
 const SPOTIFY = "https://open.spotify.com";
-const YOUTUBE = "https://www.youtube.com";
-/** YouTube's player for pages that should not follow their visitors around. */
-const TUBE = "https://www.youtube-nocookie.com";
 
 export interface Guest {
-  /** What to open, as in "track/4uLU6hMCjMI75M1A2tKUQC" or "video/dQw4w9WgXcQ". */
+  /** What to open, as in "track/4uLU6hMCjMI75M1A2tKUQC". */
   path: string;
   title: string;
 }
-
-export const isVideo = (path: string) => path.startsWith("video/");
 
 const ITEM =
   /^\/(?:embed\/|intl-[a-z-]+\/)*(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]{22})\/?$/;
@@ -24,21 +18,9 @@ const spotifyItem = ({ origin, pathname }: URL) => {
   const [, kind, id] = (origin === SPOTIFY && pathname.match(ITEM)) || [];
   return kind ? `${kind}/${id}` : null;
 };
-const youtubeItem = ({ hostname, pathname, searchParams }: URL) => {
-  const host = hostname.replace(/^(www|m|music)\./, "");
-  const id =
-    host === "youtu.be"
-      ? pathname.slice(1)
-      : host === "youtube.com" || host === "youtube-nocookie.com"
-        ? pathname === "/watch"
-          ? searchParams.get("v")
-          : pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]
-        : null;
-  return id && /^[\w-]{11}$/.test(id) ? `video/${id}` : null;
-};
 
 const LINK =
-  /(?:https?:\/\/)?(?:open\.spotify\.com|spotify\.link|spotify\.app\.link|(?:(?:www|m|music)\.)?youtube\.com|youtu\.be)\/[^\s"'<>]+/i;
+  /(?:https?:\/\/)?(?:open\.spotify\.com|spotify\.link|spotify\.app\.link)\/[^\s"'<>]+/i;
 
 /** The song in what was pasted, which may have words around it. */
 export function readLink(text: string) {
@@ -48,7 +30,7 @@ export function readLink(text: string) {
     : text.match(LINK)?.[0].replace(/^(?:https?:\/\/)?/i, "https://");
   if (!found || !URL.canParse(found)) return null;
   const url = new URL(found);
-  const path = spotifyItem(url) ?? youtubeItem(url);
+  const path = spotifyItem(url);
   if (path) return { path };
   // Spotify's short links say nothing until Spotify is asked.
   return /^spotify\.(app\.)?link$/.test(url.hostname)
@@ -66,26 +48,12 @@ export const isGuest = (value: unknown): value is Guest => {
   );
 };
 
-export const songUrl = (path: string) =>
-  isVideo(path) ? `${YOUTUBE}/watch?v=${path.slice(6)}` : `${SPOTIFY}/${path}`;
+export const songUrl = (path: string) => `${SPOTIFY}/${path}`;
 export const signInUrl = (path: string) =>
   `https://accounts.spotify.com/login?continue=${encodeURIComponent(songUrl(path))}`;
-export const playerUrl = (path: string) =>
-  isVideo(path)
-    ? `${TUBE}/embed/${path.slice(6)}?enablejsapi=1&playsinline=1&rel=0&controls=0&fs=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`
-    : `${SPOTIFY}/embed/${path}?theme=0`;
+export const playerUrl = (path: string) => `${SPOTIFY}/embed/${path}?theme=0`;
 
-/** Videos carry notes for search engines. The song's name is enough. */
-const tidy = (title: string) =>
-  title
-    .replace(
-      /\s*[([][^)\]]*\b(official|video|audio|lyrics?|lyrical|visuali[sz]er|remaster(ed)?|hd|hq|4k)\b[^)\]]*[)\]]/gi,
-      "",
-    )
-    .replace(/\s+[|｜].*$/, "")
-    .trim() || title;
-
-/** Asks Spotify or YouTube what is behind the link. */
+/** Asks Spotify what is behind the link. */
 export async function findSong(
   text: string,
 ): Promise<Guest | "unknown" | "offline"> {
@@ -94,25 +62,16 @@ export async function findSong(
   const { path } = link;
   const ask = encodeURIComponent(path ? songUrl(path) : link.short!);
   try {
-    const answer = await fetch(
-      path && isVideo(path)
-        ? `${YOUTUBE}/oembed?format=json&url=${ask}`
-        : `${SPOTIFY}/oembed?url=${ask}`,
-      { credentials: "omit", signal: AbortSignal.timeout(8000) },
-    );
-    // YouTube answers 401 or 403 when a video may not leave its site.
-    if ([401, 403].includes(answer.status) && path)
-      return { path, title: "Your song" };
+    const answer = await fetch(`${SPOTIFY}/oembed?url=${ask}`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(8000),
+    });
     if (answer.status >= 400 && answer.status < 500) return "unknown";
     if (!answer.ok) throw new Error(String(answer.status));
     const { iframe_url, title } = await answer.json();
     const real = path ?? spotifyItem(new URL(iframe_url));
     if (!real) return "unknown";
-    const name = String(title || "Your song");
-    return {
-      path: real,
-      title: (isVideo(real) ? tidy(name) : name).slice(0, 90),
-    };
+    return { path: real, title: String(title || "Your song").slice(0, 90) };
   } catch {
     // Without its name, the song can still play.
     return path ? { path, title: "Your song" } : "offline";
@@ -120,7 +79,7 @@ export async function findSong(
 }
 
 /** The player as it last described itself. A new object on every change. */
-const idle = { playing: false, started: false, preview: false, failed: false };
+const idle = { playing: false, started: false, preview: false };
 let state = idle;
 export const playerState = () => state;
 export const silentPlayer = () => idle;
@@ -136,7 +95,6 @@ export const playerTime = () => ({
 });
 
 let frame: HTMLIFrameElement | null = null;
-let video = false;
 let ready = false;
 let wanted = false;
 let ended = false;
@@ -148,25 +106,14 @@ let endTimer = 0;
 export function seekPlayer(at: number) {
   if (!ready) return;
   clock = { ...clock, at, heard: performance.now() };
-  if (video)
-    frame?.contentWindow?.postMessage(
-      JSON.stringify({ event: "command", func: "seekTo", args: [at, true] }),
-      TUBE,
-    );
-  else
-    frame?.contentWindow?.postMessage(
-      { command: "seek", timestamp: at },
-      SPOTIFY,
-    );
+  frame?.contentWindow?.postMessage(
+    { command: "seek", timestamp: at },
+    SPOTIFY,
+  );
 }
 
 const say = (command: string) =>
-  video
-    ? frame?.contentWindow?.postMessage(
-        JSON.stringify({ event: "command", func: `${command}Video`, args: [] }),
-        TUBE,
-      )
-    : frame?.contentWindow?.postMessage({ command }, SPOTIFY);
+  frame?.contentWindow?.postMessage({ command }, SPOTIFY);
 
 /** Play or pause. Remembered until the player has loaded. */
 export function wantPlayer(play: boolean) {
@@ -175,8 +122,7 @@ export function wantPlayer(play: boolean) {
   clearTimeout(endTimer);
   if (!ready) return;
   if (play) {
-    if (video) say("play");
-    else say(ended ? "play_from_start" : state.started ? "resume" : "play");
+    say(ended ? "play_from_start" : state.started ? "resume" : "play");
     ended = false;
   } else if (!ended) say("pause");
 }
@@ -193,13 +139,8 @@ interface Hooks {
 }
 
 /** Listens to this player until the returned function is called. */
-export function connectPlayer(
-  element: HTMLIFrameElement,
-  path: string,
-  hooks: Hooks,
-) {
+export function connectPlayer(element: HTMLIFrameElement, hooks: Hooks) {
   frame = element;
-  video = isVideo(path);
   ready = ended = false;
   clock = { at: 0, length: 0, heard: 0 };
   const events = new AbortController();
@@ -235,7 +176,7 @@ export function connectPlayer(
     update({ playing, preview, started: state.started || playing });
   };
 
-  const hearSpotify = ({ data }: MessageEvent) => {
+  const hear = ({ data }: MessageEvent) => {
     if (data?.type === "ready") {
       say("load_complete_ack");
       begin();
@@ -254,44 +195,14 @@ export function connectPlayer(
       duration > 0 && duration < 30500,
     );
   };
-  const hearYouTube = ({ data }: MessageEvent) => {
-    let message;
-    try {
-      message = JSON.parse(data);
-    } catch {
-      return;
-    }
-    if (message?.event === "onReady") begin();
-    if (message?.event === "onError") update({ failed: true, playing: false });
-    const { currentTime, duration } = message?.info ?? {};
-    if (typeof duration === "number") clock.length = duration;
-    if (typeof currentTime === "number")
-      clock = { ...clock, at: currentTime, heard: performance.now() };
-    // 0 is over, 1 plays. Most messages only tell the time.
-    const now = message?.info?.playerState;
-    if (typeof now === "number") report(now === 1, now === 0, false);
-  };
-
   window.addEventListener(
     "message",
     (event) => {
-      if (event.source !== element.contentWindow) return;
-      if (video && event.origin === TUBE) hearYouTube(event);
-      if (!video && event.origin === SPOTIFY) hearSpotify(event);
+      if (event.source === element.contentWindow && event.origin === SPOTIFY)
+        hear(event);
     },
     { signal },
   );
-  // YouTube's player says nothing until it knows that someone listens.
-  if (video)
-    element.addEventListener(
-      "load",
-      () =>
-        element.contentWindow?.postMessage(
-          JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
-          TUBE,
-        ),
-      { signal },
-    );
   return () => {
     events.abort();
     clearTimeout(endTimer);
