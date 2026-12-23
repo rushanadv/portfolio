@@ -127,7 +127,7 @@ export function lockScroll(scroll: Lenis) {
 
   const typing = (target: EventTarget | null) =>
     (target as Element | null)?.closest?.(
-      "input, textarea, select, video, dialog",
+      "input, textarea, select, video, dialog, .jack",
     );
   window.addEventListener(
     "keydown",

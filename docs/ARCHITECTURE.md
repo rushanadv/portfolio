@@ -11,6 +11,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/field.ts`              | Draws the characters with three.js                                                                           |
 | `src/lib/sound.ts`              | Web Audio. Loads nothing until the browser allows sound                                                      |
 | `src/lib/earphones.ts`          | The wired earphones: their line on the portrait, and how they thread in                                      |
+| `src/lib/wire.ts`               | The loose wire and its jack: the rope, how it is drawn, dragging, and its label                              |
 | `src/lib/machines.ts`           | The moving parts of the three robots, and the sounds they make                                               |
 | `src/lib/burst.ts`              | Press and hold: breaks an object into pieces, and tells a hold from a scroll                                 |
 | `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                            |

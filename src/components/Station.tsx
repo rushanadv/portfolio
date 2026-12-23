@@ -17,6 +17,7 @@ import {
   currentSong,
   guestSong,
   play,
+  plugSong,
   soundOn,
   subscribeSound,
   type Song,
@@ -102,6 +103,8 @@ export function Station() {
       const element = dialog.current!;
       if (element.open) return;
       element.showModal();
+      // Choosing a song puts the jack back.
+      plugSong(false);
       const [mine, theirs] = list.current!.querySelectorAll("button");
       (currentSong() === "guest" ? theirs : mine).focus();
       document.documentElement.toggleAttribute("data-station", true);

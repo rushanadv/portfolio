@@ -59,16 +59,20 @@ let song: Song = "late";
 let guest: Guest | null = null;
 /** The face wears its earphones, and the music is heard through them. */
 let worn = false;
+/** Whether the jack of the earphones is in the song. */
+let plug = true;
+/** Where Late shift was when the jack came out. */
+let pausedAt = 0;
 let playing:
   { gain: GainNode; source: AudioBufferSourceNode; began: number } | undefined;
 
 const tell = () => listeners.forEach((listener) => listener());
 
 async function startMusic(at = 0) {
-  if (playing || song !== "late") return;
+  if (playing || song !== "late" || !plug) return;
   const buffer = await load("music");
   // They may have picked another while this one was loading.
-  if (!buffer || !context || playing || song !== "late") return;
+  if (!buffer || !context || playing || song !== "late" || !plug) return;
   const now = context.currentTime;
   const source = context.createBufferSource();
   source.buffer = buffer;
@@ -84,12 +88,12 @@ async function startMusic(at = 0) {
   playing = { gain, source, began: now - at };
 }
 
-function stopMusic() {
+function stopMusic(fall = 0.22) {
   if (!playing || !context) return;
   const now = context.currentTime;
   playing.gain.gain.cancelScheduledValues(now);
-  playing.gain.gain.setTargetAtTime(0, now, 0.22);
-  playing.source.stop(now + 1.4);
+  playing.gain.gain.setTargetAtTime(0, now, fall);
+  playing.source.stop(now + fall * 6);
   playing = undefined;
 }
 
@@ -114,10 +118,34 @@ export const currentSong = () => song;
 /** The visitor's last song, whether it plays or not. */
 export const guestSong = () => guest;
 export const wearing = () => worn;
+export const plugged = () => plug;
+
+/** The jack comes out, and the song stops at once. */
+export function unplug() {
+  if (!plug) return;
+  plug = false;
+  pausedAt = song === "late" ? songTime().at : 0;
+  stopMusic(0.012);
+  wantPlayer(false);
+  void play("jack-out", 0.7);
+  tell();
+}
+
+/** The jack goes back into the song, which carries on from where it stopped. */
+export function plugSong(click = true) {
+  if (plug) return;
+  plug = true;
+  if (click) void play("jack-in", 0.6);
+  if (song === "guest") wantPlayer(on);
+  else if (awake) void startMusic(pausedAt);
+  tell();
+}
 
 /** Puts the earphones in or takes them out. In them, the music is close and full. */
 export function equip(next: boolean) {
   worn = next;
+  // Without earphones there is no jack, and the song is in the room again.
+  if (!next) plugSong(false);
   try {
     localStorage.setItem("earphones", next ? "on" : "off");
   } catch {}
@@ -127,6 +155,8 @@ export function equip(next: boolean) {
 
 function choose(next: Song) {
   song = next;
+  plug = true;
+  pausedAt = 0;
   if (next === "late") {
     wantPlayer(false);
     void startMusic();
@@ -259,7 +289,7 @@ export function setSound(next: boolean) {
       suspendTimer = window.setTimeout(() => void context!.suspend(), 900);
     }
   }
-  if (song === "guest") wantPlayer(next);
+  if (song === "guest") wantPlayer(next && plug);
   tell();
 }
 
@@ -428,7 +458,8 @@ const loudness = Float32Array.from({ length: 256 }, (_, value) =>
 const heardBefore = new Float32Array(512);
 let lastBeat = 0;
 
-const guestPlays = () => on && song === "guest" && playerState().playing;
+const guestPlays = () =>
+  on && song === "guest" && plug && playerState().playing;
 /** Seconds between the beats of a song that cannot be heard. */
 const PULSE = 0.68;
 let lastPulse = 0;
@@ -459,7 +490,7 @@ function imagineMusic(now: number) {
 /** Listen once per frame. */
 export function hearMusic(now: number) {
   if (song === "guest") return imagineMusic(now);
-  const live = on && awake && context!.state === "running";
+  const live = on && awake && plug && context!.state === "running";
   music.playing = live;
   if (live) ear.getByteFrequencyData(spectrum);
   // Measure against the loudest recent moment, so quiet passages still move.

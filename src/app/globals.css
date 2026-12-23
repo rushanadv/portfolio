@@ -146,6 +146,57 @@
     display: block;
   }
 
+  /* The end of the earphone wire. It lies over the page, below the menu. */
+  .plug canvas {
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    width: 100vw;
+    height: 100svh;
+    max-width: none;
+    pointer-events: none;
+  }
+  .plug canvas[data-under="true"] {
+    z-index: 0;
+  }
+  .plug > [hidden] {
+    display: none;
+  }
+  .jack {
+    position: fixed;
+    z-index: 21;
+    top: -1.375rem;
+    left: -1.375rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .holding .jack {
+    cursor: grabbing;
+  }
+  .jack:focus-visible {
+    outline-color: var(--ink);
+  }
+  .jack-note {
+    position: fixed;
+    z-index: 22;
+    top: 0;
+    left: 0;
+    padding: 0.2rem 0.55rem;
+    background: var(--ink);
+    color: var(--ground);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .jack-note[data-on="true"] {
+    opacity: 1;
+  }
   /* One motion for every label: the line of text advances. */
   .roll {
     display: inline-grid;
