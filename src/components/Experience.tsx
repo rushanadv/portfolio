@@ -20,6 +20,7 @@ import { site } from "@/content/site";
 import { loaded } from "@/lib/loading";
 import { lockScroll } from "@/lib/lock";
 import { play } from "@/lib/sound";
+import { makeWire } from "@/lib/wire";
 
 /** The scene a link on this site leads to. */
 function sceneOf({ pathname, hash }: URL) {
@@ -82,6 +83,12 @@ export function Experience({
     let startField: Start;
     let stopped = false;
 
+    const plug = document.querySelector<HTMLElement>(".plug")!;
+    const wire = makeWire(
+      plug.querySelector("canvas")!,
+      plug.querySelector("button")!,
+      plug.querySelector("p")!,
+    );
     const tick = (time: number, delta: number) => {
       if (scroll.isStopped && !root.classList.contains("loading"))
         scroll.start();
@@ -92,6 +99,7 @@ export function Experience({
         updateStage(Math.min(delta / 1000, 0.06), performance.now());
         paintStage();
       }
+      wire.frame(time, delta, field);
     };
     gsap.ticker.lagSmoothing(0);
     gsap.ticker.add(tick);
@@ -204,6 +212,7 @@ export function Experience({
       gsap.ticker.remove(tick);
       observer.disconnect();
       lock.stop();
+      wire.stop();
       scroll.destroy();
       lenis.current = null;
       field?.stop();

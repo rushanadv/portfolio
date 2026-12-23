@@ -57,7 +57,7 @@ function trace(points: number[][]) {
 const shader = /* glsl */ `
   attribute vec4 look; // character, size, light, how freely it hangs
   attribute float along, chance;
-  uniform float uTime, uPixels, uWorn, uFace, uMix, uAlphaA, uAlphaB, uAbout, uClear;
+  uniform float uTime, uPixels, uWorn, uFace, uMix, uAlphaA, uAlphaB, uAbout, uClear, uCable;
   uniform vec2 uSide;
   uniform vec3 uMusic;
   uniform vec4 uBeats, uPoseA, uPoseB;
@@ -94,7 +94,9 @@ const shader = /* glsl */ `
       * mix(uAlphaA, uAlphaB, uMix) * (1.0 - loose)
       * smoothstep(-1.12, -0.82, position.y + (chance - 0.5) * 0.12)
       * (1.0 - uAbout * 0.75 * (1.0 - smoothstep(uClear - 0.3, uClear + 0.3, p.x)))
-      * smoothstep(0.0, 0.03, uWorn);
+      * smoothstep(0.0, 0.03, uWorn)
+      // Below the knot, the wire the visitor can pull takes over.
+      * (1.0 - uCable * step(KNOT, along));
   }
 `;
 
@@ -214,12 +216,18 @@ export async function makeEarphones(
     position.needsUpdate = true;
   };
 
-  const own = { uWorn: { value: 0 }, uSide: uniforms.uSide };
+  const own = {
+    uWorn: { value: 0 },
+    uSide: uniforms.uSide,
+    uCable: { value: 0 },
+  };
   const points = new Points(
     geometry,
     new ShaderMaterial({
       uniforms: { ...uniforms, ...own },
-      vertexShader: shader.replace("#include <headpose>", headpose),
+      vertexShader: shader
+        .replace("#include <headpose>", headpose)
+        .replace("KNOT", ((joint + 8) * step).toFixed(4)),
       fragmentShader,
       transparent: true,
       depthTest: false,
@@ -232,8 +240,15 @@ export async function makeEarphones(
 
   let going = 0;
   let threaded = -1;
+  const [x, y, z] = lines[0][joint + 7];
   return {
     points,
+    /** Where the loose wire begins, on the portrait. */
+    knot: { x, y, z },
+    /** Whether the loose wire is there. */
+    cable: own.uCable,
+    /** 1 once the buds are in. */
+    threaded: () => going,
     /** Returns true in the frame in which the buds reach the ears. */
     frame(wear: boolean, delta: number, seen: boolean) {
       const before = going;

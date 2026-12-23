@@ -22,7 +22,15 @@ import { buildShape, type Shape } from "./shapes";
 import { atlas, glyphOf } from "./glyphs";
 import { keepPace } from "./pace";
 import { makeEarphones } from "./earphones";
-import { hearMusic, hum, play, readLevel, setTone, wearing } from "./sound";
+import {
+  hearMusic,
+  hum,
+  play,
+  plugged,
+  readLevel,
+  setTone,
+  wearing,
+} from "./sound";
 import {
   edge,
   frontAt,
@@ -382,6 +390,11 @@ export async function startField(
   const earphones = await makeEarphones(uniforms, headpose, fragmentShader);
   world.add(earphones.points);
   let nod = 0;
+  let jack = plugged();
+  let bow = 0;
+  /** Seconds since his music was cut off, and how much he minds. */
+  let startled = 9;
+  let stare = 0;
   const sheetColour = new Color();
   stage.sheet = true;
   renderer.setClearColor(new Color(0), 0);
@@ -660,8 +673,25 @@ export async function startField(
       if (wearing()) nod = 1;
     }
     nod *= Math.exp(-6 * delta);
+    // Listening, he looks down a little. When the plug is pulled he looks up.
+    if (jack !== plugged()) {
+      if (jack) {
+        startled = 0;
+        beats.set(0, beats.x, beats.y, beats.z);
+      }
+      jack = plugged();
+    }
+    startled += delta;
+    stare +=
+      ((startled < 2.6 ? 1 : 0) - stare) *
+      (1 - Math.exp((startled < 2.6 ? -9 : -2) * delta));
+    const listening =
+      wearing() && heard.playing ? 1 - uniforms.uAbout.value : 0;
+    bow += (listening - bow) * (1 - Math.exp(-2.5 * delta));
     uniforms.uNod.value +=
-      (nod * 0.05 * face - uniforms.uNod.value) * (1 - Math.exp(-16 * delta));
+      ((nod * 0.05 + bow * (1 - stare) * 0.09 - stare * 0.12) * face -
+        uniforms.uNod.value) *
+      (1 - Math.exp(-16 * delta));
     const seen = face > 0.5 && stage.fade > 0.05 && stage.form > 0.7;
     if (earphones.frame(wearing(), delta, seen)) {
       void play("grip", 0.3);
@@ -674,12 +704,14 @@ export async function startField(
       (push - uniforms.uPress.value) * (1 - Math.exp(-5.6 * delta));
     uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-12 * delta));
     uniforms.uLook.value.lerp(
-      turned.copy(look).multiplyScalar(1 - face * 0.6),
+      turned.copy(look).multiplyScalar((1 - face * 0.6) * (1 - stare * face)),
       1 - Math.exp(-3.5 * delta),
     );
     const tall = aspect < 0.9;
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
+    uniforms.uPoseA.value.z *= 1 + stare * face * 0.05;
+    uniforms.uPoseB.value.z *= 1 + stare * face * 0.05;
     pull(delta);
     // The blow shakes the object for a moment.
     const shake = uniforms.uImpact.value ** 2 * 0.022;
@@ -731,8 +763,38 @@ export async function startField(
     }
   })();
 
+  /** Where a point of the shape on stage is on the screen, as `headpose` puts it. */
+  const place = ({ x, y, z }: { x: number; y: number; z: number }) => {
+    const side = stage.mix < 0.5 ? uniforms.uPoseA : uniforms.uPoseB;
+    const time = uniforms.uTime.value;
+    const [gaze, { x: left, y: up, z: size, w: turn }] = [
+      uniforms.uLook.value,
+      side.value,
+    ];
+    const ry = turn + gaze.x * 0.3 + Math.sin(time * 0.35) * 0.07;
+    const rx =
+      -gaze.y * 0.2 + Math.cos(time * 0.27) * 0.03 + uniforms.uNod.value;
+    // GLSL lists matrices by column.
+    const x1 = Math.cos(ry) * x + Math.sin(ry) * z;
+    const z1 = -Math.sin(ry) * x + Math.cos(ry) * z;
+    const y1 = Math.cos(rx) * y - Math.sin(rx) * z1;
+    const z2 = Math.sin(rx) * y + Math.cos(rx) * z1;
+    const near = cameraZ / (cameraZ - z2 * size);
+    const half = canvas.clientHeight / 2;
+    return {
+      x: canvas.clientWidth / 2 + (x1 * size + left) * near * half,
+      y: half - (y1 * size + up) * near * half,
+    };
+  };
   return {
     frame,
+    /** Where the loose wire begins. */
+    chest: () => place(earphones.knot),
+    threaded: earphones.threaded,
+    /** Whether the loose wire hangs on the chest. */
+    cable(on: boolean) {
+      earphones.cable.value = on ? 1 : 0;
+    },
     stop() {
       stopped = true;
       stage.sheet = false;

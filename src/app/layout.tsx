@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import localFont from "next/font/local";
 import { Experience } from "@/components/Experience";
 import { Header } from "@/components/Header";
+import { Plug } from "@/components/Plug";
 import { Station } from "@/components/Station";
 import { site } from "@/content/site";
 import { getGithubContributions } from "@/lib/githubContributions";
@@ -69,6 +70,7 @@ export default async function RootLayout({
           counts={calendar?.days.map(({ count }) => count) ?? []}
         />
         <Header />
+        <Plug />
         <Station />
         {children}
         {process.env.VERCEL === "1" && <Analytics />}
