@@ -17,8 +17,13 @@ export interface Project {
   links: { live: string; source: string };
   coverImage: string;
   coverAlt: string;
-  previewImage?: string;
-  previewAlt?: string;
+  /** More pictures for the project page. */
+  shots?: { src: string; alt: string; height?: number }[];
+  download?: {
+    files: { label: string; href: string }[];
+    note: string;
+    command: string;
+  };
   caseStudy?: { problem: string; process: string; result: string };
 }
 
@@ -54,8 +59,12 @@ const projects: Project[] = [
     links: { live: "https://www.docsdrive.tech/", source: "" },
     coverImage: "/img/projects/docsdrive.webp",
     coverAlt: "DocsDrive home page",
-    previewImage: "/img/projects/docsdrive-preview.webp",
-    previewAlt: "DocsDrive 3D workstation",
+    shots: [
+      {
+        src: "/img/projects/docsdrive-preview.webp",
+        alt: "DocsDrive 3D workstation",
+      },
+    ],
   },
   {
     slug: "vaani",
@@ -72,8 +81,51 @@ const projects: Project[] = [
     links: { live: "https://vaani-mu.vercel.app/learn", source: "" },
     coverImage: "/img/projects/vaani.webp",
     coverAlt: "Vaani home page",
-    previewImage: "/img/projects/vaani-preview.webp",
-    previewAlt: "Vaani learn page",
+    shots: [
+      { src: "/img/projects/vaani-preview.webp", alt: "Vaani learn page" },
+    ],
+  },
+  {
+    slug: "sill",
+    title: "Sill",
+    year: 2026,
+    origin: {
+      kind: "Personal build",
+      label: "A window on the real sky",
+    },
+    role: "Developer",
+    summary:
+      "Shows the sky over any city on Earth as it is right now, from a window seat or a garden chair.",
+    stack: ["Next.js", "React", "TypeScript", "Three.js", "GSAP", "Web Audio"],
+    links: {
+      live: "https://window-sill.vercel.app/",
+      source: "https://github.com/rushanadv/sill",
+    },
+    coverImage: "/img/projects/sill.webp",
+    coverAlt:
+      "Sill’s window view of Kolkata: a cat on the sill beside a lit candle, under a cloudy evening sky.",
+    shots: [
+      {
+        src: "/img/projects/sill-globe.webp",
+        alt: "Sill’s first screen, with a globe of city lights and satellites and the words “The sky over Kolkata.”",
+      },
+      {
+        src: "/img/projects/sill-garden.webp",
+        alt: "Sill’s garden view of Inuvik, Canada: a campfire and a snowy cabin under green northern lights.",
+      },
+      {
+        src: "/img/projects/sill-weather.webp",
+        alt: "Sill’s weather globe, showing rain over Natchez in the United States.",
+      },
+    ],
+    caseStudy: {
+      problem:
+        "Weather sites tell you about the sky in numbers. I wanted to sit under it instead, and to see what it looks like somewhere far away.",
+      process:
+        "Pick a city and the clouds, rain, stars, moon and northern lights follow live public data. The room, the garden and the cat are drawn. A globe shows seven things happening now, from storms to flights to radio, and up to eight people can sit together under one sky.",
+      result:
+        "Live and free to use, with no account. I have tested it on my own computer, not yet on real phones.",
+    },
   },
   {
     slug: "sword-history",
@@ -90,8 +142,12 @@ const projects: Project[] = [
     links: { live: "https://sword-history.vercel.app/", source: "" },
     coverImage: "/img/projects/sword-history.webp",
     coverAlt: "Sword History landing page: the Armoury",
-    previewImage: "/img/projects/sword-history-preview.webp",
-    previewAlt: "Sword History blade rack",
+    shots: [
+      {
+        src: "/img/projects/sword-history-preview.webp",
+        alt: "Sword History blade rack",
+      },
+    ],
   },
   {
     slug: "gurukul-ai",
@@ -104,7 +160,7 @@ const projects: Project[] = [
     },
     role: "Developer",
     summary:
-      "Turns a syllabus into a map of topics, linked by what to learn first.",
+      "Turns your syllabus into a map of topics, then tells you what to study today and why.",
     stack: [
       "React",
       "TypeScript",
@@ -117,20 +173,30 @@ const projects: Project[] = [
       live: "https://guru-kul-ai.vercel.app/",
       source: "https://github.com/rushanadv/plaksha",
     },
-    coverImage: "/img/projects/gurukul-ai-preview.webp",
+    coverImage: "/img/projects/gurukul-ai-home.webp",
     coverAlt: "GuruKul AI home page with the headline “Knowledge has gravity.”",
+    shots: [
+      {
+        src: "/img/projects/gurukul-ai-map.webp",
+        alt: "GuruKul AI’s study screen: a map of 36 maths topics joined by lines, beside a list for today.",
+      },
+      {
+        src: "/img/projects/gurukul-ai-topic.webp",
+        alt: "The Derivatives topic opened in GuruKul AI, showing what comes before it and what it leads to.",
+      },
+    ],
     caseStudy: {
       problem:
-        "A syllabus is handed out once and never revisited, and AI answers arrive without a visible source.",
+        "A syllabus is a flat list. It does not say which topic holds up the others, or what to open first tonight.",
       process:
-        "Topics are nodes and prerequisites are edges; progress lights the map up. A light trace runs from a question back to the topic it comes from before the answer appears. Built in a 24-hour round with a cinematic scroll landing, a 36-topic graph, a node inspector and preset question traces.",
+        "Upload a PDF, a Word file or plain text and it becomes a map, with each topic linked to the ones it needs. A daily list gives a reason for every pick. You study with a timer, a short check lights the topic up, and it comes back for review before you forget it. AI can help read the syllabus, but the map and the plan work without it.",
       result:
-        "A working prototype. The answers are a designed demo; retrieval with a real model is the next step.",
+        "It began in a 24-hour round and has since been rebuilt into a full study tool. The pictures here show the new version. The live link still opens the hackathon build, and no class has tried it yet.",
     },
   },
   {
-    slug: "fasalsathi",
-    title: "FasalSathi × FasalNiti",
+    slug: "fasalniti",
+    title: "FasalNiti",
     year: 2026,
     origin: {
       kind: "Hackathon prototype",
@@ -139,22 +205,25 @@ const projects: Project[] = [
     },
     role: "Developer & Presentation Lead",
     summary:
-      "Crop advice that remembers the farm, and a calculator for what the farmer takes home after costs.",
-    stack: ["Next.js", "React", "TypeScript", "Tailwind", "Three.js", "GSAP"],
-    links: {
-      live: "https://prototype-fasalniti.vercel.app/",
-      source: "https://github.com/rushanadv/fasalniti",
-    },
-    coverImage: "/img/projects/fasalsathi-preview.webp",
+      "Tells a farmer where to sell a crop, and how much money comes home after every cost.",
+    stack: ["Preact", "TypeScript", "Vite", "Node.js", "Postgres"],
+    links: { live: "https://fasalniti-ftw.vercel.app/", source: "" },
+    coverImage: "/img/projects/fasalniti.webp",
     coverAlt:
-      "FasalSathi × FasalNiti home page with the headline “Every Harvest Begins With a Seed.”",
+      "FasalNiti’s answer for 20 quintals of potato: Sonipat mandi, about ₹21,475 to take home, with all costs compared.",
+    shots: [
+      {
+        src: "/img/projects/fasalniti-prices.webp",
+        alt: "FasalNiti’s first screen asking “What are you selling today?” above a table of mandi prices.",
+      },
+    ],
     caseStudy: {
       problem:
-        "Farmers lose margin twice: to guesswork while growing, and to freight, grading, handling and storage when selling. The highest quoted price is often not the highest profit.",
+        "The market with the highest price is often not the one that pays the most. Transport, loading, commission and spoilage are taken out later, after the crop has already travelled.",
       process:
-        "FasalSathi keeps a crop memory (soil, stage, weather, pest history) for stage-specific advice. FasalNiti ranks buyers by net return instead of headline price, with a tested net-return calculator. Voice access by phone call is proposed.",
+        "Choose a crop, an amount and a village. FasalNiti takes government mandi prices, removes each cost and compares what is left. Any cost that is only a guess is marked as one and can be corrected. It opens in Hindi, is made for low-cost Android phones and can read the answer aloud.",
       result:
-        "In an illustrative 20-quintal example, the buyer quoting ₹250 less per quintal still leaves ₹600 more after costs. A 75-day pilot is proposed, not yet run.",
+        "Rebuilt from scratch after the hackathon, starting with Sonipat in Haryana. These pictures come from the full version with real mandi prices. The live link shows the screens only, because its price server is not online yet.",
     },
   },
   {
@@ -201,10 +270,42 @@ const projects: Project[] = [
     stack: ["C++17", "CLI"],
     links: {
       live: "",
-      source: "https://github.com/DakshSingh-GitHub/envidff",
+      source: "https://github.com/Vlyxir/envidff",
     },
-    coverImage: "/img/projects/repo-vitals.webp",
-    coverAlt: "Title card for repo-vitals listing its six command-line tools.",
+    download: {
+      files: [
+        {
+          label: "Download for Mac",
+          href: "https://github.com/Vlyxir/envidff/raw/main/repo-vitals",
+        },
+        {
+          label: "Download for Windows",
+          href: "https://github.com/Vlyxir/envidff/raw/main/repo-vitals.exe",
+        },
+      ],
+      note: "The Mac file is for Apple chips. The easiest way to get and start it is to paste these three lines into Terminal. On Linux, build it from the source with make.",
+      command:
+        "curl -LO https://github.com/Vlyxir/envidff/raw/main/repo-vitals\nchmod +x repo-vitals\n./repo-vitals",
+    },
+    coverImage: "/img/projects/repo-vitals-menu.webp",
+    coverAlt: "The repo-vitals menu in a terminal, listing its six tools.",
+    shots: [
+      {
+        src: "/img/projects/repo-vitals-envdiff.webp",
+        alt: "envdiff comparing two settings files and finding one missing value and one placeholder.",
+        height: 875,
+      },
+      {
+        src: "/img/projects/repo-vitals-leakdog.webp",
+        alt: "leakdog finding an example AWS key left in a sample project.",
+        height: 624,
+      },
+      {
+        src: "/img/projects/repo-vitals-codeaudit.webp",
+        alt: "codeaudit counting the files, lines and to-do notes in the repo-vitals code.",
+        height: 981,
+      },
+    ],
     caseStudy: {
       problem:
         "Checking a repo's health usually means downloading half the internet first.",

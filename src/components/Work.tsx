@@ -4,7 +4,7 @@ import { scenes, sceneIndex } from "@/content/scenes";
 import { site } from "@/content/site";
 import { Roll } from "./Roll";
 
-/** Eight full-screen acts. The spacers carry the scroll; the acts share one pinned stage. */
+/** One full-screen act per project. The spacers carry the scroll; the acts share one pinned stage. */
 export function Work() {
   return (
     <section id="work" className="work" aria-label="Selected work">
@@ -87,6 +87,14 @@ export function Work() {
                     <a className="link" href={project.links.live}>
                       Visit the site
                     </a>
+                  )}
+                  {project.download && (
+                    <Link
+                      className="link"
+                      href={`/work/${project.slug}#download`}
+                    >
+                      Download it
+                    </Link>
                   )}
                 </div>
               </div>

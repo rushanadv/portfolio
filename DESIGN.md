@@ -4,7 +4,7 @@
 
 - **Idea:** everything on the site is made of text, because Rushan writes it. One body of about 26,000 characters forms his face, then reshapes itself into each thing he has built.
 - **Metaphor:** source code as clay.
-- **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a sword, a planet, wheat, a die, a heart, a year of commits and three robots, then return to his face.
+- **Signature:** the scroll-driven morph. The same characters become paper, a hand, scales, a window with a cat, a sword, a planet, wheat, a die, a heart, a year of commits and three robots, then return to his face.
 - **Emotion:** "something is looking at me, and it is made of code."
 - **Motion verb:** typeset. Things come apart into characters and set again. Labels advance like a line of text.
 - **Screenshot:** the portrait with RUSHAN ADVANI set across the neck.

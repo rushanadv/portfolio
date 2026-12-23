@@ -8,7 +8,7 @@ import { pinScene } from "@/lib/stage";
 const groups = [
   { title: "Startup", kind: "Startup" },
   { title: "Hackathon prototypes", kind: "Hackathon prototype" },
-  { title: "Personal build", kind: "Personal build" },
+  { title: "Personal builds", kind: "Personal build" },
 ].map(({ title, kind }) => ({
   title,
   projects: site.projects.filter(({ origin }) => origin.kind === kind),

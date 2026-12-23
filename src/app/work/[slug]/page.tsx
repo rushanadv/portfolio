@@ -43,7 +43,7 @@ export default async function ProjectPage({ params }: Props) {
   const project = site.projects[index];
   const next = site.projects[(index + 1) % site.projects.length];
   const scene = scenes[sceneIndex(slug)];
-  const { caseStudy, links } = project;
+  const { caseStudy, download, links, shots } = project;
 
   return (
     <main
@@ -99,6 +99,22 @@ export default async function ProjectPage({ params }: Props) {
           height={1000}
           sizes="(max-width: 767px) 92vw, 88vw"
         />
+        {download && (
+          <section id="download" className="case-download">
+            <h2>Get the tool</h2>
+            <div>
+              <div className="act-links">
+                {download.files.map(({ label, href }) => (
+                  <a key={href} className="button" href={href}>
+                    <Roll>{label}</Roll>
+                  </a>
+                ))}
+              </div>
+              <p>{download.note}</p>
+              <code>{download.command}</code>
+            </div>
+          </section>
+        )}
         {caseStudy && (
           <div className="case-story">
             <section>
@@ -115,14 +131,19 @@ export default async function ProjectPage({ params }: Props) {
             </section>
           </div>
         )}
-        {project.previewImage && (
-          <Image
-            src={project.previewImage}
-            alt={project.previewAlt ?? ""}
-            width={1600}
-            height={1000}
-            sizes="(max-width: 767px) 92vw, 88vw"
-          />
+        {shots && (
+          <div className="case-shots">
+            {shots.map(({ src, alt, height = 1000 }) => (
+              <Image
+                key={src}
+                src={src}
+                alt={alt}
+                width={1600}
+                height={height}
+                sizes="(max-width: 767px) 92vw, 88vw"
+              />
+            ))}
+          </div>
         )}
         <div className="act-links">
           {links.live && (

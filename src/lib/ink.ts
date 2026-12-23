@@ -9,7 +9,7 @@ const colours = [
   "robot-arm",
   "vaani",
   "docsdrive",
-  "fasalsathi",
+  "fasalniti",
 ].map((id) => scenes[sceneIndex(id)].ground);
 const slam = 0.2;
 const flight = 0.85;
