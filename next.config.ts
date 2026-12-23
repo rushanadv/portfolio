@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
 
-/** The song station looks up a pasted link and shows Spotify's player. */
+/** The song station looks up a pasted link and shows that site's player. */
 const spotify = "https://open.spotify.com";
 
 /**

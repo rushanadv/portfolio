@@ -3,14 +3,19 @@
 import { gsap } from "gsap";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { site } from "@/content/site";
 import { sceneIndex, scenes } from "@/content/scenes";
 import {
   changeSong,
   currentSong,
   guestSong,
-  music,
   play,
   soundOn,
   subscribeSound,
@@ -19,7 +24,7 @@ import {
 import { pinScene, stage } from "@/lib/stage";
 import { EarphonesButton } from "./Music";
 import { Roll } from "./Roll";
-import { SpotifySong } from "./SpotifySong";
+import { GuestSong } from "./GuestSong";
 
 const listeners = new Set<() => void>();
 /** Opens the song station over whatever page is on screen. */
@@ -33,22 +38,45 @@ const widthOf = (text: string) =>
     0,
   );
 
-/** Long names are set smaller, on two lines of about the same length. */
-function setTitle(title: string) {
-  const middle = title.length / 2;
-  const spaces = [...title.matchAll(/\s+/g)].map(({ index }) => index);
-  const cut = spaces.sort(
-    (a, b) => Math.abs(a - middle) - Math.abs(b - middle),
-  )[0];
-  const lines =
-    title.length > 15 && cut
-      ? [title.slice(0, cut), title.slice(cut).trim()]
-      : [title];
-  const longest = Math.max(...lines.map(widthOf));
-  return {
-    lines,
-    fit: Math.min(lines.length > 1 ? 0.58 : 1, 11 / longest),
-  };
+/** The narrowest way to set these phrases, each on lines of its own. */
+function wrap(phrases: string[], most: number) {
+  for (let width = 6; ; width++) {
+    const lines = phrases.flatMap((phrase) =>
+      phrase.split(/\s+/).reduce<string[]>((lines, word) => {
+        const longer = `${lines.at(-1)} ${word}`;
+        if (lines.length && widthOf(longer) <= width)
+          return [...lines.slice(0, -1), longer];
+        return [...lines, word];
+      }, []),
+    );
+    if (lines.length <= most) return lines;
+  }
+}
+
+/**
+ * The song that plays is the poster, and the other a line beside it. Long
+ * names are set smaller, on as many lines as keep them largest.
+ */
+function setTitle(title: string, big: boolean) {
+  const room = (lines: string[]) => 11 / Math.max(...lines.map(widthOf));
+  if (!big)
+    return {
+      lines: [title],
+      fit: Math.max(0.24, Math.min(0.42, room([title]))),
+    };
+  if (widthOf(title) <= 15)
+    return { lines: [title], fit: Math.min(1, room([title])) };
+  // A new line says as much as the dash between artist and song.
+  const phrases = title
+    .trim()
+    .split(/\s+[-–]\s+(.+)/)
+    .filter(Boolean);
+  return [2, 3, 4]
+    .map((most) => {
+      const lines = wrap(phrases, most);
+      return { lines, fit: Math.min([0.66, 0.5, 0.4][most - 2], room(lines)) };
+    })
+    .reduce((best, next) => (next.fit > best.fit ? next : best));
 }
 
 /** Two songs, as big as the face that listens to them. */
@@ -64,13 +92,9 @@ export function Station() {
   const guest = useSyncExternalStore(subscribeSound, guestSong, () => null);
   const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
   const pathname = usePathname();
-  const songs: { id: Song; title: string; mood: string }[] = [
-    { id: "late", title: "Late shift", mood: "Lo-fi, for slow evenings" },
-    {
-      id: "guest",
-      title: guest?.title ?? "Your song",
-      mood: guest ? "Your song, from Spotify" : "Paste a link below",
-    },
+  const songs: { id: Song; title: string }[] = [
+    { id: "late", title: "Late shift" },
+    { id: "guest", title: guest?.title ?? "Your song" },
   ];
 
   useEffect(() => {
@@ -78,7 +102,8 @@ export function Station() {
       const element = dialog.current!;
       if (element.open) return;
       element.showModal();
-      list.current!.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+      const [mine, theirs] = list.current!.querySelectorAll("button");
+      (currentSong() === "guest" ? theirs : mine).focus();
       document.documentElement.toggleAttribute("data-station", true);
       stage.station = true;
       setOpen(true);
@@ -88,22 +113,9 @@ export function Station() {
   }, []);
 
   // Going back in the browser leaves the station too.
-  useEffect(() => dialog.current?.close(), [pathname]);
-
-  // The bars beside the song that plays move with what is heard.
   useEffect(() => {
-    if (!open) return;
-    const tick = () => {
-      const levels = [music.bass, music.mid, music.high, music.mid];
-      list.current
-        ?.querySelectorAll<HTMLElement>("[aria-pressed=true] i")
-        .forEach((bar, i) => {
-          bar.style.scale = `1 ${(0.12 + levels[i] * 0.88).toFixed(3)}`;
-        });
-    };
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
-  }, [open]);
+    dialog.current?.close();
+  }, [pathname]);
 
   const closed = () => {
     if (!stage.station) return;
@@ -114,7 +126,46 @@ export function Station() {
     setOpen(false);
   };
 
-  // The song also changes by itself, when one from Spotify ends.
+  // Everything in the column glides from where it was to its new place.
+  const places = useRef<{ x: number; y: number; size: number }[]>([]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const parts = gsap.utils.toArray<HTMLElement>(
+      ".station-song, .station-controls, .station-link form",
+      dialog.current,
+    );
+    const measure = () => {
+      gsap.killTweensOf(parts);
+      gsap.set(parts, { clearProps: "transform" });
+      places.current = parts.map((part) => {
+        const { left, bottom } = part.getBoundingClientRect();
+        const size = parseFloat(getComputedStyle(part).fontSize);
+        return { x: left, y: bottom, size };
+      });
+    };
+    const before = places.current;
+    measure();
+    if (before.length && document.documentElement.classList.contains("exp"))
+      parts.forEach((part, i) => {
+        const [from, to] = [before[i], places.current[i]];
+        gsap.from(part, {
+          x: from.x - to.x,
+          y: from.y - to.y,
+          scale: from.size / to.size,
+          transformOrigin: "0 100%",
+          duration: 0.8,
+          ease: "expo.out",
+          clearProps: "transform",
+        });
+      });
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open, chosen, guest]);
+  useEffect(() => {
+    if (!open) places.current = [];
+  }, [open]);
+
+  // The song also changes by itself, when the visitor's ends.
   useEffect(() => {
     if (open) pinScene(`song-${chosen}`, { soft: false });
   }, [open, chosen]);
@@ -173,8 +224,8 @@ export function Station() {
       </div>
       <div className="station-songs">
         <ul ref={list} onKeyDown={walk}>
-          {songs.map(({ id, title, mood }, i) => {
-            const { lines, fit } = setTitle(title);
+          {songs.map(({ id, title }, i) => {
+            const { lines, fit } = setTitle(title, id === chosen);
             return (
               <li
                 key={id}
@@ -185,26 +236,20 @@ export function Station() {
                   aria-pressed={id === chosen && on}
                   onClick={() => pick(id)}
                 >
-                  <span className="station-song">
+                  <span
+                    className="station-song"
+                    data-small={id !== chosen || undefined}
+                  >
                     {lines.map((line, i) => (
                       <span key={i}>{line} </span>
                     ))}
-                  </span>
-                  <span className="station-mood">
-                    <span className="sound-bars" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    {mood}
                   </span>
                 </button>
               </li>
             );
           })}
         </ul>
-        <SpotifySong />
+        <GuestSong open={open} />
       </div>
     </dialog>
   );
