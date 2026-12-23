@@ -16,7 +16,6 @@ import {
   changeSong,
   currentSong,
   guestSong,
-  music,
   passTo,
   play,
   soundOn,
@@ -98,17 +97,9 @@ export function Station() {
   const video = chosen === "guest" && !!guest && isVideo(guest.path);
   /** A video plays only here, where it can be seen. It waits for them. */
   const left = useRef(false);
-  const songs: { id: Song; title: string; mood: string }[] = [
-    { id: "late", title: "Late shift", mood: "Lo-fi, for slow evenings" },
-    {
-      id: "guest",
-      title: guest?.title ?? "Your song",
-      mood: guest
-        ? isVideo(guest.path)
-          ? "From YouTube"
-          : "From Spotify"
-        : "Paste a link below",
-    },
+  const songs: { id: Song; title: string }[] = [
+    { id: "late", title: "Late shift" },
+    { id: "guest", title: guest?.title ?? "Your song" },
   ];
 
   useEffect(() => {
@@ -132,21 +123,6 @@ export function Station() {
     dialog.current?.close();
   }, [pathname]);
 
-  // The bars beside the song that plays move with what is heard.
-  useEffect(() => {
-    if (!open) return;
-    const tick = () => {
-      const levels = [music.bass, music.mid, music.high, music.mid];
-      list.current
-        ?.querySelectorAll<HTMLElement>("[aria-pressed=true] i")
-        .forEach((bar, i) => {
-          bar.style.scale = `1 ${(0.12 + levels[i] * 0.88).toFixed(3)}`;
-        });
-    };
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
-  }, [open]);
-
   const closed = () => {
     if (!stage.station) return;
     stage.station = false;
@@ -163,7 +139,7 @@ export function Station() {
   useLayoutEffect(() => {
     if (!open) return;
     const parts = gsap.utils.toArray<HTMLElement>(
-      ".station-song, .station-link form",
+      ".station-song, .station-controls, .station-link form",
       dialog.current,
     );
     const measure = () => {
@@ -256,7 +232,7 @@ export function Station() {
       </div>
       <div className="station-songs">
         <ul ref={list} onKeyDown={walk}>
-          {songs.map(({ id, title, mood }, i) => {
+          {songs.map(({ id, title }, i) => {
             const { lines, fit } = setTitle(title, id === chosen);
             return (
               <li
@@ -276,21 +252,12 @@ export function Station() {
                       <span key={i}>{line} </span>
                     ))}
                   </span>
-                  <span className="station-mood">
-                    <span className="sound-bars" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    {mood}
-                  </span>
                 </button>
               </li>
             );
           })}
         </ul>
-        <GuestSong />
+        <GuestSong open={open} />
       </div>
     </dialog>
   );

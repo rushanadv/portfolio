@@ -5,6 +5,8 @@ import {
   expectPlayer,
   isGuest,
   playerState,
+  playerTime,
+  seekPlayer,
   wantPlayer,
   type Guest,
 } from "./guest";
@@ -57,11 +59,12 @@ let song: Song = "late";
 let guest: Guest | null = null;
 /** The face wears its earphones, and the music is heard through them. */
 let worn = false;
-let playing: { gain: GainNode; source: AudioBufferSourceNode } | undefined;
+let playing:
+  { gain: GainNode; source: AudioBufferSourceNode; began: number } | undefined;
 
 const tell = () => listeners.forEach((listener) => listener());
 
-async function startMusic() {
+async function startMusic(at = 0) {
   if (playing || song !== "late") return;
   const buffer = await load("music");
   // They may have picked another while this one was loading.
@@ -74,11 +77,11 @@ async function startMusic() {
   source.loopEnd = LOOP_START + LOOP_LENGTH;
   const gain = context.createGain();
   gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.6, now + 1.5);
+  gain.gain.linearRampToValueAtTime(0.6, now + (at ? 0.3 : 1.5));
   source.connect(gain).connect(tone);
   gain.connect(ear);
-  source.start(0, LOOP_START);
-  playing = { gain, source };
+  source.start(0, LOOP_START + at);
+  playing = { gain, source, began: now - at };
 }
 
 function stopMusic() {
@@ -88,6 +91,23 @@ function stopMusic() {
   playing.gain.gain.setTargetAtTime(0, now, 0.22);
   playing.source.stop(now + 1.4);
   playing = undefined;
+}
+
+/** How far the song is and how long it lasts, in seconds. */
+export const songTime = () =>
+  song === "guest"
+    ? playerTime()
+    : {
+        at: playing ? (context!.currentTime - playing.began) % LOOP_LENGTH : 0,
+        length: LOOP_LENGTH,
+      };
+
+/** Goes to this second of the song. */
+export function seekSong(at: number) {
+  if (song === "guest") return seekPlayer(at);
+  if (!playing) return;
+  stopMusic();
+  void startMusic(Math.min(at, LOOP_LENGTH - 1));
 }
 
 export const currentSong = () => song;
@@ -121,14 +141,35 @@ export function changeSong(next: Song) {
   equip(true);
 }
 
-/** Plays a song the visitor brought, and keeps it for their next visit. */
-export function bringSong(next: Guest) {
-  if (next.path !== guest?.path) expectPlayer();
+function keepGuest(next: Guest) {
   guest = next;
   try {
     localStorage.setItem("guest", JSON.stringify(next));
   } catch {}
+}
+
+/** Plays a song the visitor brought, and keeps it for their next visit. */
+export function bringSong(next: Guest) {
+  if (next.path !== guest?.path) expectPlayer();
+  keepGuest(next);
   changeSong("guest");
+}
+
+/** Their song has told its name. */
+export function nameSong(named: Guest) {
+  if (named.path !== guest?.path) return;
+  keepGuest(named);
+  tell();
+}
+
+/** The link led nowhere, so what was there before comes back. */
+export function takeBack(before: Guest | null) {
+  guest = before;
+  try {
+    if (before) localStorage.setItem("guest", JSON.stringify(before));
+    else localStorage.removeItem("guest");
+  } catch {}
+  passTo("late");
 }
 
 /** Hushes the player while the visitor signs in on another tab. */

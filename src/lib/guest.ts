@@ -125,6 +125,16 @@ let state = idle;
 export const playerState = () => state;
 export const silentPlayer = () => idle;
 
+/** Where the song was when the player last said so. */
+let clock = { at: 0, length: 0, heard: 0 };
+export const playerTime = () => ({
+  at: Math.min(
+    clock.at + (state.playing ? (performance.now() - clock.heard) / 1000 : 0),
+    clock.length,
+  ),
+  length: clock.length,
+});
+
 let frame: HTMLIFrameElement | null = null;
 let video = false;
 let ready = false;
@@ -133,6 +143,22 @@ let ended = false;
 /** Reports sent before the player obeyed the last command are out of date. */
 let askedAt = 0;
 let endTimer = 0;
+
+/** Jumps to this second. */
+export function seekPlayer(at: number) {
+  if (!ready) return;
+  clock = { ...clock, at, heard: performance.now() };
+  if (video)
+    frame?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func: "seekTo", args: [at, true] }),
+      TUBE,
+    );
+  else
+    frame?.contentWindow?.postMessage(
+      { command: "seek", timestamp: at },
+      SPOTIFY,
+    );
+}
 
 const say = (command: string) =>
   video
@@ -175,6 +201,7 @@ export function connectPlayer(
   frame = element;
   video = isVideo(path);
   ready = ended = false;
+  clock = { at: 0, length: 0, heard: 0 };
   const events = new AbortController();
   const { signal } = events;
   const update = (next: Partial<typeof idle>) => {
@@ -215,6 +242,11 @@ export function connectPlayer(
     }
     if (data?.type !== "playback_update" || !data.payload) return;
     const { isPaused, isBuffering, duration, position } = data.payload;
+    clock = {
+      at: position / 1000,
+      length: duration / 1000,
+      heard: performance.now(),
+    };
     const done = duration > 0 && position >= duration - 60;
     report(
       !isPaused && !isBuffering && !done,
@@ -231,6 +263,10 @@ export function connectPlayer(
     }
     if (message?.event === "onReady") begin();
     if (message?.event === "onError") update({ failed: true, playing: false });
+    const { currentTime, duration } = message?.info ?? {};
+    if (typeof duration === "number") clock.length = duration;
+    if (typeof currentTime === "number")
+      clock = { ...clock, at: currentTime, heard: performance.now() };
     // 0 is over, 1 plays. Most messages only tell the time.
     const now = message?.info?.playerState;
     if (typeof now === "number") report(now === 1, now === 0, false);

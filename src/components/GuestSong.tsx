@@ -7,8 +7,10 @@ import {
   followPlayer,
   guestSong,
   holdPlayer,
+  nameSong,
   reopenPlayer,
   subscribeSound,
+  takeBack,
 } from "@/lib/sound";
 import {
   findSong,
@@ -20,6 +22,7 @@ import {
   silentPlayer,
   songUrl,
 } from "@/lib/guest";
+import { SongControls } from "./SongControls";
 import { Roll } from "./Roll";
 
 const notes = {
@@ -31,9 +34,10 @@ const notes = {
 };
 
 /** Paste a link from Spotify or YouTube, and that site's player plays the song. */
-export function GuestSong() {
+export function GuestSong({ open }: { open: boolean }) {
   const [note, setNote] = useState<keyof typeof notes>("");
   const [stuck, setStuck] = useState(false);
+  const [typed, setTyped] = useState(false);
   const [asked, setAsked] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -82,14 +86,55 @@ export function GuestSong() {
   const bring = async (text: string) => {
     if (!text.trim()) return input.current!.focus();
     const turn = ++latest.current;
-    setNote("looking");
+    const link = readLink(text);
+    const before = guestSong();
+    // The player loads while the name is still being asked for.
+    if (link?.path && link.path !== before?.path)
+      bringSong({ path: link.path, title: "Your song" });
+    setNote(link?.path ? "" : "looking");
     const found = await findSong(text);
     if (turn !== latest.current) return;
-    if (typeof found === "string") return setNote(found);
+    if (typeof found === "string") {
+      if (link?.path && link.path !== before?.path) takeBack(before);
+      return setNote(found);
+    }
     setNote("");
+    setTyped(false);
     input.current!.value = "";
-    bringSong(found);
+    if (link?.path) nameSong(found);
+    else bringSong(found);
   };
+
+  // One press takes the link from the clipboard, where the browser allows it.
+  const press = async () => {
+    if (input.current!.value.trim()) return bring(input.current!.value);
+    input.current!.focus();
+    const text = await navigator.clipboard?.readText?.().catch(() => "");
+    if (text) void bring(text);
+  };
+
+  // A link pasted anywhere in the station plays.
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => {
+      const text = event.clipboardData?.getData("text") ?? "";
+      if (!input.current!.closest("dialog")!.open || !readLink(text)) return;
+      event.preventDefault();
+      void bringLatest.current(text);
+    };
+    document.addEventListener("paste", paste);
+    return () => document.removeEventListener("paste", paste);
+  }, []);
+  const bringLatest = useRef(bring);
+  useEffect(() => {
+    bringLatest.current = bring;
+  });
+
+  // What went wrong is said once, and then the song has its line back.
+  useEffect(() => {
+    if (!note || note === "looking") return;
+    const timer = setTimeout(() => setNote(""), 7000);
+    return () => clearTimeout(timer);
+  }, [note]);
 
   const hint =
     notes[note] ||
@@ -119,11 +164,12 @@ export function GuestSong() {
           hidden={!chosen}
         />
       )}
+      <SongControls open={open} />
       <form
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          void bring(input.current!.value);
+          void press();
         }}
       >
         <label htmlFor="song-link">Paste a Spotify or YouTube link</label>
@@ -136,23 +182,16 @@ export function GuestSong() {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={
-              chosen ? "Paste another link" : "Paste a Spotify or YouTube link"
-            }
+            placeholder={chosen ? "Another link" : "Spotify or YouTube link"}
             aria-describedby="song-note"
             aria-invalid={note === "unknown" || undefined}
-            onInput={() => note !== "looking" && setNote("")}
-            onPaste={(event) => {
-              // A whole link needs no second press.
-              const text = event.clipboardData.getData("text");
-              if (!readLink(text)) return;
-              event.preventDefault();
-              input.current!.value = text.trim();
-              void bring(text);
+            onInput={(event) => {
+              setTyped(!!event.currentTarget.value.trim());
+              if (note !== "looking") setNote("");
             }}
           />
           <button>
-            <Roll>Play it</Roll>
+            <Roll>{typed ? "Play it" : "Paste"}</Roll>
           </button>
         </div>
       </form>
