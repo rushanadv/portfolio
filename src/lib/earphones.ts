@@ -6,7 +6,6 @@ import {
   type IUniform,
 } from "three";
 import { site } from "@/content/site";
-import { glyphFor } from "./glyphs";
 import { pixels } from "./shapes";
 
 /** Pixels of the portrait, which is 1254 wide, to the units of its shape. */
@@ -55,22 +54,19 @@ function trace(points: number[][]) {
 }
 
 const shader = /* glsl */ `
-  attribute vec4 look; // character, size, light, how freely it hangs
+  attribute vec3 look; // size, light, how freely it hangs
   attribute float along, chance;
   uniform float uTime, uPixels, uWorn, uFace, uMix, uAlphaA, uAlphaB, uAbout, uClear, uCable;
   uniform vec2 uSide;
-  uniform vec3 uMusic;
   uniform vec4 uBeats, uPoseA, uPoseB;
   varying vec3 vColor;
-  varying float vGlyph, vAlpha;
+  varying float vAlpha;
   #include <headpose>
 
   void main() {
     vec3 own = position;
-    // The wires swing a little, and jump with the drums.
-    float swing = sin(uTime * 1.1 + own.y * 3.0) * 0.008
-      + sin(uTime * 7.0 + own.y * 9.0) * uMusic.x * 0.006;
-    own.x += swing * look.w;
+    // The wires swing a little.
+    own.x += sin(uTime * 1.1 + own.y * 3.0) * 0.008 * look.z;
     float share = clamp(uSide.x + (uSide.y - uSide.x) * uMix, 0.0, 1.0);
     vec4 at = mix(uPoseA, uPoseB, uSide.x > 0.5 && uSide.y > 0.5 ? smoothstep(0.0, 1.0, uMix) : step(0.5, uSide.y));
     vec3 p = headpose(own, at);
@@ -86,11 +82,10 @@ const shader = /* glsl */ `
 
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * view;
-    gl_PointSize = max(1.5, look.y * at.z * (1.0 + pulse * 0.75) * uPixels / -view.z);
-    vGlyph = look.x;
-    float light = look.z < 0.0 ? 0.0 : min(1.0, look.z + pulse * 0.4);
+    gl_PointSize = max(1.5, look.x * at.z * (1.0 + pulse * 0.12) * uPixels / -view.z);
+    float light = look.y < 0.0 ? 0.0 : min(1.0, look.y + pulse * 0.25);
     vColor = vec3(light) * vec3(1.0, 0.985, 0.96);
-    vAlpha = (look.z < 0.0 ? 0.5 * (1.0 - pulse) : 1.0)
+    vAlpha = (look.y < 0.0 ? 0.13 : 1.0)
       * mix(uAlphaA, uAlphaB, uMix) * (1.0 - loose)
       * smoothstep(-1.12, -0.82, position.y + (chance - 0.5) * 0.12)
       * (1.0 - uAbout * 0.75 * (1.0 - smoothstep(uClear - 0.3, uClear + 0.3, p.x)))
@@ -100,14 +95,25 @@ const shader = /* glsl */ `
   }
 `;
 
+/** Smooth round dots, close enough to be one solid line. */
+const fragmentShader = /* glsl */ `
+  uniform float uFade;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float alpha = (1.0 - smoothstep(0.62, 1.0, length(gl_PointCoord - 0.5) * 2.0)) * vAlpha * uFade;
+    if (alpha < 0.02) discard;
+    gl_FragColor = vec4(vColor, alpha);
+  }
+`;
+
 /**
- * White wired earphones, made of characters like the face. They thread up from
+ * White wired earphones: the one thing on him that is not made of text. They thread up from
  * below the picture, along their own line, until each bud sits in its ear.
  */
 export async function makeEarphones(
   uniforms: Record<string, IUniform>,
   headpose: string,
-  fragmentShader: string,
 ) {
   const depth = await pixels(site.portraitDepth, 300);
   /** Just in front of the skin, and never as far back as the empty backdrop. */
@@ -158,37 +164,35 @@ export async function makeEarphones(
         const round = Math.hypot(x / 0.03, y / 0.036);
         if (round > 1) continue;
         const light = 0.98 - round * 0.2 - Math.max(0, y) * 6;
-        add(side, y / step, x + inward * 0.004, 0.021, light);
+        add(side, y / step, x + inward * 0.004, 0.0205, light);
       }
     for (let y = 0.03; y < 0.12; y += 0.007)
       for (const x of [-0.0065, 0, 0.0065])
-        add(side, y / step, x, 0.018, x ? 0.78 : 0.96);
+        add(side, y / step, x, 0.0155, x ? 0.74 : 0.95);
     const end = side ? joint : lines[0].length;
-    for (let i = 28; i < end; i += 1.1)
-      add(side, i, (Math.random() - 0.5) * 0.004, 0.0175, 0.9);
+    for (let i = 28; i < end; i += 0.7) add(side, i, 0, 0.0125, 0.84);
   }
   // The small piece where the two wires become one.
   for (let y = -5; y < 8; y += 1.7)
     for (const x of [-0.009, 0, 0.009])
-      add(0, joint + y, x, 0.019, x ? 0.76 : 0.96);
+      add(0, joint + y, x * 0.6, 0.013, x ? 0.74 : 0.95);
 
   const count = dots.length;
   // A dark copy underneath keeps the white readable on lit skin.
   const position = new BufferAttribute(new Float32Array(count * 6), 3);
-  const look = new Float32Array(count * 8);
+  const look = new Float32Array(count * 6);
   const along = new Float32Array(count * 2);
   const chance = new Float32Array(count * 2);
   dots.forEach((dot, i) => {
-    const glyph = glyphFor(0.95);
     const luck = Math.random();
-    look.set([glyph, dot.size * 1.5, -1, dot.free], i * 4);
-    look.set([glyph, dot.size, dot.light, dot.free], (count + i) * 4);
+    look.set([dot.size * 1.6, -1, dot.free], i * 3);
+    look.set([dot.size, dot.light, dot.free], (count + i) * 3);
     along[i] = along[count + i] = Math.max(0, dot.along) * step;
     chance[i] = chance[count + i] = luck;
   });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", position);
-  geometry.setAttribute("look", new BufferAttribute(look, 4));
+  geometry.setAttribute("look", new BufferAttribute(look, 3));
   geometry.setAttribute("along", new BufferAttribute(along, 1));
   geometry.setAttribute("chance", new BufferAttribute(chance, 1));
 

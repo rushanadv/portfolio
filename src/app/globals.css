@@ -944,12 +944,22 @@
 
   /* About */
   .about {
-    min-height: 190svh;
-    padding: 32svh var(--edge) 40svh;
+    /* The words hold still for as long as it takes to read them. */
+    height: 340svh;
+  }
+  .about-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5rem;
+    height: 100svh;
+    padding: 6rem var(--edge) 2.2rem;
   }
   .about-text {
     max-width: 21ch;
-    font-size: clamp(2.3rem, 6vw, 6.75rem);
+    font-size: clamp(1.8rem, min(6vw, 8.4svh), 6.75rem);
     font-weight: 750;
     font-stretch: 88%;
     letter-spacing: -0.04em;
@@ -958,7 +968,7 @@
   }
   .exp .about-text span {
     opacity: 0.55;
-    transition: opacity 0.5s;
+    transition: opacity 0.9s;
   }
   .exp .about-text span[data-lit] {
     opacity: 1;
@@ -966,8 +976,7 @@
   .about-facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.5rem clamp(2rem, 6vw, 6rem);
-    margin-top: 12svh;
+    gap: 1rem clamp(2rem, 6vw, 6rem);
     font-size: var(--lead);
     line-height: 1.3;
   }
@@ -1203,44 +1212,74 @@
   }
   .choose ul {
     display: grid;
-    justify-items: start;
+    gap: clamp(0.6rem, 2.4svh, 1.8rem);
     margin: auto 0;
     padding: 0;
     list-style: none;
   }
-  .choose li a {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.9rem;
-    padding: 0.09em 0;
-    font-size: clamp(3rem, 7.6vw, 9rem);
+  .choose li {
+    width: fit-content;
+    transition: translate 0.8s var(--out);
+  }
+  .choose-name {
+    transition: opacity 0.4s;
+    display: block;
+    width: fit-content;
+    margin-left: -0.05em;
+    /* As large as three of them, each with its list, can be. */
+    font-size: clamp(3.4rem, min(13vw, (100svh - 21.5rem) / 3.1), 17rem);
     font-weight: 850;
     font-stretch: 72%;
-    letter-spacing: -0.045em;
-    line-height: 0.98;
+    letter-spacing: -0.05em;
+    line-height: 0.86;
     white-space: nowrap;
-    transition:
-      opacity 0.35s,
-      translate 0.7s var(--out);
   }
-  .choose-count {
-    padding-top: 0.5em;
-    font-size: clamp(1.1rem, 1.7vw, 1.8rem);
-    font-stretch: 100%;
-    font-weight: 700;
-    letter-spacing: 0;
-    line-height: 1;
+  .choose-name .clip {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.1em;
   }
-  .choose p {
+  /* The three lines come up one after the other, and leave the same way. */
+  .exp .choose-name .clip > span {
+    translate: 0
+      calc(
+        clamp(0, max(var(--d, 0), -1 * var(--d, 0)) * 2.6 - var(--late, 0), 1) *
+          115%
+      );
+  }
+  .choose li:nth-child(2) {
+    --late: 0.12;
+  }
+  .choose li:nth-child(3) {
+    --late: 0.24;
+  }
+  .choose li p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.3rem;
+    font-size: clamp(1.0625rem, 1.4vw, 1.5rem);
+    font-weight: 600;
+  }
+  /* Each list follows its name in. */
+  .exp .choose li p {
+    opacity: calc(1.5 - max(var(--d, 0), -1 * var(--d, 0)) * 5);
+  }
+  .choose li p a {
+    padding-block: 0.25rem;
+    border-bottom: 1px solid transparent;
+  }
+  .choose-all {
     font-size: var(--lead);
     font-weight: 500;
   }
   @media (hover: hover) {
-    .exp .choose li a[data-active] {
-      translate: 0.22em 0;
+    .exp .choose li[data-active] {
+      translate: 1.6vw 0;
     }
-    .exp .choose li a:not([data-active]) {
-      opacity: 0.68;
+    .exp .choose li:not([data-active]) .choose-name {
+      opacity: 0.66;
+    }
+    .choose li p a:hover {
+      border-color: currentColor;
     }
   }
   .commits-title {
@@ -2171,6 +2210,19 @@
 
   /* A phone on its side */
   @media (max-height: 480px) {
+    .about-stage {
+      gap: 0.8rem;
+      padding-block: 1.6rem 1rem;
+    }
+    .choose-stage {
+      padding-block: 4rem 0.8rem;
+    }
+    .choose ul {
+      gap: 0.2rem;
+    }
+    .choose-name {
+      font-size: 2.6rem;
+    }
     .duel-stage {
       padding-block: 4.2rem 1rem;
     }
@@ -2289,6 +2341,13 @@
       min-height: 3rem;
       padding-inline: 0.6rem;
     }
+    @media (max-width: 380px) {
+      .hero-music .chip {
+        gap: 0.4rem;
+        padding-inline: 0.3rem;
+        font-size: 0.875rem;
+      }
+    }
     .station .chip {
       padding-inline: 0.9rem;
     }
@@ -2366,12 +2425,21 @@
       padding: 5.6rem var(--edge) 1.6rem;
     }
     .choose ul {
-      margin-bottom: 1.4rem;
+      gap: 0.9rem;
+      margin: auto 0 1.2rem;
     }
-    .choose li a {
-      gap: 0.5rem;
-      padding: 0.16em 0;
-      font-size: 11.6vw;
+    .choose-name {
+      font-size: min(17vw, 10svh);
+    }
+    .choose li p {
+      gap: 0 0.9rem;
+      font-size: 0.9375rem;
+    }
+    .about-stage {
+      padding: 6.6rem var(--edge) 1.6rem;
+    }
+    .about-text {
+      font-size: min(2.35rem, 5.5svh);
     }
     .act-origin {
       grid-column: 1 / -1;
@@ -2518,9 +2586,17 @@
       --ink: #141316;
       --ground: #f2f0ec;
     }
-    & .about,
     & .contact-open {
       min-height: 60svh;
+    }
+    & .about,
+    & .about-stage {
+      height: auto;
+    }
+    & .about-stage {
+      position: static;
+      gap: 4rem;
+      padding-block: 8rem;
     }
     & .choose,
     & .commits,

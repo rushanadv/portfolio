@@ -14,31 +14,33 @@ interface Spot {
   y: number;
 }
 
-/** Points of the rope. The first is fixed, the last is the back of the jack. */
-const count = 20;
 /** How far the jack must be pulled before it pops out, in pixels. */
 const grip = 34;
-const heavy = "W@MB#0";
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const ease = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
 
-/** The heavy characters in one colour, side by side. */
-const inked = new Map<string, HTMLCanvasElement>();
-function letters(colour: string) {
-  let sheet = inked.get(colour);
-  if (sheet) return sheet;
-  sheet = document.createElement("canvas");
-  sheet.width = 32 * heavy.length;
-  sheet.height = 32;
-  const pen = sheet.getContext("2d")!;
-  pen.fillStyle = colour;
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  pen.font = "800 30px ui-monospace, Menlo, Consolas, monospace";
-  [...heavy].forEach((letter, i) => pen.fillText(letter, i * 32 + 16, 17));
-  inked.set(colour, sheet);
-  return sheet;
+/** A point that is drawn to another one by a spring, in steps small enough to stay calm. */
+interface Loose extends Spot {
+  vx: number;
+  vy: number;
+}
+const loose = (): Loose => ({ x: 0, y: 0, vx: 0, vy: 0 });
+function spring(
+  point: Loose,
+  to: Spot,
+  stiff: number,
+  damp: number,
+  delta: number,
+) {
+  const steps = Math.ceil(delta * 125);
+  const time = delta / steps;
+  for (let i = 0; i < steps; i++) {
+    point.vx += ((to.x - point.x) * stiff - point.vx * damp) * time;
+    point.vy += ((to.y - point.y) * stiff - point.vy * damp) * time;
+    point.x += point.vx * time;
+    point.y += point.vy * time;
+  }
 }
 
 export function makeWire(
@@ -47,20 +49,14 @@ export function makeWire(
   note: HTMLElement,
 ) {
   const pen = canvas.getContext("2d")!;
-  const nodes = Array.from({ length: count }, () => ({
-    x: 0,
-    y: 0,
-    px: 0,
-    py: 0,
-  }));
-  const end = nodes[count - 1];
-  const chance = Float32Array.from({ length: 997 }, Math.random);
+  /** The cable is one curve: from the chest, past two loose points, to the jack. */
+  const bend = [loose(), loose()];
+  const end = loose();
   const root = document.documentElement;
 
   let width = 0;
   let height = 0;
   let ratio = 1;
-  let length = 100;
   let angle = 0;
   /** 1 once the metal tip is out of sight inside something. */
   let inside = 1;
@@ -79,6 +75,9 @@ export function makeWire(
   let held: { id: number; x: number; y: number; from: Spot; moved: boolean } =
     null!;
   let dirty: [number, number, number, number] = [0, 0, 0, 0];
+  let chip: HTMLElement | null = null;
+  let chipOf = "";
+  let half = 0;
 
   const resize = () => {
     width = window.innerWidth;
@@ -145,145 +144,120 @@ export function makeWire(
   );
 
   const say = (text: string, action: string) => {
-    if (note.textContent !== text) note.textContent = text;
+    if (text && note.textContent !== text) {
+      note.textContent = text;
+      half = note.offsetWidth / 2;
+    }
     if (jack.getAttribute("aria-label") !== action)
       jack.setAttribute("aria-label", action);
   };
 
-  /** One step of the rope: it falls, then every link gets its length back. */
-  const swing = (delta: number, from: Spot, fixed: boolean) => {
-    const steps = 3;
-    const time = delta / steps;
-    const link = length / (count - 1);
-    for (let step = 0; step < steps; step++) {
-      nodes.forEach((node, i) => {
-        if (!i || (fixed && i === count - 1)) return;
-        const { x, y } = node;
-        const drag = i === count - 1 ? 0.99 : 0.984;
-        node.x += (x - node.px) * drag;
-        node.y += (y - node.py) * drag + 2400 * time * time;
-        node.px = x;
-        node.py = y;
-      });
-      // However it swings, the jack stays within reach.
-      if (!fixed) end.x = clamp(end.x, 22, width - 22);
-      nodes[0].x = from.x;
-      nodes[0].y = from.y;
-      for (let round = 0; round < 14; round++) {
-        // The wire leaves the jack straight.
-        if (fixed) {
-          nodes[count - 2].x = end.x - Math.cos(angle) * link;
-          nodes[count - 2].y = end.y - Math.sin(angle) * link;
-        }
-        for (let i = 0; i < count - 1; i++) {
-          const [a, b] = [nodes[i], nodes[i + 1]];
-          const [dx, dy] = [b.x - a.x, b.y - a.y];
-          const far = Math.hypot(dx, dy) || 1e-3;
-          const off = (far - link) / far;
-          // The jack is heavier than the wire.
-          const share = !i ? 0 : i === count - 2 ? (fixed ? 1 : 0.85) : 0.5;
-          a.x += dx * off * share;
-          a.y += dy * off * share;
-          if (fixed && i === count - 2) continue;
-          b.x -= dx * off * (1 - share);
-          b.y -= dy * off * (1 - share);
-        }
-      }
-    }
-  };
-
-  const draw = (size: number, body: number, tip: number) => {
+  const draw = (from: Spot, thick: number, body: number, tip: number) => {
     const [x0, y0, x1, y1] = dirty;
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(x0, y0, x1 - x0, y1 - y0);
-    dirty = [width, height, 0, 0];
-    if (alpha < 0.01) return void (dirty = [0, 0, 0, 0]);
+    dirty = [0, 0, 0, 0];
+    if (alpha < 0.01) return;
     const up = sheetUp();
-    const line = up ? frontAt(stage.sweep) * height : 0;
-    const past = up ? stage.from : stage.mix < 0.5 ? stage.from : stage.to;
-    const next = up ? stage.to : past;
-    const looks = [past, next].map((index) => ({
-      ink: letters(scenes[index].ink),
-      under: letters(scenes[index].ground),
-    }));
+    const line = up ? frontAt(stage.sweep) * height : height;
+    const now = up || stage.mix < 0.5 ? stage.from : stage.to;
 
-    const dots: [x: number, y: number, size: number, letter: number][] = [];
-    const gap = size * 0.28;
-    let walked = 0;
-    let due = 0;
-    for (let i = 0; i < count - 1; i++) {
-      const [a, b, c, d] = [-1, 0, 1, 2].map(
-        (k) => nodes[clamp(i + k, 0, count - 1)],
-      );
-      const far = Math.hypot(c.x - b.x, c.y - b.y);
-      for (; due < walked + far; due += gap) {
-        const t = (due - walked) / far;
-        const curve = (p: number, q: number, r: number, s: number) =>
-          0.5 *
-          (2 * q +
-            (r - p) * t +
-            (2 * p - 5 * q + 4 * r - s) * t * t +
-            (3 * q - p - 3 * r + s) * t * t * t);
-        const n = dots.length;
-        const luck = chance[n % 997] - 0.5;
-        // Every hit runs up the wire, away from the jack.
-        let pulse = 0;
-        for (const age of pulses)
-          pulse += Math.exp(-(((length - due - age * 900) / 26) ** 2));
-        dots.push([
-          curve(a.x, b.x, c.x, d.x) + luck * size * 0.22,
-          curve(a.y, b.y, c.y, d.y) + luck * size * 0.22,
-          size * (1 + Math.min(1, pulse) * 0.8),
-          n % heavy.length,
-        ]);
-      }
-      walked += far;
-    }
     const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
-    const put = (along: number, beside: number, big: number) =>
-      dots.push([
-        end.x + ax * along - ay * beside,
-        end.y + ay * along + ax * beside,
-        big,
-        dots.length % heavy.length,
-      ]);
-    // The soft end, the sleeve, and the metal tip with its two rings.
-    for (let i = -body * 0.35; i < 0; i += size * 0.3) put(i, 0, size * 1.25);
-    for (let i = 0; i <= body; i += size * 0.32)
-      for (const side of [-0.42, 0, 0.42])
-        put(i, side * size, size * (1.05 + glow * 0.25));
-    const seen = tip * (1 - inside);
-    for (let i = body + size * 0.5; i < body + seen; i += size * 0.24) {
-      const part = (i - body) / tip;
-      if (Math.abs(part - 0.42) < 0.045 || Math.abs(part - 0.68) < 0.045)
-        continue;
-      const thin = part > 0.86 ? 0.55 : 0.72;
-      for (const side of [-0.16, 0.16]) put(i, side * size, size * thin);
+    // The cable ends in the soft sleeve behind the jack.
+    const back = { x: end.x - ax * body * 0.3, y: end.y - ay * body * 0.3 };
+    const [b, c] = bend;
+    const cable = new Path2D();
+    cable.moveTo(from.x, from.y);
+    cable.bezierCurveTo(b.x, b.y, c.x, c.y, back.x, back.y);
+    const at = (t: number) => {
+      const u = 1 - t;
+      const mix = (k: "x" | "y") =>
+        u * u * u * from[k] +
+        3 * u * u * t * b[k] +
+        3 * u * t * t * c[k] +
+        t * t * t * back[k];
+      return [mix("x"), mix("y")] as const;
+    };
+    const across = thick * 2.3 * (1 + glow * 0.12);
+    const shown = tip * (1 - inside);
+    const plug = new Path2D();
+    plug.roundRect(-body * 0.32, -thick * 0.8, body * 0.5, thick * 1.6, thick);
+    plug.roundRect(0, -across / 2, body, across, thick * 0.8);
+    const metal = new Path2D();
+    // Three contacts, with a gap between each.
+    for (const [start, stop, share] of [
+      [0.06, 0.4, 0.44],
+      [0.47, 0.66, 0.44],
+      [0.73, 1, 0.32],
+    ]) {
+      const last = Math.min(stop * tip, shown);
+      if (last > start * tip)
+        metal.roundRect(
+          body + start * tip,
+          (-across * share) / 2,
+          last - start * tip,
+          across * share,
+          stop === 1 ? across * 0.14 : 0,
+        );
     }
 
-    // The colour below keeps it readable on top of an object.
-    for (const layer of ["under", "ink"] as const) {
-      pen.globalAlpha = alpha * (layer === "under" ? 0.6 : 1);
-      for (const [x, y, big, letter] of dots) {
-        const wide = layer === "under" ? big * 1.75 : big;
-        const sheet = looks[up && y > line ? 1 : 0][layer];
-        pen.drawImage(
-          sheet,
-          letter * 32,
-          0,
-          32,
-          32,
-          x - wide / 2,
-          y - wide / 2,
-          wide,
-          wide,
-        );
-        dirty[0] = Math.min(dirty[0], x - 16);
-        dirty[1] = Math.min(dirty[1], y - 16);
-        dirty[2] = Math.max(dirty[2], x + 16);
-        dirty[3] = Math.max(dirty[3], y + 16);
+    const paint = (index: number) => {
+      const { ground, ink } = scenes[index];
+      pen.lineCap = "round";
+      // The colour below keeps it readable on top of an object.
+      pen.strokeStyle = ground;
+      pen.globalAlpha = alpha * 0.55;
+      pen.lineWidth = thick + 3.5;
+      pen.stroke(cable);
+      pen.strokeStyle = pen.fillStyle = ink;
+      pen.globalAlpha = alpha * 0.86;
+      pen.lineWidth = thick;
+      pen.stroke(cable);
+      // Every hit runs up the wire as light, away from the jack.
+      pen.globalAlpha = alpha;
+      for (const age of pulses) {
+        const middle = 1 - age * 1.7;
+        if (middle < -0.1) continue;
+        pen.beginPath();
+        for (let t = -0.09; t <= 0.0901; t += 0.03)
+          pen.lineTo(...at(clamp(middle + t, 0, 1)));
+        pen.stroke();
       }
-    }
+      pen.save();
+      pen.translate(end.x, end.y);
+      pen.rotate(angle);
+      pen.lineWidth = 3;
+      pen.strokeStyle = ground;
+      pen.globalAlpha = alpha * 0.55;
+      pen.stroke(plug);
+      pen.globalAlpha = alpha;
+      pen.fill(plug);
+      pen.globalAlpha = alpha * 0.8;
+      pen.fill(metal);
+      pen.restore();
+    };
+    const half = (index: number, top: number, bottom: number) => {
+      pen.save();
+      pen.beginPath();
+      pen.rect(0, top, width, bottom - top);
+      pen.clip();
+      paint(index);
+      pen.restore();
+    };
+    if (up) {
+      half(stage.from, 0, line);
+      half(stage.to, line, height);
+    } else paint(now);
+
+    const reach = body + tip + 12;
+    const xs = [from.x, b.x, c.x, end.x];
+    const ys = [from.y, b.y, c.y, end.y];
+    dirty = [
+      Math.min(...xs) - reach,
+      Math.min(...ys) - reach,
+      Math.max(...xs) + reach,
+      Math.max(...ys) + reach,
+    ];
   };
 
   return {
@@ -295,9 +269,10 @@ export function makeWire(
       const calm = stage.mix < 0.04 || stage.mix > 0.96;
       const tall = width / height < 0.9;
       const hero = scene.id === "hero";
-      const chip = document.querySelector<HTMLElement>(
-        hero && !stage.station ? ".hero-music .chip" : ".header-music .chip",
-      );
+      const kind =
+        hero && !stage.station ? ".hero-music .chip" : ".header-music .chip";
+      if (!chip?.isConnected || chipOf !== kind)
+        chip = document.querySelector((chipOf = kind));
       let where = plugged();
 
       // At the end of the page, and in the game, it goes back by itself.
@@ -320,7 +295,7 @@ export function makeWire(
       if (!chip || (alpha < 0.01 && !shown)) {
         alpha = 0;
         if (!canvas.hidden) {
-          draw(1, 1, 1);
+          draw(end, 1, 1, 1);
           canvas.hidden = jack.hidden = note.hidden = true;
           field?.cable(false);
         }
@@ -328,7 +303,7 @@ export function makeWire(
       }
 
       const scale = clamp(height / 900, 0.8, 1.15) * (tall ? 0.86 : 1);
-      const size = 7.6 * scale;
+      const thick = 4 * scale;
       const body = 21 * scale;
       const tip = 17 * scale;
       const box = chip.getBoundingClientRect();
@@ -354,11 +329,8 @@ export function makeWire(
       if (canvas.hidden) {
         canvas.hidden = jack.hidden = note.hidden = false;
         flying = true;
-        length = 60;
-        nodes.forEach((node, i) => {
-          node.x = node.px = from.x;
-          node.y = node.py = from.y + i * 3;
-        });
+        for (const point of [...bend, end])
+          Object.assign(point, { ...from, vx: 0, vy: 0 });
         angle = socket.angle;
       }
       alpha += ((shown ? 1 : 0) - alpha) * ease(shown ? 7 : 14, delta);
@@ -397,10 +369,9 @@ export function makeWire(
         }
         if (!where) {
           home = Math.hypot(held.x - socket.x, held.y - socket.y) < 64 * scale;
-          const last = nodes[count - 4];
           goal = {
             ...hand,
-            angle: Math.atan2(end.y - last.y, end.x - last.x),
+            angle: Math.atan2(end.y - bend[1].y, end.x - bend[1].x),
           };
           if (home) {
             goal = seat(
@@ -412,31 +383,50 @@ export function makeWire(
         }
       }
 
-      const far = goal ? Math.hypot(goal.x - from.x, goal.y - from.y) : 0;
-      const want = !goal
-        ? hero
-          ? // As far down as the screen, or the buttons on a phone, allow.
-            Math.max(14, (above ? box.top : height - 18) - from.y - body - tip)
-          : (tall ? 0.42 : 0.5) * (height / 2)
-        : far * (where ? 1.1 : 1.03) + 6;
-      length += (want - length) * ease(held?.moved ? 30 : 8, delta);
-
       if (goal) {
         const gone = Math.hypot(goal.x - end.x, goal.y - end.y);
-        if (flying && gone < 3) flying = false;
-        const rate = ease(held?.moved ? 34 : flying ? 9 : 26, delta);
-        end.px = end.x;
-        end.py = end.y;
-        end.x += (goal.x - end.x) * rate;
-        end.y += (goal.y - end.y) * rate;
+        if (flying && gone < 1.5) flying = false;
+        // In the hand or in its socket it goes along at once, without trailing.
+        if (held?.moved || !flying) {
+          const rate = ease(held?.moved ? 45 : 60, delta);
+          const stuck = !held?.moved && gone < 40;
+          end.vx = held?.moved ? ((goal.x - end.x) * rate) / delta : 0;
+          end.vy = held?.moved ? ((goal.y - end.y) * rate) / delta : 0;
+          end.x += (goal.x - end.x) * (stuck ? 1 : rate);
+          end.y += (goal.y - end.y) * (stuck ? 1 : rate);
+        } else spring(end, goal, 130, 22, delta);
+      } else {
+        // Let go, it swings out below the chest and comes to rest.
+        const drop = hero
+          ? // As far down as the screen, or the buttons on a phone, allow.
+            Math.max(14, (above ? box.top : height - 18) - from.y - body - tip)
+          : (tall ? 0.42 : 0.5) * (height / 2);
+        end.vx = clamp(end.vx, -1400, 1400);
+        end.vy = clamp(end.vy, -1400, 1400);
+        spring(end, { x: from.x, y: from.y + drop }, 70, 7.5, delta);
+        end.x = clamp(end.x, 22, width - 22);
       }
-      const last = nodes[count - 3];
-      const aim = goal?.angle ?? Math.atan2(end.y - last.y, end.x - last.x);
+      const [dx, dy] = [end.x - from.x, end.y - from.y];
+      const aim = goal?.angle ?? Math.atan2(Math.max(20, dy), dx);
       const turn = Math.atan2(Math.sin(aim - angle), Math.cos(aim - angle));
-      angle += turn * ease(goal ? 16 : 11, delta);
+      angle += turn * ease(goal ? 16 : 12, delta);
+
+      // Slack hangs down; the ends leave the chest and the jack straight.
+      const far = Math.hypot(dx, dy);
+      const slack = goal ? Math.abs(dx) * 0.24 : 0;
+      const rest = [
+        { x: from.x + dx * 0.12, y: from.y + far * 0.3 + slack },
+        {
+          x: end.x - Math.cos(angle) * far * 0.36,
+          y: end.y - Math.sin(angle) * far * 0.36 + slack,
+        },
+      ];
+      bend.forEach((point, i) => {
+        rest[i].y = Math.min(rest[i].y, height + 24);
+        spring(point, rest[i], 210, 19, delta);
+      });
       const seated = goal && where && !flying && !held?.moved;
       inside += ((seated ? 1 : 0) - inside) * ease(seated ? 24 : 40, delta);
-      swing(delta, from, !!goal);
 
       field!.cable(hero && shown);
       glow += ((held ? 1 : 0) - glow) * ease(12, delta);
@@ -444,7 +434,7 @@ export function makeWire(
       if (where && music.beats !== beats) pulses.push(0);
       beats = music.beats;
 
-      draw(size, body, tip);
+      draw(from, thick, body, tip);
 
       const middle = {
         x: end.x + Math.cos(angle) * body * 0.5,
@@ -464,16 +454,16 @@ export function makeWire(
           : "Plug the earphones back in",
       );
       note.dataset.on = String(!!text && shown && !(where && flying));
-      const half = note.offsetWidth / 2 + (tall ? 16 : 10);
+      const room = half + (tall ? 16 : 10);
       // Beside the button on the first screen, and under the jack elsewhere.
       const spot = above
         ? { x: width, y: box.bottom + 26 }
         : hero && where
-          ? { x: box.left - half, y: middle.y - 30 * scale }
+          ? { x: box.left - room, y: middle.y - 30 * scale }
           : hero && !held
-            ? { x: middle.x + half + 14, y: middle.y }
+            ? { x: middle.x + room + 14, y: middle.y }
             : { x: middle.x, y: middle.y + (held ? 40 : 56) * scale };
-      note.style.transform = `translate(${clamp(spot.x, half, width - half).toFixed(1)}px, ${clamp(spot.y, 20, height - 20).toFixed(1)}px) translate(-50%, -50%)`;
+      note.style.transform = `translate(${clamp(spot.x, room, width - room).toFixed(1)}px, ${clamp(spot.y, 20, height - 20).toFixed(1)}px) translate(-50%, -50%)`;
     },
     stop() {
       events.abort();

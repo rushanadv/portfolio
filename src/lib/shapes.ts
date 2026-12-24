@@ -27,11 +27,13 @@ function random(seed: number) {
 const rgb = (hex: string) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-export async function pixels(src: string, size: number) {
+/** `exact` also enlarges, for two pictures that must match. */
+export async function pixels(src: string, size: number, exact = false) {
   const image = new Image();
   image.src = src;
   await image.decode();
-  const scale = size / Math.max(image.width, image.height);
+  const full = size / Math.max(image.width, image.height);
+  const scale = exact ? full : Math.min(1, full);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
@@ -117,13 +119,20 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
   const portrait = scene.shape === "portrait";
   const size = count < 15000 ? 800 : 1200;
   const [image, depth] = await Promise.all([
-    pixels(portrait ? site.portrait : `/img/objects/${scene.shape}.webp`, size),
-    portrait ? pixels(site.portraitDepth, size) : null,
+    pixels(
+      portrait ? site.portrait : `/img/objects/${scene.shape}.webp`,
+      size,
+      portrait,
+    ),
+    portrait ? pixels(site.portraitDepth, size, true) : null,
   ]);
   const { width, height, data } = image;
   // Running totals: the average of any rectangle costs four reads.
   const row = width + 1;
   const sums = new Float64Array(row * (height + 1));
+  /** The black shirt says little, so it gets half the characters and the face the rest. */
+  const plainer = (y: number, light: number) =>
+    !!depth && y > height * 0.68 && light < 0.13;
   let area = 0;
   for (let y = 0; y < height; y++)
     for (let x = 0, line = 0; x < width; x++) {
@@ -132,7 +141,8 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
         (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 255;
       line += light;
       sums[(y + 1) * row + x + 1] = sums[y * row + x + 1] + line;
-      if (depth ? depth.data[i] > 34 : light > 0.055) area++;
+      if (depth ? depth.data[i] > 34 : light > 0.055)
+        area += plainer(y, light) ? 0.5 : 1;
     }
   const light = (x: number, y: number, half: number) => {
     const x0 = Math.max(0, Math.round(x - half));
@@ -152,16 +162,33 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
   const lo = rgb(scene.lo);
   const hi = rgb(scene.hi);
   const dots: Dot[] = [];
-  for (let y = cell / 2; y < height; y += cell)
-    for (let x = cell / 2; x < width; x += cell) {
+  // Letters are narrow. On the face their cells are too, so no dark stripes show between them.
+  const wide = cell * (depth ? 0.84 : 1);
+  const high = (cell * cell) / wide;
+  /** Whether hair ends here: its rim is loose strands, not a cut-out. */
+  const rim = (x: number, y: number) =>
+    [-1, 1].some((side) =>
+      [0, 0.7].some((up) => {
+        const px = Math.round(x + side * cell * 2.6 * (1 - up * 0.5));
+        const py = Math.round(y - cell * 2.6 * up);
+        return (depth!.data[(Math.max(0, py) * width + px) * 4] ?? 0) <= 34;
+      }),
+    );
+  let line = 0;
+  for (let y = high / 2; y < height; y += high, line++)
+    for (let x = wide / 2, column = 0; x < width; x += wide, column++) {
       if (dots.length >= count) break;
       const i = (Math.floor(y) * width + Math.floor(x)) * 4;
       const plain = light(x, y, cell / 2);
       if (depth ? depth.data[i] <= 34 : plain <= 0.055) continue;
+      const shirt = plainer(y, plain);
+      if (shirt && (line + column) % 2) continue;
+      if (depth && y < height * 0.55 && plain < 0.2 && rim(x, y))
+        if (Math.random() > 0.12 + plain * 2.6) continue;
       // Push each cell away from its surroundings, so features stay crisp.
       const crisp = Math.max(
         0,
-        plain + (plain - light(x, y, cell * 3.5)) * 0.3,
+        plain + (plain - light(x, y, cell * 3.5)) * (depth ? 0.4 : 0.3),
       );
       const px = (x - width / 2) * unit;
       const py = (height / 2 - y) * unit;
@@ -173,16 +200,18 @@ async function fromImage(scene: Scene, count: number): Promise<Shape> {
           lifted / Math.max(0.02, plain),
           255 / Math.max(1, data[i], data[i + 1], data[i + 2]),
         );
-        const lift = (v: number) => v * gain;
+        // The photo is warm; pulled a little toward its own grey, skin stays skin.
+        const grey = plain * 255;
+        const lift = (v: number) => (v + (grey - v) * 0.14) * gain;
         dots.push([
           px,
           py,
           (depth.data[i] / 255 - 0.55) * 0.75,
-          cell * unit * (1.2 + crisp * 0.7),
+          cell * unit * (1.32 + crisp * 0.62) * (shirt ? 1.25 : 1),
           lift(data[i]),
           lift(data[i + 1]),
           lift(data[i + 2]),
-          glyphFor(0.2 + crisp * 1.15),
+          glyphFor(0.3 + crisp * 1.15),
         ]);
       } else {
         const tone = Math.min(1, Math.pow(crisp, 0.8) * 1.15);

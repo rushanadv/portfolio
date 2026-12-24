@@ -141,7 +141,7 @@ const vertexShader = /* glsl */ `
 
     // At rest the surface breathes with the music.
     float wave = sin(p.x * 5.0 + uTime * 0.9) * cos(p.y * 4.0 - uTime * 0.7);
-    p.z += wave * (0.012 + uLevel * 0.13);
+    p.z += wave * (0.012 + uLevel * (0.13 - uFace * 0.08));
     p.y += uVelocity * (seed.z - 0.5) * 0.35;
 
     // The face hears the music: every drum hit sends a ring of larger, brighter
@@ -152,7 +152,7 @@ const vertexShader = /* glsl */ `
     vec4 glow = exp(-rings * rings * 42.0) * (1.0 - smoothstep(0.15, 1.0, uBeats));
     float ring = min(1.0, glow.x + glow.y + glow.z + glow.w) * uFace;
     float shine = step(0.86, fract(seed.y * 7.0 + floor(uTime * 9.0) * 0.137)) * uMusic.z * uFace;
-    p.z += (ring * 0.09 + uMusic.x * 0.07 * (1.0 - smoothstep(0.0, 0.9, reach))) * uFace;
+    p.z += (ring * 0.09 + uMusic.x * 0.04 * (1.0 - smoothstep(0.0, 0.9, reach))) * uFace;
 
     // The pointer parts the text.
     vec2 away = p.xy - uPointer;
@@ -163,7 +163,7 @@ const vertexShader = /* glsl */ `
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * view;
     float size = mix(placeA.w * uPoseA.z, placeB.w * uPoseB.z, m);
-    size = mix(0.026, size, gather) * (1.0 + near * 0.9 + uLevel * 0.35 + ring * 0.55 + shine * 0.5 + uMusic.x * uFace * 0.12 + land * 0.45);
+    size = mix(0.026, size, gather) * (1.0 + near * 0.9 + uLevel * (0.35 - uFace * 0.27) + ring * 0.26 + shine * 0.3 + uMusic.x * uFace * 0.05 + land * 0.45);
     gl_PointSize = max(1.5, size * uPixels / -view.z);
 
     float churn = max(max(air, 1.0 - gather), near);
@@ -186,7 +186,7 @@ const vertexShader = /* glsl */ `
     }
     tap = min(tap, 1.0) * uFace;
     gl_PointSize *= 1.0 + tap * 0.9;
-    float gain = 1.0 + tap * 1.6 + land * 0.5 + beam * 1.4 + uFace * (ring * 0.55 + shine * 0.7 + uMusic.x * 0.16 - uLive * 0.2);
+    float gain = 1.0 + tap * 1.6 + land * 0.5 + beam * 1.4 + uFace * (ring * 0.24 + shine * 0.4 + uMusic.x * 0.05 - uLive * 0.08);
     vColor = own * min(gain, 1.0 / max(0.001, max(own.r, max(own.g, own.b))));
     // The portrait ends in loose air, not in the straight edge of the photo.
     float hem = mix(1.0, smoothstep(-1.0, -0.66, rest.y + (seed.x - 0.5) * 0.16), uFace);
@@ -393,7 +393,7 @@ export async function startField(
   sheet.frustumCulled = false;
   sheet.renderOrder = -1;
   world.add(sheet, points);
-  const earphones = await makeEarphones(uniforms, headpose, fragmentShader);
+  const earphones = await makeEarphones(uniforms, headpose);
   world.add(earphones.points);
   let nod = 0;
   let jack = plugged();
@@ -444,6 +444,21 @@ export async function startField(
 
   const setPose = (value: Vector4, pose: Pose) =>
     value.set(pose.x * aspect, pose.y, pose.s, pose.r ?? 0);
+
+  /** What an object does while the visitor only looks at it. */
+  const stir = (pose: Vector4, scene: Scene, time: number) => {
+    if (scene.stir === "lift") pose.y += Math.sin(time * 0.9) * 0.028;
+    else if (scene.stir === "glide") {
+      pose.x += Math.sin(time * 0.5) * 0.03;
+      pose.y += Math.sin(time * 0.8) * 0.035;
+      pose.w += Math.sin(time * 0.6) * 0.2;
+    } else if (scene.stir === "ring") {
+      // It goes off for a moment, then rests.
+      const now = time % 4;
+      const loud = now < 0.8 ? Math.sin((now / 0.8) * Math.PI) : 0;
+      pose.x += Math.sin(time * 66) * 0.007 * loud;
+    }
+  };
 
   /** The object being pulled apart. The face and plain dust never are. */
   const held = { index: -1, pull: 0, speed: 0, peak: 0, down: false };
@@ -716,6 +731,8 @@ export async function startField(
     const tall = aspect < 0.9;
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
+    stir(uniforms.uPoseA.value, scenes[from], time);
+    stir(uniforms.uPoseB.value, scenes[to], time);
     uniforms.uPoseA.value.z *= 1 + stare * face * 0.05;
     uniforms.uPoseB.value.z *= 1 + stare * face * 0.05;
     pull(delta);
@@ -767,7 +784,12 @@ export async function startField(
       await want(i);
       // One pointer move away from the scene before the work.
       if (scenes[i].id === "choose") await Promise.all(kinds.map(want));
-      await new Promise((resolve) => setTimeout(resolve, 24));
+      // Only while the page has nothing better to do.
+      await new Promise<unknown>((resolve) =>
+        "requestIdleCallback" in window
+          ? requestIdleCallback(resolve, { timeout: 400 })
+          : setTimeout(resolve, 40),
+      );
     }
   })();
 
