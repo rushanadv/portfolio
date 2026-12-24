@@ -40,6 +40,16 @@ const top: Pose = { x: 0, y: 0.24, s: 0.48 };
 /** For tall shapes, which would reach into the label above them. */
 const low: Pose = { x: 0, y: 0.13, s: 0.41 };
 
+/** The choice of work: one screen, three objects. They share their ink, so the words hold still. */
+const choice = {
+  ink: "#fff1e0",
+  lo: "#d98a63",
+  hi: "#fff1e0",
+  wide: { x: 0.5, y: 0.02, s: 0.8 },
+  tall: { x: 0, y: 0.27, s: 0.41 },
+  tone: 5000,
+};
+
 export const scenes: Scene[] = [
   {
     id: "hero",
@@ -60,6 +70,7 @@ export const scenes: Scene[] = [
     tallAlpha: 0.38,
     tone: 900,
   },
+  { ...choice, id: "choose", shape: "rocket", ground: "#a62c08" },
   {
     id: "nyaylink",
     shape: "nyaylink",
@@ -71,30 +82,6 @@ export const scenes: Scene[] = [
     tall: top,
     sound: "nyaylink",
     tone: 2600,
-  },
-  {
-    id: "docsdrive",
-    shape: "docsdrive",
-    ground: "#1530f0",
-    ink: "#ffffff",
-    lo: "#6f8bff",
-    hi: "#ffffff",
-    wide: right,
-    tall: top,
-    sound: "docsdrive",
-    tone: 6000,
-  },
-  {
-    id: "vaani",
-    shape: "vaani",
-    ground: "#b9f0da",
-    ink: "#05281f",
-    lo: "#2f9c7c",
-    hi: "#05382b",
-    wide: { x: 0.44, y: 0.13, s: 0.78 },
-    tall: { x: 0, y: 0.17, s: 0.43 },
-    sound: "vaani",
-    tone: 9000,
   },
   {
     id: "sill",
@@ -119,6 +106,30 @@ export const scenes: Scene[] = [
     tall: { x: 0, y: 0.24, s: 0.52 },
     sound: "sword-history",
     tone: 1800,
+  },
+  {
+    id: "docsdrive",
+    shape: "docsdrive",
+    ground: "#1530f0",
+    ink: "#ffffff",
+    lo: "#6f8bff",
+    hi: "#ffffff",
+    wide: right,
+    tall: top,
+    sound: "docsdrive",
+    tone: 6000,
+  },
+  {
+    id: "vaani",
+    shape: "vaani",
+    ground: "#b9f0da",
+    ink: "#05281f",
+    lo: "#2f9c7c",
+    hi: "#05382b",
+    wide: { x: 0.44, y: 0.13, s: 0.78 },
+    tall: { x: 0, y: 0.17, s: 0.43 },
+    sound: "vaani",
+    tone: 9000,
   },
   {
     id: "gurukul-ai",
@@ -258,6 +269,22 @@ export const scenes: Scene[] = [
     tall: { x: 0, y: 0.5, s: 0.42 },
     tone: 20000,
   },
+  // Pointing at the other two kinds of work swaps these in for "choose".
+  {
+    ...choice,
+    id: "choose-personal",
+    shape: "paper-plane",
+    ground: "#0b5563",
+    lo: "#5fa9b5",
+  },
+  {
+    ...choice,
+    id: "choose-hackathon",
+    shape: "alarm-clock",
+    ground: "#5a1a6e",
+    lo: "#b27cc6",
+    wide: { x: 0.6, y: 0.02, s: 0.7 },
+  },
   // The song station lies over any page. Its two songs have their own colours.
   ...[
     { id: "song-late", ground: "#1c100b" },
@@ -278,3 +305,8 @@ export const sceneIndex = (id: string) =>
     0,
     scenes.findIndex((scene) => scene.id === id),
   );
+
+/** The scenes that can stand in for "choose". */
+export const kinds = scenes.flatMap(({ id }, i) =>
+  id.startsWith("choose-") ? [i] : [],
+);

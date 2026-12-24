@@ -33,6 +33,7 @@
 - **The game (`/robot`):** the combat robot as a real 3D model, in an arena after the one at COMFEST'24. The crowd and the debris are characters. It fights a rival called Syntax Error. The two names are the armour: every hit knocks a letter off, and sawing a FIX IT block gives one back.
 - **The way in:** a fight poster at the end of the robotics section, all of it one link. Its robot idles and starts up when the visitor reaches for it. No other page part links to the game.
 - **Robots:** they work. The line follower drives along a line made of characters, the arm carries a block to a shelf and back, and the combat robot spins its saw and wheels. Every part moves by its real mechanics, and its sound follows the motion.
+- **Choice of work:** after the introduction, one screen asks what the visitor wants to see. A rocket stands for the startup (the real thing), a paper plane for personal projects (for fun) and an alarm clock near midnight for hackathons (against time). Pointing at a line swaps the object and the colour; the words hold still. It is an offer, not a gate: scrolling on shows everything in the same order, and every project links back to the choice.
 - **Labels:** every project says what it is: a startup, a hackathon prototype or a personal build.
 
 ## Without motion or WebGL

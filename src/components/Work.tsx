@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { scenes, sceneIndex } from "@/content/scenes";
-import { site } from "@/content/site";
+import { groups, site } from "@/content/site";
 import { Roll } from "./Roll";
 
 /** One full-screen act per project. The spacers carry the scroll; the acts share one pinned stage. */
@@ -28,6 +28,9 @@ export function Work() {
         </nav>
         {site.projects.map((project, i) => {
           const scene = scenes[sceneIndex(project.slug)];
+          const group = groups.find(({ projects }) =>
+            projects.includes(project),
+          )!;
           return (
             <article
               key={project.slug}
@@ -49,6 +52,10 @@ export function Work() {
                   {project.origin.label}
                   {project.origin.detail && `, ${project.origin.detail}`}
                 </span>
+                <a className="link act-group" href="#choose">
+                  {group.title}, {group.projects.indexOf(project) + 1} of{" "}
+                  {group.projects.length}
+                </a>
               </p>
               <Link
                 className="act-card"

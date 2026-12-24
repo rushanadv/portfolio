@@ -15,7 +15,13 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { sceneIndex, scenes, type Pose, type Scene } from "@/content/scenes";
+import {
+  kinds,
+  sceneIndex,
+  scenes,
+  type Pose,
+  type Scene,
+} from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { breakUp, pieces, touches, watchHold } from "./burst";
 import { buildShape, type Shape } from "./shapes";
@@ -759,6 +765,8 @@ export async function startField(
   void (async () => {
     for (let i = 0; i < scenes.length && !stopped; i++) {
       await want(i);
+      // One pointer move away from the scene before the work.
+      if (scenes[i].id === "choose") await Promise.all(kinds.map(want));
       await new Promise((resolve) => setTimeout(resolve, 24));
     }
   })();

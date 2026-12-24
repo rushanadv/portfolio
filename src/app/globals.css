@@ -1022,6 +1022,10 @@
     text-transform: none;
     opacity: calc(1 + min(var(--d, 0), 0) * 3.2);
   }
+  .act-group {
+    justify-self: start;
+    margin-top: 0.35rem;
+  }
   .tag {
     justify-self: start;
     margin-bottom: 0.45rem;
@@ -1174,12 +1178,14 @@
     visibility: hidden;
   }
 
-  /* Commits */
+  /* The choice of work, and the year of commits */
+  .choose,
   .commits {
-    /* It holds still while the next colour rises over it. */
+    /* They hold still while the next colour rises over them. */
     height: 200svh;
     margin-bottom: -100svh;
   }
+  .choose-stage,
   .commits-stage {
     position: sticky;
     top: 0;
@@ -1188,6 +1194,54 @@
     flex-direction: column;
     justify-content: space-between;
     padding: 6rem var(--edge) 2.2rem;
+  }
+  .choose h2 {
+    font-size: clamp(1.4rem, 2.1vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .choose ul {
+    display: grid;
+    justify-items: start;
+    margin: auto 0;
+    padding: 0;
+    list-style: none;
+  }
+  .choose li a {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    padding: 0.09em 0;
+    font-size: clamp(3rem, 7.6vw, 9rem);
+    font-weight: 850;
+    font-stretch: 72%;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    white-space: nowrap;
+    transition:
+      opacity 0.35s,
+      translate 0.7s var(--out);
+  }
+  .choose-count {
+    padding-top: 0.5em;
+    font-size: clamp(1.1rem, 1.7vw, 1.8rem);
+    font-stretch: 100%;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  .choose p {
+    font-size: var(--lead);
+    font-weight: 500;
+  }
+  @media (hover: hover) {
+    .exp .choose li a[data-active] {
+      translate: 0.22em 0;
+    }
+    .exp .choose li a:not([data-active]) {
+      opacity: 0.68;
+    }
   }
   .commits-title {
     display: flex;
@@ -2280,6 +2334,17 @@
     .act {
       padding: 5.4rem var(--edge) 1.4rem;
     }
+    .choose-stage {
+      padding: 5.6rem var(--edge) 1.6rem;
+    }
+    .choose ul {
+      margin-bottom: 1.4rem;
+    }
+    .choose li a {
+      gap: 0.5rem;
+      padding: 0.16em 0;
+      font-size: 11.6vw;
+    }
     .act-origin {
       grid-column: 1 / -1;
       font-size: 0.9375rem;
@@ -2403,7 +2468,7 @@
     & .header {
       position: absolute;
     }
-    & :is(.hero, .commits, .duel, #work) {
+    & :is(.hero, .choose, .commits, .duel, #work) {
       margin-bottom: 0;
       padding-bottom: 0;
     }
@@ -2415,6 +2480,7 @@
       pointer-events: auto;
     }
     & .act,
+    & .choose-stage,
     & .arena,
     & .case {
       background: var(--own-ground);
@@ -2448,6 +2514,7 @@
     & .contact-open {
       min-height: 60svh;
     }
+    & .choose,
     & .commits,
     & .arena-run,
     & .arena-run figure {

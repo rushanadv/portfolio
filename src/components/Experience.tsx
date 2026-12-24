@@ -221,6 +221,18 @@ export function Experience({
   }, [days, router]);
 
   useEffect(() => {
+    // Without motion the scroll markers are gone, so links lead to the projects themselves.
+    if (!document.documentElement.classList.contains("exp"))
+      for (const step of document.querySelectorAll<HTMLElement>(
+        ".work-steps > [id]",
+      )) {
+        const { id } = step;
+        step.removeAttribute("id");
+        document.querySelector(`.act[data-act="${step.dataset.scene}"]`)!.id =
+          id;
+        if (location.hash === `#${id}`)
+          document.getElementById(id)!.scrollIntoView();
+      }
     lenis.current?.resize();
     release();
     measureStage();

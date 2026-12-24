@@ -2,17 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { site } from "@/content/site";
+import { groups, site } from "@/content/site";
 import { pinScene } from "@/lib/stage";
-
-const groups = [
-  { title: "Startup", kind: "Startup" },
-  { title: "Hackathon prototypes", kind: "Hackathon prototype" },
-  { title: "Personal builds", kind: "Personal build" },
-].map(({ title, kind }) => ({
-  title,
-  projects: site.projects.filter(({ origin }) => origin.kind === kind),
-}));
 
 /** Pointing at a title turns the characters into that project. */
 export function WorkIndex() {

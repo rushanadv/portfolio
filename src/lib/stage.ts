@@ -30,6 +30,14 @@ export const stage = {
   entered: false,
 };
 
+/** The scene of the choice, the object it shows, and the one the visitor points at. */
+const choose = sceneIndex("choose");
+let choice = choose;
+let wish = choose;
+let swap: { from: number; to: number; at: number } | null = null;
+/** The scenes in scroll order, whichever object the choice shows. */
+const road = { from: 0, to: 0, mix: 0 };
+
 let t = 0;
 let target = 0;
 let jump: {
@@ -223,6 +231,39 @@ export function loosen(loose: boolean) {
   stage.formTarget = loose ? 0.12 : 1;
 }
 
+/** Shows the object of one kind of work on the screen that offers the three. */
+export function chooseKind(id: string) {
+  wish = sceneIndex(id);
+}
+
+/** Changes the object of the choice. Scrolling and page turns wait for it, and hurry it. */
+function swapChoice(delta: number, now: number) {
+  if (!swap && wish !== choice) {
+    const there = !jump && pinned === null && Math.abs(t - choose) < 0.002;
+    if (there) {
+      swap = { from: choice, to: wish, at: 0 };
+      void play("morph", 0.3);
+    } else if (Math.abs(t - choose) >= 1) choice = wish;
+  }
+  if (!swap) return false;
+  const hurry =
+    jump || wish !== swap.to || Math.abs(target - choose) > 0.002 ? 3 : 1;
+  swap.at = Math.min(1, swap.at + (delta / 0.68) * hurry);
+  if (jump) jump.at = now;
+  stage.from = swap.from;
+  stage.to = swap.to;
+  stage.mix = smooth(0, 1, swap.at);
+  stage.sweep = 0;
+  road.from = road.to = choose;
+  road.mix = 0;
+  if (swap.at === 1) {
+    choice = stage.from = swap.to;
+    stage.mix = 0;
+    swap = null;
+  }
+  return true;
+}
+
 /** Called by the frame loop. Returns nothing: every reader looks at `stage`. */
 export function updateStage(delta: number, now: number) {
   const y = window.scrollY;
@@ -243,7 +284,10 @@ export function updateStage(delta: number, now: number) {
     target = pinned;
   }
 
-  if (jump) {
+  const swapped = swapChoice(delta, now);
+  if (swapped) {
+    // The page waits.
+  } else if (jump) {
     const progress = clamp((now - jump.at) / 960);
     const { done } = jump;
     stage.from = jump.from;
@@ -265,6 +309,13 @@ export function updateStage(delta: number, now: number) {
     stage.to = Math.min(scenes.length - 1, stage.from + 1);
     stage.mix = t - stage.from;
     stage.sweep = stage.from === stage.to ? 0 : stage.mix;
+  }
+  if (!swapped) {
+    road.from = stage.from;
+    road.to = stage.to;
+    road.mix = stage.mix;
+    if (stage.from === choose) stage.from = choice;
+    if (stage.to === choose) stage.to = choice;
   }
   stage.form += (stage.formTarget - stage.form) * (1 - Math.exp(-5 * delta));
 
@@ -300,8 +351,8 @@ export function updateStage(delta: number, now: number) {
     );
   stage.fade = stage.station ? 1 : 1 - cover;
 
-  const near = stage.mix < 0.5 ? stage.from : stage.to;
-  const still = stage.mix < 0.04 || stage.mix > 0.96;
+  const near = road.mix < 0.5 ? road.from : road.to;
+  const still = road.mix < 0.04 || road.mix > 0.96;
   if (still && near !== settled && Math.abs(target - near) < 0.1) {
     settled = near;
     setTone(scenes[near].tone);
@@ -325,7 +376,7 @@ function colour(element: HTMLElement | null, ground: string, ink: string) {
 
 /** Cuts the old page off where the sheet begins, and the new one where it ends. */
 function cutPapers(up: boolean, front: number) {
-  const { from, to, mix } = stage;
+  const { from, to, mix } = road;
   const cut = (element: HTMLElement, old: boolean) => {
     const { top, bottom } = element.getBoundingClientRect();
     return old
@@ -380,11 +431,11 @@ export function paintStage() {
       element.style.setProperty("--p", clamp((y - top) / length).toFixed(4));
   for (const act of articles) {
     const d =
-      act.index === from
-        ? mix
-        : act.index === to
-          ? mix - 1
-          : act.index < from
+      act.index === road.from
+        ? road.mix
+        : act.index === road.to
+          ? road.mix - 1
+          : act.index < road.from
             ? 1
             : -1;
     if (d === act.last) continue;
