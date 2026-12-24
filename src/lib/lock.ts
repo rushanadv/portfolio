@@ -42,8 +42,9 @@ export function lockScroll(scroll: Lenis) {
       ? stops.list.find(({ from }) => from > y + 2)?.from
       : stops.list.findLast(({ to }) => to < y - 2)?.to;
 
-  const go = (to: number | undefined, seconds = 1.8, easing = glide) => {
+  const go = (to: number | undefined, seconds?: number, easing = glide) => {
     if (to === undefined) return;
+    seconds ??= at(to)?.slow ? 2.6 : 1.8;
     const step = { from: window.scrollY, to };
     moving = step;
     spent = true;
@@ -256,6 +257,8 @@ export function lockScroll(scroll: Lenis) {
 
   return {
     wheel,
+    /** Whether the page is inside a section that asks to be read slowly. */
+    slow: () => !moving && !!at(window.scrollY)?.slow,
     /** Every frame: a page left between two sections, by a scrollbar or a long swipe, moves on. */
     frame() {
       const y = window.scrollY;

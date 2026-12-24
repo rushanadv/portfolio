@@ -15,7 +15,7 @@ export const stage = {
   sheet: false,
   /** 0 is loose text, 1 is a formed shape. */
   form: 0.2,
-  formTarget: 0.86,
+  formTarget: 0.95,
   /** Fades the characters behind reading sections. */
   fade: 1,
   velocity: 0,
@@ -55,7 +55,9 @@ let pinned: number | null = null;
 /** The next scene arrives while the page scrolls from `start` to `end`. */
 let marks: { index: number; start: number; end: number }[] = [];
 /** Where each section is complete, from the top of the page down. */
-export const stops = { list: [] as { from: number; to: number }[] };
+export const stops = {
+  list: [] as { from: number; to: number; slow?: boolean }[],
+};
 let articles: { index: number; element: HTMLElement; last: number }[] = [];
 let papers: { index: number; element: HTMLElement; clip: string }[] = [];
 let header: HTMLElement | null = null;
@@ -128,7 +130,11 @@ export function measureStage() {
         end: from,
       });
     const long = element.dataset.flow === "";
-    stops.list.push({ from, to: long ? Math.max(from, to) : from });
+    stops.list.push({
+      from,
+      to: long ? Math.max(from, to) : from,
+      slow: element.dataset.slow === "",
+    });
   }
   // Pages with one scene scroll as they like.
   if (document.querySelector("[data-pin]")) stops.list = [];

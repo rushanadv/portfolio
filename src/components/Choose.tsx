@@ -32,30 +32,36 @@ export function Choose() {
         <h2 id="choose-title">What do you want to see?</h2>
         <ul>
           {groups.map(({ title, scene, projects }) => (
-            <li key={scene}>
-              <a
-                href={`#work-${projects[0].slug}`}
-                data-active={scene === active || undefined}
-                onPointerEnter={(event) =>
-                  event.pointerType === "mouse" && pick(scene)
-                }
-                onPointerDown={() => pick(scene)}
-                onFocus={() => pick(scene)}
-              >
-                <span className="choose-name">
-                  <Roll>{title}</Roll>
+            <li
+              key={scene}
+              data-active={scene === active || undefined}
+              onPointerEnter={(event) =>
+                event.pointerType === "mouse" && pick(scene)
+              }
+              onPointerDown={() => pick(scene)}
+              onFocus={() => pick(scene)}
+            >
+              <a className="choose-name" href={`#work-${projects[0].slug}`}>
+                <span className="clip">
+                  <span>{title.replace(/ projects$/, "")}</span>
                 </span>
-                <span className="choose-count">
-                  {projects.length}
-                  <span className="visually-hidden">
-                    {projects.length === 1 ? " project" : " projects"}
-                  </span>
-                </span>
+                {title.endsWith(" projects") && (
+                  <span className="visually-hidden"> projects</span>
+                )}
               </a>
+              <p>
+                {projects.map(({ slug, title }) => (
+                  <a key={slug} href={`#work-${slug}`}>
+                    <Roll>{title}</Roll>
+                  </a>
+                ))}
+              </p>
             </li>
           ))}
         </ul>
-        <p>Or keep scrolling to see all {site.projects.length}.</p>
+        <p className="choose-all">
+          Or keep scrolling to see all {site.projects.length}.
+        </p>
       </div>
     </section>
   );

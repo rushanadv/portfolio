@@ -14,12 +14,19 @@ export function About() {
     if (!document.documentElement.classList.contains("exp")) return;
     const element = text.current!;
     const spans = [...element.children] as HTMLElement[];
+    const section = element.closest("section")!;
     let lit = -1;
-    const tick = () => {
-      const { top, height } = element.getBoundingClientRect();
+    let read = 0;
+    const tick = (_: number, deltaMs: number) => {
+      const { top, height } = section.getBoundingClientRect();
       const view = window.innerHeight;
-      const progress = (view * 0.82 - top) / (height + view * 0.32);
-      stage.read = Math.max(0, Math.min(1, progress));
+      if (top > view || top + height < 0) return;
+      // The words hold still while the visitor scrolls through them.
+      const progress = 0.05 - top / ((height - view) * 0.86);
+      const goal = Math.max(0, Math.min(1, progress));
+      // However fast that is, they light up at the pace of reading.
+      read = Math.min(goal, read + deltaMs / 5200);
+      stage.read = read;
       const next = Math.round(stage.read * spans.length);
       if (next === lit) return;
       lit = next;
@@ -34,32 +41,35 @@ export function About() {
       id="about"
       className="about"
       data-flow=""
+      data-slow=""
       data-scene="about"
       data-ground="warm"
       aria-labelledby="about-title"
     >
-      <h2 id="about-title" className="visually-hidden">
-        About
-      </h2>
-      <p ref={text} className="about-text">
-        {words.map((word, i) => (
-          <span key={i}>{word} </span>
-        ))}
-      </p>
-      <dl className="about-facts">
-        <div>
-          <dt>Building now</dt>
-          <dd>
-            <Link className="link" href={`/work/${site.now.slug}`}>
-              {site.now.label}
-            </Link>
-          </dd>
-        </div>
-        <div>
-          <dt>Open to</dt>
-          <dd>{site.openTo}</dd>
-        </div>
-      </dl>
+      <div className="about-stage">
+        <h2 id="about-title" className="visually-hidden">
+          About
+        </h2>
+        <p ref={text} className="about-text">
+          {words.map((word, i) => (
+            <span key={i}>{word} </span>
+          ))}
+        </p>
+        <dl className="about-facts">
+          <div>
+            <dt>Building now</dt>
+            <dd>
+              <Link className="link" href={`/work/${site.now.slug}`}>
+                {site.now.label}
+              </Link>
+            </dd>
+          </div>
+          <div>
+            <dt>Open to</dt>
+            <dd>{site.openTo}</dd>
+          </div>
+        </dl>
+      </div>
     </section>
   );
 }

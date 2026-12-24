@@ -68,9 +68,13 @@ export function Experience({
       lerp: 0.11,
       anchors: true,
       // The page holds still behind an open picture.
-      virtualScroll: ({ deltaY, event }) =>
-        !document.querySelector("dialog[open]") &&
-        (event.type !== "wheel" || lock.wheel(deltaY, event as WheelEvent)),
+      virtualScroll: (data) => {
+        if (document.querySelector("dialog[open]")) return false;
+        if (data.event.type !== "wheel") return true;
+        if (!lock.wheel(data.deltaY, data.event as WheelEvent)) return false;
+        if (lock.slow()) data.deltaY *= 0.55;
+        return true;
+      },
     });
     const lock = lockScroll(scroll);
     lenis.current = scroll;
