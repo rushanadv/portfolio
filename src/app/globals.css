@@ -1151,9 +1151,10 @@
   }
   .act-card {
     position: absolute;
-    top: 24svh;
+    /* Clear of the lines above it, however low the screen. */
+    top: max(25svh, 13.4rem);
     left: var(--edge);
-    width: clamp(16rem, 25vw, 27rem);
+    width: clamp(11rem, min(25vw, (100svh - 30rem) * 1.1), 27rem);
     perspective: 900px;
     translate: calc(var(--d, 0) * -150vw) 0;
   }
