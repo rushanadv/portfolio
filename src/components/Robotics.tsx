@@ -11,7 +11,7 @@ const own = (id: string) => {
   return { "--own-ground": ground, "--own-ink": ink } as React.CSSProperties;
 };
 
-/** Three machines on one pinned stage, then the arena itself and the way into the game. */
+/** Three machines on one pinned stage, then the arena, the fight and the way into the game. */
 export function Robotics() {
   const [line, arm, combat] = robotics;
   const [arena, award] = combat.media!;
@@ -121,12 +121,10 @@ export function Robotics() {
             </figcaption>
           </figure>
         </div>
-        <div className="arena-fight">
-          <h3>Then it got loud.</h3>
-          <FightVideo {...combat.video!} />
-        </div>
       </div>
-      <Duel style={own("duel")} />
+      <Duel style={own("duel")}>
+        <FightVideo {...combat.video!} />
+      </Duel>
     </section>
   );
 }

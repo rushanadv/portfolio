@@ -243,8 +243,9 @@ export const scenes: Scene[] = [
     ink: "#ffc21a",
     lo: "#8a6400",
     hi: "#ffd65c",
-    wide: { x: 0.1, y: 0.1, s: 1.12 },
-    tall: { x: 0, y: 0.06, s: 0.5 },
+    // The left half, beside the video, or below it on phones.
+    wide: { x: -0.34, y: 0.04, s: 0.62 },
+    tall: { x: 0, y: -0.3, s: 0.24 },
     throttled: true,
     sound: "robot",
     tone: 1400,
