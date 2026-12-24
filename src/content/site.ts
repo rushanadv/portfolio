@@ -50,40 +50,40 @@ const projects: Project[] = [
     year: 2026,
     origin: {
       kind: "Personal build",
-      label: "A window on the real sky",
+      label: "The sky over anywhere, live",
     },
     role: "Developer",
     summary:
-      "Shows the sky over any city on Earth as it is right now, from a window seat or a garden chair.",
+      "Pick any city. The window mists over, writes its name, then clears onto its sky as it is right now.",
     stack: ["Next.js", "React", "TypeScript", "Three.js", "GSAP", "Web Audio"],
     links: {
       live: "https://window-sill.vercel.app/",
       source: "https://github.com/rushanadv/sill",
     },
-    coverImage: "/img/projects/sill.webp",
+    coverImage: "/img/projects/sill-window.webp",
     coverAlt:
-      "Sill’s window view of Kolkata: a cat on the sill beside a lit candle, under a cloudy evening sky.",
+      "Sill’s window over Alta, Norway: the name written in the mist on the glass, with green northern lights behind a cat and a lit candle.",
     shots: [
       {
-        src: "/img/projects/sill-globe.webp",
-        alt: "Sill’s first screen, with a globe of city lights and satellites and the words “The sky over Kolkata.”",
+        src: "/img/projects/sill-northern-lights.webp",
+        alt: "Sill’s garden over Höfn, Iceland: northern lights above a small cabin, a campfire and a string of lights.",
       },
       {
-        src: "/img/projects/sill-garden.webp",
-        alt: "Sill’s garden view of Inuvik, Canada: a campfire and a snowy cabin under green northern lights.",
+        src: "/img/projects/sill-above.webp",
+        alt: "Sill looking up from Kolkata: 957 satellites overhead, drawn as dots around the Earth.",
       },
       {
-        src: "/img/projects/sill-weather.webp",
-        alt: "Sill’s weather globe, showing rain over Natchez in the United States.",
+        src: "/img/projects/sill-rain.webp",
+        alt: "Sill’s weather globe: a band of rain crossing the eastern United States, over Asheville.",
       },
     ],
     caseStudy: {
       problem:
-        "Weather sites tell you about the sky in numbers. I wanted to sit under it instead, and to see what it looks like somewhere far away.",
+        "Weather apps give you the sky as numbers. I wanted to sit under it, and to see what someone far away is seeing at this moment.",
       process:
-        "Pick a city and the clouds, rain, stars, moon and northern lights follow live public data. The room, the garden and the cat are drawn. A globe shows seven things happening now, from storms to flights to radio, and up to eight people can sit together under one sky.",
+        "The page is a window. Your city is written in the mist on the glass, and you can wipe it clear. Pick another city and the room stays while the world outside changes. The scenes are drawn, but the clouds, rain, stars, moon and northern lights follow live public data. You can move to the garden, look up at every catalogued satellite overhead, or share the sky with up to seven friends.",
       result:
-        "Live and free to use, with no account. I have tested it on my own computer, not yet on real phones.",
+        "Live and free to use, with no account. It runs at 60 frames a second on my own computer. I have not tested it on real phones yet.",
     },
   },
   {
