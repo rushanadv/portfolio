@@ -4,6 +4,14 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { certificates } from "@/content/certificates";
 import { openSource } from "@/content/openSource";
+import { Zoom } from "./Zoom";
+
+const hub = {
+  src: "/img/open-source/xerj-corpus-hub.webp",
+  alt: "Contributor page of rushanadv on the XERJ Corpus Hub: 1 selected commit, 21 files, 1,495 lines",
+  width: 1800,
+  height: 964,
+};
 
 export function Proof() {
   const [active, setActive] = useState(0);
@@ -105,19 +113,33 @@ export function Proof() {
       </dialog>
 
       <div className="commit">
-        <h3>One commit went further</h3>
-        <p>
-          <a className="link" href={commit.url}>
-            {commit.title}
-          </a>{" "}
-          ({commit.files} files, {commit.lines?.toLocaleString("en")} lines) was
-          selected for the{" "}
-          <a className="link" href={commit.hubUrl}>
-            XERJ Corpus Hub
-          </a>
-          , a reference library that AI coding agents search before they write
-          code.
-        </p>
+        <div>
+          <h3>One commit went further</h3>
+          <p>
+            <a className="link" href={commit.url}>
+              {commit.title}
+            </a>{" "}
+            ({commit.files} files, {commit.lines?.toLocaleString("en")} lines)
+            was selected for the{" "}
+            <a className="link" href={commit.hubUrl}>
+              XERJ Corpus Hub
+            </a>
+            , a reference library that AI coding agents search before they write
+            code.
+          </p>
+        </div>
+        <Zoom
+          label="Enlarge: my page on the XERJ Corpus Hub"
+          src={hub.src}
+          alt={hub.alt}
+          caption="My page on the XERJ Corpus Hub"
+        >
+          <Image
+            {...hub}
+            alt={hub.alt}
+            sizes="(min-width: 768px) 50vw, 100vw"
+          />
+        </Zoom>
       </div>
     </section>
   );

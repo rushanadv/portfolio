@@ -38,6 +38,10 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 
 Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`, a greyscale picture on black in `public/img/objects/` and a sound in `public/sound/`. `shots` adds more pictures to its page. `download` adds a "Get the tool" section and a link on its act; test every file on a clean folder before linking it. If a slug changes, add a redirect in `next.config.ts` (FasalNiti was `fasalsathi`, and its picture and sound still are).
 
+## The choice of work
+
+`groups` in `site.ts` holds the three kinds, and the projects must stay in that order. `Choose.tsx` is one stop of the scroll, the scene `choose`. The objects of the other two kinds are the scenes `choose-personal` and `choose-hackathon`, which never appear in the scroll order: `chooseKind` in `stage.ts` swaps them in for `choose`, and scrolling or a page turn waits for the swap to end. `road` keeps the place in the scroll order, `stage.from` and `stage.to` what is drawn.
+
 ## Songs
 
 `public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/guest.ts` reads a pasted Spotify link, asks Spotify's public oEmbed address for the title and drives its player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com` for this and nothing else, and no Spotify script runs in the page. YouTube was tried and left out: its rules forbid playing a hidden video, and a video may not float over the pages. The player loads at once and the title follows (`nameSong`); `takeBack` undoes that when the link leads nowhere. `SongControls.tsx` reads `songTime()` and touches the page once a second.

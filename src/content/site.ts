@@ -45,47 +45,6 @@ const projects: Project[] = [
     coverAlt: "NyayLink home page with the headline “Justice Made Accessible.”",
   },
   {
-    slug: "docsdrive",
-    title: "DocsDrive",
-    origin: {
-      kind: "Hackathon prototype",
-      label: "Hacktoberfest",
-    },
-    year: 2026,
-    role: "Developer",
-    summary:
-      "A documentation integrity engine that finds docs made wrong by code changes in pull requests.",
-    stack: ["Next.js"],
-    links: { live: "https://www.docsdrive.tech/", source: "" },
-    coverImage: "/img/projects/docsdrive.webp",
-    coverAlt: "DocsDrive home page",
-    shots: [
-      {
-        src: "/img/projects/docsdrive-preview.webp",
-        alt: "DocsDrive 3D workstation",
-      },
-    ],
-  },
-  {
-    slug: "vaani",
-    title: "Vaani",
-    origin: {
-      kind: "Hackathon prototype",
-      label: "Caffeine & Code",
-    },
-    year: 2026,
-    role: "Developer",
-    summary:
-      "A sign language learning experience with a guide called Mira, playable with your hand or your cursor.",
-    stack: ["Web"],
-    links: { live: "https://vaani-mu.vercel.app/learn", source: "" },
-    coverImage: "/img/projects/vaani.webp",
-    coverAlt: "Vaani home page",
-    shots: [
-      { src: "/img/projects/vaani-preview.webp", alt: "Vaani learn page" },
-    ],
-  },
-  {
     slug: "sill",
     title: "Sill",
     year: 2026,
@@ -147,6 +106,47 @@ const projects: Project[] = [
         src: "/img/projects/sword-history-preview.webp",
         alt: "Sword History blade rack",
       },
+    ],
+  },
+  {
+    slug: "docsdrive",
+    title: "DocsDrive",
+    origin: {
+      kind: "Hackathon prototype",
+      label: "Hacktoberfest",
+    },
+    year: 2026,
+    role: "Developer",
+    summary:
+      "A documentation integrity engine that finds docs made wrong by code changes in pull requests.",
+    stack: ["Next.js"],
+    links: { live: "https://www.docsdrive.tech/", source: "" },
+    coverImage: "/img/projects/docsdrive.webp",
+    coverAlt: "DocsDrive home page",
+    shots: [
+      {
+        src: "/img/projects/docsdrive-preview.webp",
+        alt: "DocsDrive 3D workstation",
+      },
+    ],
+  },
+  {
+    slug: "vaani",
+    title: "Vaani",
+    origin: {
+      kind: "Hackathon prototype",
+      label: "Caffeine & Code",
+    },
+    year: 2026,
+    role: "Developer",
+    summary:
+      "A sign language learning experience with a guide called Mira, playable with your hand or your cursor.",
+    stack: ["Web"],
+    links: { live: "https://vaani-mu.vercel.app/learn", source: "" },
+    coverImage: "/img/projects/vaani.webp",
+    coverAlt: "Vaani home page",
+    shots: [
+      { src: "/img/projects/vaani-preview.webp", alt: "Vaani learn page" },
     ],
   },
   {
@@ -338,3 +338,21 @@ export const site = {
   portraitDepth: "/img/me-depth.webp",
   projects,
 };
+
+/** The three ways into the work, in the order the projects are in. */
+export const groups = [
+  { title: "Startup", kind: "Startup", scene: "choose" },
+  {
+    title: "Personal projects",
+    kind: "Personal build",
+    scene: "choose-personal",
+  },
+  {
+    title: "Hackathon projects",
+    kind: "Hackathon prototype",
+    scene: "choose-hackathon",
+  },
+].map((group) => ({
+  ...group,
+  projects: projects.filter(({ origin }) => origin.kind === group.kind),
+}));

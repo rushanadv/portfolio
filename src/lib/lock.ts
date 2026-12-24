@@ -66,7 +66,12 @@ export function lockScroll(scroll: Lenis) {
   const again = (direction: number) => {
     const ahead = Math.sign(moving!.to - moving!.from);
     if (direction === ahead) {
-      if (done() > 0.72) go(beyond(moving!.to, direction));
+      // A section with more to read is never skipped.
+      const next = at(moving!.to);
+      const long = next && next.to - next.from > 4;
+      const entering =
+        long && Math.abs(moving!.to - (ahead > 0 ? next.to : next.from)) > 2;
+      if (done() > 0.72 && !entering) go(beyond(moving!.to, direction));
     } else if (done() > 0.2) go(beyond(moving!.to, direction));
   };
 
