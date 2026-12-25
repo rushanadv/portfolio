@@ -25,7 +25,7 @@ export function About() {
       const progress = 0.05 - top / ((height - view) * 0.86);
       const goal = Math.max(0, Math.min(1, progress));
       // However fast that is, they light up at the pace of reading.
-      read = Math.min(goal, read + deltaMs / 5200);
+      read = Math.min(goal, read + deltaMs / 4000);
       stage.read = read;
       const next = Math.round(stage.read * spans.length);
       if (next === lit) return;

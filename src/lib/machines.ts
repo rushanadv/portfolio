@@ -15,7 +15,12 @@ export type Mover = (pen: Pen) => void;
 
 type Add = (tone: number, mover: Mover) => void;
 
+/** What the picture shows somewhere: nothing, the machine, or a wheel (painted blue). */
+export type Look = (x: number, y: number) => "" | "body" | "wheel";
+
 export interface Machine {
+  /** Lets the machine read its own picture. Called once, before anything else. */
+  see?(look: Look): void;
   /** Called once per frame before the movers, with the seconds since it started. */
   tick(time: number): void;
   /** Decide what a character of the picture does: move, stay (null) or go (false). */
@@ -54,6 +59,12 @@ interface Wheel {
   deep: Point;
   /** The part of the picture where the wheel is not behind something. */
   seen?: Point[];
+  /** The same, decided for each place. */
+  show?: (x: number, y: number) => boolean;
+  /** How far the side leans: what one half width moves down. */
+  skew?: number;
+  /** How heavy the tread, the grooves between and the wall of the tyre are. */
+  tones?: readonly [tread: number, groove: number, wall: number];
   /** The rim and its spokes are visible. */
   hub?: boolean;
 }
@@ -61,6 +72,9 @@ interface Wheel {
 /** A tyre is a tube of characters: each one rolls over the front and out of sight. */
 function roll(wheel: Wheel, angle: () => number) {
   const { x: cx, y: cy, rx, ry, deep, seen, hub } = wheel;
+  const { skew = 0, tones = [0.62, 0.04, 0.12] } = wheel;
+  const show =
+    wheel.show ?? ((x: number, y: number) => !seen || within(x, y, seen));
   const face = (x: number, y: number) =>
     Math.hypot((x - cx) / rx, (y - cy) / ry);
   return {
@@ -80,15 +94,18 @@ function roll(wheel: Wheel, angle: () => number) {
           const row = Math.floor(s * 3);
           const lug =
             fract((start / TAU) * 15 + row * 0.5) < 0.68 && fract(s * 3) > 0.14;
-          add(lug ? 0.62 : 0.04, (pen) => {
+          add(tones[lug ? 0 : 1], (pen) => {
             const at = start + angle();
             const cos = Math.cos(at);
             const sin = Math.sin(at);
             pen.x = cx + deep[0] * s + cos * rx;
-            pen.y = cy + deep[1] * s + sin * ry;
-            const front = (cos / rx) * deep[0] + (sin / ry) * deep[1] > 0;
+            pen.y = cy + deep[1] * s + sin * ry + cos * skew;
+            const front =
+              ((cos - (sin * skew) / ry) / rx) * deep[0] +
+                (sin / ry) * deep[1] >
+              0;
             pen.size =
-              front && (!seen || within(pen.x, pen.y, seen))
+              front && show(pen.x, pen.y)
                 ? (lug ? 1 : 0.55) * (0.95 - sin * 0.25)
                 : 0;
           });
@@ -101,13 +118,14 @@ function roll(wheel: Wheel, angle: () => number) {
           const start = (j / count) * TAU;
           const spoke = Math.abs(fract((start / TAU) * 5) - 0.5) * r < 0.075;
           const rim = r > 0.66 && r < 0.76;
-          const tone = r < 0.2 || rim ? 1 : r > 0.76 ? 0.12 : spoke ? 0.85 : -1;
+          const tone =
+            r < 0.2 || rim ? 1 : r > 0.76 ? tones[2] : spoke ? 0.85 : -1;
           if (tone < 0) continue;
           add(tone, (pen) => {
             const at = start + angle();
             pen.x = cx + Math.cos(at) * r * rx;
-            pen.y = cy + Math.sin(at) * r * ry;
-            pen.size = !seen || within(pen.x, pen.y, seen) ? 0.85 : 0;
+            pen.y = cy + (Math.sin(at) * ry + Math.cos(at) * skew) * r;
+            pen.size = show(pen.x, pen.y) ? 0.85 : 0;
           });
         }
       }
@@ -128,114 +146,141 @@ function wheels(list: Wheel[], angle: () => number) {
   };
 }
 
-/** Drives to the left for ever: the floor and its line run to the right under it. */
+/**
+ * Drives to the left for ever along a painted line. The picture is a render of
+ * a simple model, so every number here is exact: one unit of the model is this
+ * many pixels forward and to the side.
+ */
 function lineFollower(): Machine {
-  const speed = 300;
+  const ahead: Point = [-292.3, 64.4];
+  const aside: Point = [220.3, 85.5];
+  /** The floor under the middle of the robot. */
+  const middle: Point = [648.6, 585.5];
+  const radius = 0.56;
+  const eyes = 8;
+  const gap = 0.225;
+  const firstEye: Point = [77, 473];
+  const eye = (index: number): Point => [
+    firstEye[0] + index * gap * aside[0],
+    firstEye[1] + index * gap * aside[1],
+  ];
+  const width = 0.34;
+  let look: Look = () => "";
   let travel = 0;
   let turn = 0;
-  let lift = 0;
-  let sin = 0;
-  let cos = 1;
-  const rolling = wheels(
-    [
-      { x: 1220, y: 395, rx: 60, ry: 195, deep: [-143, 0], hub: true },
-      {
-        x: 452,
-        y: 265,
-        rx: 62,
-        ry: 160,
-        deep: [-135, 5],
-        seen: [
-          [250, 285],
-          [250, 190],
-          [300, 125],
-          [390, 98],
-          [470, 104],
-          [518, 135],
-          [470, 148],
-          [398, 165],
-          [398, 222],
-          [330, 242],
-        ],
-      },
-    ],
-    () => turn,
-  );
-  const body: Point[] = [
-    [0, 335],
-    [1280, 335],
-    [1272, 560],
-    [1190, 596],
-    [1080, 590],
-    [1020, 540],
-    [850, 562],
-    [520, 505],
-    [500, 625],
-    [430, 655],
-    [372, 620],
-    [360, 470],
-    [0, 396],
-  ];
-  const line = (x: number) => {
-    const world = (x - travel) / 640;
-    const swing = 22 + 26 * Math.min(1, Math.max(0, (x + 700) / 900));
-    return (
-      600 +
-      swing * (Math.sin(world * 2.3) + 0.45 * Math.sin(world * 4.1 + 1)) * 0.9
-    );
+  /** The eye that is over the line, between two of them most of the time. */
+  let over = 0;
+  /** How far steering has carried the robot. */
+  let dx = 0;
+  let dy = 0;
+  /** Each upright column of the track now: x, y and how thick it looks. */
+  let columns = new Float32Array(0);
+  let place: (column: number) => number = () => 0;
+  const spin = () => turn;
+  const tyre = {
+    rx: 163.7,
+    ry: 196,
+    skew: -36.1,
+    deep: [-74.9, -29.1] as Point,
+    tones: [1, 0.3, 0.55] as const,
+    hub: true,
   };
-  /** Carry a part of the robot along with the line under its sensors. */
-  const ride =
+  const near = roll({ ...tyre, x: 1088.2, y: 432 }, spin);
+  const far = roll(
+    { ...tyre, x: 704.9, y: 283.3, show: (x, y) => look(x, y) === "wheel" },
+    spin,
+  );
+  /**
+   * The track comes in straight and leaves in one wide, even bend. On screen
+   * it holds still. This is how far it has turned to the side.
+   */
+  const bend = 0.1;
+  const track = (along: number) => -bend * Math.max(0, along) ** 2;
+  const floor = Math.abs(ahead[0] * aside[1] - ahead[1] * aside[0]);
+  /** Steering carries the whole robot to the side, toward us or away. */
+  const steer =
     (part: Mover): Mover =>
     (pen) => {
       part(pen);
-      const x = pen.x - 640;
-      const y = pen.y - 590;
-      pen.x = 640 + x * cos - y * sin;
-      pen.y = 590 + x * sin + y * cos + lift;
+      pen.x += dx;
+      pen.y += dy;
     };
   return {
     hum: { name: "motor", volume: 0.3 },
+    see(picture) {
+      look = picture;
+    },
     tick(time) {
-      travel = time * speed;
-      turn = -travel / 195;
-      const front = line(120);
-      const back = line(1000);
-      lift = (front + back) / 2 - 600;
-      const tilt = ((back - front) / 880) * 0.8;
-      sin = Math.sin(tilt);
-      cos = Math.cos(tilt);
+      travel = time * 1.05;
+      turn = -travel / radius;
+      // It never sits quite in the middle: it drifts off, sees it, and corrects.
+      const drift =
+        0.13 * Math.sin(travel * 1.1) + 0.05 * Math.sin(travel * 2.3);
+      dx = drift * aside[0];
+      dy = drift * aside[1];
+      over = (track(1.37) - drift) / gap + (eyes - 1) / 2;
+      for (let i = 0; i < columns.length; i += 3) {
+        const x = place(i / 3);
+        // How far along the track this column of the screen is.
+        const a = -bend * aside[0];
+        const forward = ahead[0];
+        const along =
+          x > middle[0]
+            ? (x - middle[0]) / forward
+            : (-forward - Math.sqrt(forward ** 2 - 4 * a * (middle[0] - x))) /
+              (2 * a);
+        const lean = 2 * bend * Math.max(0, along);
+        columns[i] = x;
+        columns[i + 1] = middle[1] + along * ahead[1] + track(along) * aside[1];
+        columns[i + 2] =
+          (width * floor * Math.hypot(1, lean)) /
+          Math.abs(ahead[0] - lean * aside[0]);
+      }
     },
     adopt(x, y) {
-      if (rolling.adopt(x, y) === false) return false;
-      return ride((pen) => {
+      if (look(x, y) === "wheel") return false;
+      return steer((pen) => {
         pen.x = x;
         pen.y = y;
         pen.size = 1;
       });
     },
     build(cell, add, narrow) {
-      rolling.build(cell, (tone, mover) => add(tone, ride(mover)));
-      const from = narrow ? -260 : -2100;
-      const length = (narrow ? 1540 : 1750) - from;
-      const step = cell * 0.86;
-      const rows = Math.round(46 / step);
-      for (let i = 0; i < length / step; i++)
-        for (let row = 0; row < rows; row++) {
-          const start = (i + (row % 2) * 0.5) * step;
-          const offset = (row - (rows - 1) / 2) * step;
+      const solid = (tone: number, mover: Mover) => add(tone, steer(mover));
+      far.build(cell, solid);
+      near.build(cell, solid);
+      // Each eye fills with ink while the line is under it.
+      for (let index = 0; index < eyes; index++) {
+        const [cx, cy] = eye(index);
+        for (let y = -26; y <= 26; y += cell * 0.8)
+          for (let x = -15; x <= 15; x += cell * 0.8) {
+            if (Math.hypot(x / 16, y / 26) > 1) continue;
+            solid(1, (pen) => {
+              pen.x = cx + x;
+              pen.y = cy + y + x * 0.3;
+              pen.size = Math.max(0, 1 - Math.abs(index - over) / 1.2);
+            });
+          }
+      }
+      // Upright columns, so the tape is solid and its edges are clean.
+      const step = cell * 0.8;
+      const across = Math.round((width * floor) / -ahead[0] / step);
+      const right = middle[0] + (narrow ? 780 : 1500);
+      const length = right - middle[0] + (narrow ? 1100 : 2900);
+      const count = Math.round(length / step);
+      // Every other row sits half a step along, so there are two sets.
+      columns = new Float32Array(count * 6);
+      place = (column) =>
+        right -
+        fract(column / 2 / count + (travel * ahead[0]) / length) * length;
+      for (let i = 0; i < count; i++)
+        for (let row = 0; row < across; row++) {
+          const at = (i * 2 + (row % 2)) * 3;
+          const offset = row / (across - 1) - 0.5;
           add(1, (pen) => {
-            pen.x = from + ((start + travel) % length);
-            pen.y = line(pen.x) + offset;
-            const x = pen.x - 640;
-            const y = pen.y - lift - 590;
-            pen.size = within(
-              640 + x * cos + y * sin,
-              590 - x * sin + y * cos,
-              body,
-            )
-              ? 0
-              : 1.1;
+            pen.x = columns[at];
+            pen.y = columns[at + 1] + offset * columns[at + 2];
+            pen.size = look(pen.x - dx, pen.y - dy) ? 0 : 1.1;
           });
         }
     },
@@ -548,7 +593,7 @@ function robotArm(): Machine {
 }
 
 export const machines: Record<string, () => Machine> = {
-  "line-follower": lineFollower,
+  "line-robot": lineFollower,
   "robot-arm": robotArm,
   robot: combat,
 };

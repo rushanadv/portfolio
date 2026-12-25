@@ -46,6 +46,10 @@ Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`
 
 `About.tsx` is a tall section with a sticky stage inside. `data-flow` lets it scroll freely and `data-slow` makes `lock.ts` glide in more slowly and `Experience.tsx` shorten each turn of the wheel. Its height in `globals.css` sets how long it takes to read.
 
+`WorkIndex.tsx` is the page with every project. The chosen one calls `pinScene`, which changes the colour and the object, and shows its summary and screenshot. A pointer or keyboard focus chooses; on a phone, the project in the middle of the screen does.
+
+The picture of the line follower, `line-robot.webp`, is a render of a simple 3D model on black, where bright means dense ink. The wheels are painted pure blue: `shapes.ts` leaves them out and lets the machine read them through `see`, and `machines.ts` draws them turning. Its numbers come from the camera of that render, so a new picture needs new numbers.
+
 ## Songs
 
 `public/sound/music.mp3` is Late shift. It loops after `LOOP_LENGTH` seconds (in `sound.ts`) and then repeats its first two seconds. `src/lib/guest.ts` reads a pasted Spotify link, asks Spotify's public oEmbed address for the title and drives its player in a frame through messages. It needs no key. `connect-src` and `frame-src` in `next.config.ts` allow `open.spotify.com` for this and nothing else, and no Spotify script runs in the page. YouTube was tried and left out: its rules forbid playing a hidden video, and a video may not float over the pages. The player loads at once and the title follows (`nameSong`); `takeBack` undoes that when the link leads nowhere. `SongControls.tsx` reads `songTime()` and touches the page once a second.
