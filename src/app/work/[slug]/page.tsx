@@ -31,7 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url,
       title: project.title,
       description: project.summary,
-      images: [{ url: project.coverImage, alt: project.coverAlt }],
+      images: [
+        {
+          url: project.socialImage ?? project.coverImage,
+          alt: project.coverAlt,
+        },
+      ],
     },
   };
 }
@@ -43,7 +48,7 @@ export default async function ProjectPage({ params }: Props) {
   const project = site.projects[index];
   const next = site.projects[(index + 1) % site.projects.length];
   const scene = scenes[sceneIndex(slug)];
-  const { caseStudy, download, links, shots } = project;
+  const { caseStudy, credit, download, links, shots } = project;
 
   return (
     <main
@@ -143,6 +148,11 @@ export default async function ProjectPage({ params }: Props) {
                 sizes="(max-width: 767px) 92vw, 88vw"
               />
             ))}
+            {credit && (
+              <a className="link case-credit" href={credit.href}>
+                {credit.text}
+              </a>
+            )}
           </div>
         )}
         <div className="act-links">

@@ -24,6 +24,10 @@ export interface Project {
     note: string;
     command: string;
   };
+  /** Shown in link previews instead of the cover. */
+  socialImage?: string;
+  /** Who else must be named under the pictures. */
+  credit?: { text: string; href: string };
   caseStudy?: { problem: string; process: string; result: string };
 }
 
@@ -43,6 +47,56 @@ const projects: Project[] = [
     links: { live: "https://www.nyay.link/", source: "" },
     coverImage: "/img/projects/nyaylink-preview.webp",
     coverAlt: "NyayLink home page with the headline “Justice Made Accessible.”",
+  },
+  {
+    slug: "axlr8",
+    title: "axlr8",
+    year: 2026,
+    origin: {
+      kind: "Personal build",
+      label: "Free to play, nothing to install",
+    },
+    role: "Developer",
+    summary:
+      "A racing game on real roads in Singapore and Japan that runs in a browser tab.",
+    stack: ["TypeScript", "Three.js", "WebGL2", "GLSL", "Web Audio", "Vite"],
+    links: {
+      live: "https://www.axlr8.top",
+      source: "https://github.com/rushanadv/axlr8",
+    },
+    coverImage: "/img/projects/axlr8-hakone.webp",
+    coverAlt:
+      "A red sports car leaving a lit mountain tunnel on the Hakone track in axlr8.",
+    socialImage: "/img/projects/axlr8-social.jpg",
+    shots: [
+      {
+        src: "/img/projects/axlr8-marina-bay.webp",
+        alt: "The red Meridian GT on the wide road at Marina Bay in axlr8, with the skyline behind it.",
+        height: 900,
+      },
+      {
+        src: "/img/projects/axlr8-orchard.webp",
+        alt: "The black Wedge 88 on Orchard Road in axlr8, between trees and glass buildings.",
+        height: 900,
+      },
+      {
+        src: "/img/projects/axlr8-above-hakone.webp",
+        alt: "The Hakone track in axlr8 from straight above: tight bends through a forest in autumn colours.",
+        height: 900,
+      },
+    ],
+    credit: {
+      text: "Map data © OpenStreetMap contributors",
+      href: "https://www.openstreetmap.org/copyright",
+    },
+    caseStudy: {
+      problem:
+        "A racing game often starts with a long download and a made-up track. This one opens from a link, on streets you can find on a map.",
+      process:
+        "Three tracks start as OpenStreetMap data: Marina Bay, Orchard Road and the mountain road at Hakone. Scripts join the roads into a lap and raise the buildings from their outlines. The cities, the two cars and the engine sounds are all made in code, with no downloaded 3D models or recordings. The car is simulated 120 times a second, with its own load, spin and grip for every tyre.",
+      result:
+        "Live, and free to play without an account. On my own Mac it reaches the start line in about 3.6 seconds and keeps up 60 frames a second. The maps are not exact copies: I widened roads and closed side streets to make them good to race on. It still needs a test on a real phone.",
+    },
   },
   {
     slug: "sill",
