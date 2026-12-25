@@ -2079,6 +2079,9 @@
     display: grid;
     gap: clamp(1.25rem, 3vw, 3rem);
   }
+  .case-credit {
+    justify-self: start;
+  }
   .case-summary {
     max-width: 24ch;
     font-size: clamp(1.9rem, 4.6vw, 5rem);
@@ -2180,7 +2183,7 @@
   .index-title {
     display: block;
     padding-block: 0.04em 0.06em;
-    font-size: clamp(2.2rem, min(6vw, 8.3svh), 7.4rem);
+    font-size: clamp(2.2rem, min(6vw, 7.5svh), 7.4rem);
     font-weight: 850;
     font-stretch: 76%;
     letter-spacing: -0.05em;

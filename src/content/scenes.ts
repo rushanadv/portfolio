@@ -86,6 +86,18 @@ export const scenes: Scene[] = [
     tone: 2600,
   },
   {
+    id: "axlr8",
+    shape: "sports-car",
+    ground: "#ffc21c",
+    ink: "#1c1503",
+    lo: "#a06707",
+    hi: "#1f1602",
+    wide: { x: 0.36, y: 0.16, s: 0.79 },
+    tall: { ...top, s: 0.42 },
+    sound: "axlr8",
+    tone: 8000,
+  },
+  {
     id: "sill",
     shape: "snow-globe",
     ground: "#2b1f4f",
