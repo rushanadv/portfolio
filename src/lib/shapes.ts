@@ -253,6 +253,14 @@ function fromMachine(
     lo[2] + (hi[2] - lo[2]) * tone,
     glyphFor(0.12 + tone),
   ];
+  machine.see?.((x, y) => {
+    const px = Math.floor(x / zoom);
+    const py = Math.floor(y / zoom);
+    if (px < 0 || py < 0 || px >= width || py >= height) return "";
+    const i = (py * width + px) * 4;
+    if (data[i + 2] > data[i] + 90) return "wheel";
+    return data[i] > 6 ? "body" : "";
+  });
   // A rough pass counts the characters; the next one is spaced to use them all.
   let cell = 14;
   for (let pass = 0; pass < 6; pass++) {

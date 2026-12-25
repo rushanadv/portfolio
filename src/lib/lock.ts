@@ -44,7 +44,7 @@ export function lockScroll(scroll: Lenis) {
 
   const go = (to: number | undefined, seconds?: number, easing = glide) => {
     if (to === undefined) return;
-    seconds ??= at(to)?.slow ? 2.6 : 1.8;
+    seconds ??= at(to)?.slow ? 2.2 : 1.8;
     const step = { from: window.scrollY, to };
     moving = step;
     spent = true;

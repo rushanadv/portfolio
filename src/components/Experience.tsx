@@ -72,7 +72,7 @@ export function Experience({
         if (document.querySelector("dialog[open]")) return false;
         if (data.event.type !== "wheel") return true;
         if (!lock.wheel(data.deltaY, data.event as WheelEvent)) return false;
-        if (lock.slow()) data.deltaY *= 0.55;
+        if (lock.slow()) data.deltaY *= 0.7;
         return true;
       },
     });
