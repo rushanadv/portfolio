@@ -164,7 +164,7 @@ function lineFollower(): Machine {
     firstEye[0] + index * gap * aside[0],
     firstEye[1] + index * gap * aside[1],
   ];
-  const width = 0.3;
+  const width = 0.34;
   let look: Look = () => "";
   let travel = 0;
   let turn = 0;
@@ -173,7 +173,7 @@ function lineFollower(): Machine {
   /** How far steering has carried the robot. */
   let dx = 0;
   let dy = 0;
-  /** Where each column of the painted line is now, x and y in turns. */
+  /** Each upright column of the track now: x, y and how thick it looks. */
   let columns = new Float32Array(0);
   let place: (column: number) => number = () => 0;
   const spin = () => turn;
@@ -190,9 +190,13 @@ function lineFollower(): Machine {
     { ...tyre, x: 704.9, y: 283.3, show: (x, y) => look(x, y) === "wheel" },
     spin,
   );
-  /** Where the line runs, to the side of a straight road. */
-  const line = (along: number) =>
-    0.34 * Math.sin(along * 0.9) + 0.15 * Math.sin(along * 1.7 + 1);
+  /**
+   * The track comes in straight and leaves in one wide, even bend. On screen
+   * it holds still. This is how far it has turned to the side.
+   */
+  const bend = 0.1;
+  const track = (along: number) => -bend * Math.max(0, along) ** 2;
+  const floor = Math.abs(ahead[0] * aside[1] - ahead[1] * aside[0]);
   /** Steering carries the whole robot to the side, toward us or away. */
   const steer =
     (part: Mover): Mover =>
@@ -209,18 +213,28 @@ function lineFollower(): Machine {
     tick(time) {
       travel = time * 1.05;
       turn = -travel / radius;
-      const wheels = line(travel);
-      // The view follows the robot most of the way.
-      dx = wheels * 0.35 * aside[0];
-      dy = wheels * 0.35 * aside[1];
-      over = (line(travel + 1.37) - wheels) / gap + (eyes - 1) / 2;
-      for (let i = 0; i < columns.length; i += 2) {
-        const along = place(i / 2);
-        const side = line(along + travel) - wheels * 0.65;
-        columns[i] = middle[0] + along * ahead[0] + side * aside[0];
-        // Far away the road flattens out, clear of the words on the page.
-        columns[i + 1] =
-          middle[1] + Math.tanh(along / 1.5) * 1.5 * ahead[1] + side * aside[1];
+      // It never sits quite in the middle: it drifts off, sees it, and corrects.
+      const drift =
+        0.13 * Math.sin(travel * 1.1) + 0.05 * Math.sin(travel * 2.3);
+      dx = drift * aside[0];
+      dy = drift * aside[1];
+      over = (track(1.37) - drift) / gap + (eyes - 1) / 2;
+      for (let i = 0; i < columns.length; i += 3) {
+        const x = place(i / 3);
+        // How far along the track this column of the screen is.
+        const a = -bend * aside[0];
+        const forward = ahead[0];
+        const along =
+          x > middle[0]
+            ? (x - middle[0]) / forward
+            : (-forward - Math.sqrt(forward ** 2 - 4 * a * (middle[0] - x))) /
+              (2 * a);
+        const lean = 2 * bend * Math.max(0, along);
+        columns[i] = x;
+        columns[i + 1] = middle[1] + along * ahead[1] + track(along) * aside[1];
+        columns[i + 2] =
+          (width * floor * Math.hypot(1, lean)) /
+          Math.abs(ahead[0] - lean * aside[0]);
       }
     },
     adopt(x, y) {
@@ -248,24 +262,24 @@ function lineFollower(): Machine {
             });
           }
       }
-      // Upright columns, so the paint has no gaps however the line bends.
-      const step = cell * 0.86;
-      const thick = width * (aside[1] - (ahead[1] / ahead[0]) * aside[0]);
-      const across = Math.round(thick / step);
-      const back = narrow ? -3.4 : -4.4;
-      const length = (narrow ? 3.4 : 9.6) - back;
-      const count = Math.round((length * -ahead[0]) / step);
+      // Upright columns, so the tape is solid and its edges are clean.
+      const step = cell * 0.8;
+      const across = Math.round((width * floor) / -ahead[0] / step);
+      const right = middle[0] + (narrow ? 780 : 1500);
+      const length = right - middle[0] + (narrow ? 1100 : 2900);
+      const count = Math.round(length / step);
       // Every other row sits half a step along, so there are two sets.
-      columns = new Float32Array(count * 4);
+      columns = new Float32Array(count * 6);
       place = (column) =>
-        back + fract(column / 2 / count - travel / length) * length;
+        right -
+        fract(column / 2 / count + (travel * ahead[0]) / length) * length;
       for (let i = 0; i < count; i++)
         for (let row = 0; row < across; row++) {
-          const at = (i * 2 + (row % 2)) * 2;
-          const offset = ((row + 0.5) / across - 0.5) * thick;
-          add(0.9, (pen) => {
+          const at = (i * 2 + (row % 2)) * 3;
+          const offset = row / (across - 1) - 0.5;
+          add(1, (pen) => {
             pen.x = columns[at];
-            pen.y = columns[at + 1] + offset;
+            pen.y = columns[at + 1] + offset * columns[at + 2];
             pen.size = look(pen.x - dx, pen.y - dy) ? 0 : 1.1;
           });
         }

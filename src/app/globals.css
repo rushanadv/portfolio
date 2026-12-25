@@ -1154,7 +1154,7 @@
     /* Clear of the lines above it, however low the screen. */
     top: max(25svh, 13.4rem);
     left: var(--edge);
-    width: clamp(11rem, min(25vw, (100svh - 30rem) * 1.1), 27rem);
+    width: clamp(11rem, min(25vw, 100svh - 32rem), 27rem);
     perspective: 900px;
     translate: calc(var(--d, 0) * -150vw) 0;
   }
@@ -2150,6 +2150,13 @@
   }
 
   /* Index */
+  /* No room beside the words. The button still opens it. */
+  @media (min-width: 768px) and (max-height: 600px) {
+    .act-card {
+      display: none;
+    }
+  }
+
   .index {
     display: grid;
     align-content: center;
