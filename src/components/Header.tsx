@@ -28,7 +28,11 @@ function SoundToggle() {
       const level = readLevel();
       [...element.children].forEach((bar, i) => {
         const height =
-          0.2 + level * 1.5 * (0.6 + 0.4 * Math.sin(time * (5 + i * 1.7) + i));
+          0.12 +
+          level *
+            1.6 *
+            Math.sin(((i + 0.5) / 16) * Math.PI) *
+            (0.55 + 0.45 * Math.sin(time * (5 + (i % 5) * 1.7) + i * 1.3));
         (bar as HTMLElement).style.scale = `1 ${Math.min(1, height)}`;
       });
     };
@@ -47,12 +51,11 @@ function SoundToggle() {
       onClick={() => setSound(!on)}
     >
       <span ref={bars} className="sound-bars" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
+        {Array.from({ length: 16 }, (_, i) => (
+          <i key={i} />
+        ))}
       </span>
-      Sound {on ? "on" : "off"}
+      <span>Sound {on ? "on" : "off"}</span>
     </button>
   );
 }
@@ -123,12 +126,20 @@ export function Header() {
       <Link href="/" className="header-name">
         {site.name}
       </Link>
-      {pathname === "/" ? <Dial to={tuneTo} /> : <span />}
-      <div className="header-sound">
+      <div className="panel">
+        {pathname === "/" && <Dial to={tuneTo} />}
+        <SoundToggle />
         {/* The game has the screen to itself. */}
         {pathname !== "/robot" && <MusicButtons className="header-music" />}
-        <SoundToggle />
+      </div>
+      <div className="edge">
         <Menu />
+        {pathname !== "/robot" && (
+          <Link href="/#contact" className="edge-write">
+            Write to me
+            <span aria-hidden="true">+</span>
+          </Link>
+        )}
       </div>
     </header>
   );

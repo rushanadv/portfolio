@@ -10,11 +10,11 @@ import { getGithubContributions } from "@/lib/githubContributions";
 import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import "./globals.css";
 
-const archivo = localFont({
-  src: "../../node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2",
-  weight: "100 900",
-  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
-  variable: "--font-archivo",
+const tektur = localFont({
+  src: "../../node_modules/@fontsource-variable/tektur/files/tektur-latin-standard-normal.woff2",
+  weight: "400 900",
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
+  variable: "--font-tektur",
   display: "swap",
 });
 
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#dcdcd8" };
+export const viewport: Viewport = { themeColor: "#dcdddc" };
 
 // Refresh the commit landscape once an hour.
 export const revalidate = 3600;
@@ -60,7 +60,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${mono.variable}`}
+      className={`${tektur.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <head>

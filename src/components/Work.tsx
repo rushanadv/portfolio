@@ -5,9 +5,12 @@ import { groups, site } from "@/content/site";
 import { LookInside } from "./LookInside";
 import { Roll } from "./Roll";
 
-/** As wide as the screen, whatever its length. */
+/** As wide as its place, whatever its length. Two words may stand on two lines. */
 export const fit = (title: string) =>
-  ({ "--long": Math.max(5, title.length) }) as React.CSSProperties;
+  ({
+    "--long": Math.max(5, title.length),
+    "--word": Math.max(5, ...title.split(" ").map((word) => word.length)),
+  }) as React.CSSProperties;
 
 /** One full-screen act per project. The spacers carry the scroll; the acts share one pinned stage. */
 export function Work() {
@@ -29,6 +32,7 @@ export function Work() {
               key={project.slug}
               className="act"
               data-act={project.slug}
+              data-plan={scene.plan}
               aria-labelledby={`title-${project.slug}`}
               style={
                 {
@@ -39,8 +43,8 @@ export function Work() {
             >
               <p className="act-origin">
                 <span className="channel">
-                  Channel {String(i + 1).padStart(2, "0")}
-                  <span aria-hidden="true">: {project.title}</span>
+                  {String(i + 1).padStart(2, "0")}
+                  <span aria-hidden="true"> / {site.projects.length}</span>
                 </span>
                 <span className="tag" data-kind={project.origin.kind}>
                   {project.origin.kind}

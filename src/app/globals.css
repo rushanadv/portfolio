@@ -41,9 +41,19 @@
 
 @layer base {
   :root {
-    --ground: #0b0a0d;
-    --ink: #f3efe9;
-    --edge: clamp(1.1rem, 2.6vw, 2.75rem);
+    --ground: #0c0c0e;
+    --ink: #f0f0ee;
+    --red: #e3210f;
+    --edge: clamp(1.1rem, 4.6vw, 5rem);
+    /* The one shape of the site: a rectangle with a corner cut off. */
+    --cut: polygon(
+      0 0,
+      calc(100% - 0.8rem) 0,
+      100% 0.8rem,
+      100% 100%,
+      0.8rem 100%,
+      0 calc(100% - 0.8rem)
+    );
     --out: cubic-bezier(0.16, 1, 0.3, 1);
     --display: clamp(3.6rem, 13.2vw, 15rem);
     --lead: clamp(1.2rem, 1.75vw, 1.75rem);
@@ -51,9 +61,10 @@
   html {
     background: var(--ground);
     color: var(--ink);
-    font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
     --mono: var(--font-mono), ui-monospace, Menlo, monospace;
-    font-size: 100%;
+    --tektur: var(--font-tektur), "Arial Narrow", Arial, sans-serif;
+    font-family: var(--mono);
+    font-size: 93.75%;
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
@@ -80,9 +91,37 @@
   h2,
   h3 {
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.015em;
     line-height: 0.95;
     text-wrap: balance;
+  }
+  /* Everything that is a name or a headline. */
+  :is(
+    h1,
+    h2,
+    h3,
+    .hero-name,
+    .choose-name,
+    .commits-total,
+    .loader-count,
+    .station-song,
+    .menu nav,
+    .arena-run strong,
+    .duel-names,
+    .drawer-title,
+    .contact-else a,
+    .footer-mail,
+    .case-summary,
+    .index-title,
+    .field-row input,
+    .field-row textarea
+  ) {
+    font-family: var(--tektur);
+    text-transform: uppercase;
+  }
+  .field-row :is(input, textarea),
+  .footer-mail {
+    text-transform: none;
   }
   p {
     text-wrap: pretty;
@@ -134,7 +173,11 @@
   /* While the liquid is open, there is only the real thing. */
   .act > *,
   .commits-stage > * {
-    transition: opacity 0.35s;
+    /* The words wait until the picture has closed again. */
+    transition: opacity 0.35s 0.45s;
+  }
+  .looking .act > * {
+    transition: opacity 0.25s;
   }
   .looking .act[data-on] > :not(.inside) {
     opacity: 0 !important;
@@ -231,14 +274,28 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 3.25rem;
-    padding: 0.8rem 1.5rem;
+    min-height: 3.4rem;
+    padding: 0.8rem 1.9rem;
     background: var(--ink);
     color: var(--ground);
-    font-weight: 650;
+    font-size: 0.9375rem;
+    font-weight: 700;
     line-height: 1.2;
-    letter-spacing: -0.01em;
-    transition: scale 0.3s var(--out);
+    text-transform: uppercase;
+    clip-path: var(--cut);
+    transition:
+      scale 0.3s var(--out),
+      background 0.3s;
+  }
+  @media (hover: hover) {
+    .button:hover {
+      background: var(--red);
+      color: #fff;
+    }
+  }
+  .button:focus-visible {
+    background: var(--red);
+    color: #fff;
   }
   .button:active {
     scale: 0.97;
@@ -337,47 +394,76 @@
     position: fixed;
     z-index: 20;
     inset: 0 0 auto;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    padding: 1.1rem var(--edge);
+    height: 100svh;
     color: var(--ink);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
     pointer-events: none;
     transition:
       translate 0.6s var(--out),
       opacity 0.5s 0.5s;
   }
-  [data-away] .header:not(:focus-within) {
-    translate: 0 -110%;
+  [data-away] .header:not(:focus-within) :is(.header-name, .panel) {
+    translate: 0 -8rem;
   }
-  .header > * {
+  .header :is(a, button, summary, nav, .dial) {
     pointer-events: auto;
   }
-  .header::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 -1.5rem;
-    background: linear-gradient(var(--ground) 62%, transparent);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.4s;
-  }
-  [data-over] .header::before {
-    opacity: 1;
-  }
   .header-name {
-    justify-self: start;
+    position: absolute;
+    top: 1.6rem;
+    left: var(--edge);
     padding-block: 0.4rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    transition: translate 0.6s var(--out);
+  }
+  /* One instrument at the top: it tunes the page, the sound and the song. */
+  .panel {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    gap: 2px;
+    margin-left: 0;
+    transform: translateX(-50%);
+    color: #f0f0ee;
+    --ink: #f0f0ee;
+    --ground: #17171a;
+    transition: translate 0.6s var(--out);
+  }
+  .panel > * {
+    height: 4.3rem;
+    background: linear-gradient(#0c0c0e, #212124);
+    box-shadow:
+      inset 0 -1px 0 rgb(255 255 255 / 0.2),
+      inset 1px 0 0 rgb(255 255 255 / 0.07);
+  }
+  .panel > :first-child {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0.9rem 100%,
+      0 calc(100% - 0.9rem)
+    );
+  }
+  .panel > :last-child {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 0.9rem),
+      calc(100% - 0.9rem) 100%,
+      0 100%
+    );
   }
   .dial {
     position: relative;
     display: grid;
+    align-content: center;
     justify-items: center;
-    width: clamp(12rem, 24vw, 22rem);
+    gap: 0.2rem;
+    width: clamp(12rem, 25vw, 24rem);
   }
   .dial input {
     position: absolute;
@@ -389,11 +475,12 @@
   .dial-band {
     position: relative;
     width: 100%;
-    height: 1.6rem;
+    height: 1.7rem;
     cursor: ew-resize;
     touch-action: none;
+    overflow: hidden;
     /* Tall marks are stations. The band moves, the needle stands still. */
-    mask-image: linear-gradient(90deg, transparent, #000 28% 72%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
   }
   .dial-band::before,
   .dial-band::after {
@@ -404,7 +491,7 @@
     translate: var(--at, 0) 0;
     background: repeating-linear-gradient(
       90deg,
-      var(--ink) 0 2px,
+      #f0f0ee 0 2px,
       transparent 2px var(--every)
     );
   }
@@ -413,30 +500,28 @@
     inset-block: 0.1rem 0.35rem;
   }
   .dial-band::after {
-    --every: 11.2px;
-    inset-block: 0.55rem 0.35rem;
-    opacity: 0.5;
+    --every: 5.6px;
+    inset-block: 0.65rem 0.35rem;
+    opacity: 0.45;
   }
   .dial::after {
     content: "";
     position: absolute;
-    top: -0.35rem;
+    top: 0;
     left: calc(50% - 1.5px);
     width: 3px;
-    height: 1.8rem;
-    background: #ff2e1f;
+    height: 2.35rem;
+    background: var(--red);
+    box-shadow: 0 0 14px var(--red);
     pointer-events: none;
   }
   .dial:has(:focus-visible) {
-    outline: 2px solid var(--ink);
-    outline-offset: 5px;
+    outline: 2px solid #f0f0ee;
+    outline-offset: -4px;
   }
   .dial p {
-    font-family: var(--mono);
     font-size: 0.8125rem;
-    font-weight: 600;
     line-height: 1.2;
-    letter-spacing: -0.02em;
     white-space: nowrap;
   }
   .dial p span {
@@ -450,18 +535,87 @@
       translate: 0.8rem 0;
     }
   }
-  /* A tab on the edge of the screen, and the sheet it pulls out. */
-  .menu summary {
+  .sound {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.35rem;
+    width: 8rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  .sound-bars {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.25rem;
-    padding: 0.3rem 0.9rem;
-    background: #ff2e1f;
-    color: #0b0a0d;
+    gap: 2px;
+    height: 1.55rem;
+  }
+  .sound-bars i {
+    width: 2px;
+    height: 100%;
+    background: var(--red);
+    scale: 1 0.08;
+    transition: scale 0.4s var(--out);
+  }
+  .sound[aria-pressed="true"] i {
+    transition: none;
+  }
+  .header-music {
+    gap: 0;
+    padding-inline: 0.5rem;
+  }
+  .header-music .chip {
+    width: 3rem;
+    height: 3rem;
+    justify-content: center;
+    padding: 0;
+    background: none;
+    color: inherit;
+    box-shadow: none;
+  }
+  .header-music .chip svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .header-music .chip[data-worn] {
+    color: #ff6a58;
+  }
+  .header-music .roll {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  /* Two tabs on the right edge of the screen. */
+  .edge {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: grid;
+    gap: 3px;
+    translate: 0 -50%;
+  }
+  .edge :is(summary, .edge-write) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    width: 2.9rem;
+    padding: 1.3rem 0;
+    writing-mode: vertical-rl;
+    background: linear-gradient(90deg, #26262a, #0c0c0e);
+    color: #f0f0ee;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
     list-style: none;
+    clip-path: polygon(0.7rem 0, 100% 0, 100% 100%, 0 100%, 0 0.7rem);
+    transition: padding 0.5s var(--out);
+  }
+  .edge .edge-write {
+    padding: 1.7rem 0;
+    background: var(--red);
+    color: #fff;
     clip-path: polygon(
       0 0,
       100% 0,
@@ -470,102 +624,124 @@
       0 calc(100% - 0.7rem)
     );
   }
+  .edge-write span {
+    font-size: 1.3em;
+    line-height: 1;
+    transition: rotate 0.6s var(--out);
+  }
   .menu summary::-webkit-details-marker {
     display: none;
   }
   .menu-dots {
-    width: 0.65rem;
-    height: 0.65rem;
-    background:
-      conic-gradient(#0b0a0d 0 0) 0 0 / 0.25rem 0.25rem no-repeat,
-      conic-gradient(#0b0a0d 0 0) 100% 0 / 0.25rem 0.25rem no-repeat,
-      conic-gradient(#0b0a0d 0 0) 0 100% / 0.25rem 0.25rem no-repeat,
-      conic-gradient(#0b0a0d 0 0) 100% 100% / 0.25rem 0.25rem no-repeat;
+    width: 0.8rem;
+    height: 0.8rem;
+    background: radial-gradient(circle, currentColor 1.4px, transparent 1.7px) 0
+      0 / 0.27rem 0.27rem;
     transition: rotate 0.6s var(--out);
   }
   .menu[open] .menu-dots {
-    rotate: 135deg;
+    rotate: 90deg;
   }
   .menu nav {
     position: fixed;
     z-index: -1;
     inset: 0 0 auto auto;
     display: grid;
-    gap: 0.2rem;
-    width: min(100vw, 34rem);
-    padding: 6rem var(--edge) 2.4rem;
-    background: #0b0a0d;
-    color: #f3efe9;
-    font-size: clamp(2.6rem, 5.4vw, 4.6rem);
-    font-weight: 850;
-    font-stretch: 87.5%;
-    letter-spacing: -0.045em;
-    line-height: 1.04;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 2rem 100%, 0 calc(100% - 2rem));
-    animation: menu-in 0.6s var(--out);
+    align-content: center;
+    gap: 0.4rem;
+    width: min(100vw, 40rem);
+    height: 100svh;
+    padding: 5rem 6.5rem 5rem 3.4rem;
+    background: linear-gradient(200deg, #232327, #0c0c0e 60%);
+    color: #f0f0ee;
+    font-size: clamp(2.4rem, 4.6vw, 4.4rem);
+    font-weight: 800;
+    line-height: 1.08;
+    clip-path: polygon(2.4rem 0, 100% 0, 100% 100%, 0 100%, 0 2.4rem);
+    translate: 0 50%;
+    top: 50%;
+    animation: menu-in 0.7s var(--out);
+  }
+  .edge .menu nav {
+    top: calc(50% - 50svh);
+    translate: none;
   }
   @keyframes menu-in {
     from {
-      translate: 0 -100%;
+      transform: translateX(100%);
     }
   }
   .menu nav a[aria-current] {
-    color: #ff2e1f;
+    color: #ff6a58;
   }
-  .header-sound {
-    justify-self: end;
-    display: flex;
-    gap: clamp(0.8rem, 1.5vw, 1.5rem);
-  }
-  .header-sound {
-    align-items: center;
-  }
-  @media (max-width: 1640px) {
-    .header-music .roll {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
+  @media (hover: hover) {
+    .edge :is(summary, .edge-write):hover {
+      padding: 2.2rem 0;
     }
-    .header-music .chip {
-      padding-inline: 0.6rem;
+    .edge-write:hover span {
+      rotate: 90deg;
+    }
+    .sound[aria-pressed="false"]:hover i {
+      scale: 1 0.4;
     }
   }
-  .sound {
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding-block: 0.4rem;
-    font-variant-numeric: tabular-nums;
+
+  /* The ring at the mouse. It says what a press does, and fills while it lasts. */
+  .puck {
+    position: fixed;
+    z-index: 15;
+    top: -2.75rem;
+    left: -2.75rem;
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    opacity: 0;
+    scale: 0.3;
+    transition:
+      opacity 0.3s,
+      scale 0.5s var(--out);
   }
-  .sound-bars {
-    display: flex;
-    gap: 2px;
-    height: 0.95rem;
+  .puck[data-on] {
+    opacity: 1;
+    scale: 1;
   }
-  .sound-bars i {
-    width: 2px;
-    background: currentColor;
-    scale: 1 0.16;
+  .puck > * {
+    grid-area: 1 / 1;
   }
-  .sound-bars i {
-    transition: scale 0.4s var(--out);
+  .puck svg {
+    width: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    rotate: -90deg;
   }
-  .sound[aria-pressed="true"] i {
-    transition: none;
+  .puck circle:last-child {
+    stroke-width: 5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.4s var(--out);
   }
+  .looking .puck circle:last-child {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.4s linear;
+  }
+  .looking .puck {
+    scale: 1.25;
+  }
+  .looking .puck span {
+    opacity: 0;
+  }
+
   .footer-mail span {
-    display: inline-block;
     transition: translate 0.5s var(--out);
   }
   @media (hover: hover) {
-    .sound[aria-pressed="false"]:hover i {
-      scale: 1 0.5;
-    }
-    .sound[aria-pressed="false"]:hover i:nth-child(even) {
-      scale: 1 1;
-    }
     .footer-mail:hover span {
       translate: 0.6rem 0;
     }
@@ -598,8 +774,8 @@
     border: 0;
     overflow: hidden auto;
     background: none;
-    color: #f3efe9;
-    --ink: #f3efe9;
+    color: #f0f0ee;
+    --ink: #f0f0ee;
     --ground: var(--own-ground);
   }
   .station[open] {
@@ -654,7 +830,7 @@
     font-size: calc(clamp(3.6rem, min(11.4vw, 19svh), 13rem) * var(--fit, 1));
     font-weight: 850;
     font-stretch: 70%;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     line-height: 0.88;
     white-space: nowrap;
     opacity: 0.42;
@@ -880,8 +1056,8 @@
     height: 100svh;
     padding: 5.5rem var(--edge) 1.6rem;
     overflow: clip;
-    background: #dcdcd8;
-    color: #dcdcd8;
+    background: #dcdddc;
+    color: #dcdddc;
     animation: loader-gone 0s 8s forwards;
   }
   .loading .loader,
@@ -930,7 +1106,7 @@
     font-size: clamp(5rem, 17vw, 19rem);
     font-weight: 850;
     font-stretch: 62%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.74;
     font-variant-numeric: tabular-nums;
   }
@@ -1000,22 +1176,23 @@
     height: 92svh;
     max-width: none;
     translate: -50% 0;
+    filter: grayscale(1) contrast(1.06);
     opacity: 0;
   }
   .hero-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    font-size: clamp(1rem, 1.2vw, 1.2rem);
-    line-height: 1.35;
+    font-size: clamp(1rem, 1.05vw, 1.15rem);
+    line-height: 1.4;
     font-weight: 550;
   }
   .hero-line {
-    max-width: 13ch;
-    font-size: clamp(1.4rem, 2.3vw, 2.5rem);
+    max-width: 20ch;
+    font-size: clamp(1.05rem, 1.35vw, 1.5rem);
     font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -0.03em;
+    line-height: 1.3;
+    text-transform: uppercase;
   }
   .hero-role {
     text-align: right;
@@ -1027,10 +1204,10 @@
     position: absolute;
     top: 45svh;
     inset-inline: var(--edge);
-    font-size: 13.6vw;
+    font-size: 11.9vw;
     font-weight: 850;
-    font-stretch: 62.5%;
-    letter-spacing: -0.045em;
+    font-stretch: 75%;
+    letter-spacing: -0.02em;
     line-height: 0.8;
     margin-inline: -0.04em 0;
     white-space: nowrap;
@@ -1105,11 +1282,11 @@
     padding: 6rem var(--edge) 2.2rem;
   }
   .about-text {
-    max-width: 21ch;
-    font-size: clamp(1.8rem, min(6vw, 8.4svh), 6.75rem);
-    font-weight: 750;
-    font-stretch: 88%;
-    letter-spacing: -0.04em;
+    max-width: 24ch;
+    font-family: var(--tektur);
+    font-size: clamp(1.8rem, min(5vw, 8svh), 6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 0.98;
     text-wrap: wrap;
   }
@@ -1154,12 +1331,12 @@
     pointer-events: none;
   }
   .act {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    grid-template-rows: auto 1fr auto auto;
-    column-gap: 1.25rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     height: 100svh;
-    padding: 6rem var(--edge) 2.2rem;
+    padding: 7rem var(--edge) 2.6rem;
   }
   .exp .act {
     position: sticky;
@@ -1170,73 +1347,98 @@
     pointer-events: auto;
   }
   .act-origin {
-    grid-column: 1 / 6;
     display: grid;
-    gap: 0.15rem;
+    justify-items: start;
+    gap: 0.2rem;
+    max-width: 34ch;
+    margin-bottom: auto;
     font-weight: 600;
-    line-height: 1.35;
-    text-transform: none;
+    line-height: 1.45;
     opacity: calc(1 + min(var(--d, 0), 0) * 3.2);
   }
   .act-group {
-    justify-self: start;
     margin-top: 0.35rem;
   }
+  .channel {
+    font-family: var(--tektur);
+    font-size: clamp(1.7rem, 2.3vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .channel span {
+    opacity: 0.62;
+  }
   .tag {
-    justify-self: start;
-    margin-bottom: 0.45rem;
-    padding: 0.32rem 0.7rem 0.36rem;
+    margin-bottom: 0.5rem;
+    padding: 0.4rem 1.1rem 0.4rem 0.8rem;
     background: var(--ink);
     color: var(--ground);
-    font-size: 1.0625rem;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    clip-path: polygon(
+      0 0,
+      calc(100% - 0.6rem) 0,
+      100% 0.6rem,
+      100% 100%,
+      0 100%
+    );
   }
-  .channel {
-    font-family: var(--mono);
-    font-size: 0.875rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
+  .tag[data-kind="Startup"] {
+    background: var(--red);
+    color: #fff;
   }
-  /* As wide as the screen, behind the object. */
   .act-title {
-    position: absolute;
-    top: 46svh;
-    left: 50%;
-    translate: -50% -50%;
-    font-size: min(calc(166vw / var(--long, 10)), 62svh);
     font-weight: 850;
     font-stretch: 100%;
-    letter-spacing: -0.05em;
-    line-height: 0.9;
-    white-space: nowrap;
+    line-height: 0.88;
   }
   .exp .act .clip > span {
     translate: 0 calc(var(--d, 0) * -240%);
   }
   .act-body {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 2rem;
-    margin-top: 1.7rem;
+    display: grid;
+    gap: 1.7rem;
+    margin-top: 1.8rem;
     opacity: calc(1 + min(var(--d, 0), 0) * 3.4);
   }
   .act-body > p {
-    max-width: 40ch;
-    font-size: var(--lead);
-    line-height: 1.32;
+    max-width: 44ch;
+    font-size: clamp(1.0625rem, 1.22vw, 1.35rem);
+    line-height: 1.5;
     font-weight: 500;
   }
   .act-links {
     display: flex;
     align-items: center;
-    gap: 1.6rem;
-    font-weight: 600;
+    gap: 1.8rem;
+    font-weight: 700;
     white-space: nowrap;
+  }
+  /* Three ways to stand. In the first the name runs behind the object, edge to edge. */
+  .act[data-plan="middle"] .act-title {
+    position: absolute;
+    top: 48svh;
+    left: 50%;
+    translate: -50% -50%;
+    font-size: min(calc(146vw / var(--long, 10)), 58svh);
+    white-space: nowrap;
+  }
+  .act[data-plan="middle"] .act-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+  }
+  /* Beside the object, on either side of it. */
+  .act:is([data-plan="right"], [data-plan="left"]) .act-title {
+    font-size: min(calc(74vw / var(--word, 10)), 30svh);
+    max-width: 58vw;
+  }
+  .act[data-plan="left"] {
+    padding-left: 52vw;
+  }
+  .act[data-plan="left"] .act-title {
+    font-size: min(calc(60vw / var(--word, 10)), 26svh);
   }
   .act-card {
     position: absolute;
@@ -1269,7 +1471,7 @@
     position: absolute;
     z-index: 2;
     left: 50%;
-    bottom: 2.2rem;
+    top: 6rem;
     translate: -50% 0;
     display: grid;
     justify-items: center;
@@ -1310,6 +1512,12 @@
   html:not(.field-on) .inside {
     display: none;
   }
+  @media (hover: hover) and (pointer: fine) {
+    .inside:not(:focus-visible, [aria-pressed="true"]) {
+      opacity: 0;
+      pointer-events: none !important;
+    }
+  }
 
   /* The choice of work, and the year of commits */
   .choose,
@@ -1349,12 +1557,12 @@
     transition: opacity 0.4s;
     display: block;
     width: fit-content;
-    margin-left: -0.05em;
+    margin-left: -0.03em;
     /* As large as three of them, each with its list, can be. */
-    font-size: clamp(3.4rem, min(13vw, (100svh - 21.5rem) / 3.1), 17rem);
+    font-size: clamp(3.2rem, min(10.4vw, (100svh - 22rem) / 3.1), 15rem);
     font-weight: 850;
-    font-stretch: 72%;
-    letter-spacing: -0.05em;
+    font-stretch: 100%;
+    letter-spacing: -0.02em;
     line-height: 0.86;
     white-space: nowrap;
   }
@@ -1412,10 +1620,10 @@
     gap: 1.5rem;
   }
   .commits-total {
-    font-size: clamp(6rem, 21vw, 24rem);
+    font-size: clamp(6rem, 19vw, 22rem);
     font-weight: 850;
     font-stretch: 87.5%;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.02em;
     line-height: 0.8;
     translate: 0 calc(var(--d, 0) * -240%);
   }
@@ -1442,19 +1650,13 @@
   /* Robotics */
   .robotics-title h2 {
     display: contents;
-    font-size: clamp(3.6rem, 14.5vw, 17rem);
+    font-size: clamp(3.4rem, 11.6vw, 15rem);
     font-weight: 850;
-    font-stretch: 87.5%;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.02em;
     line-height: 0.84;
   }
-  .robotics-title .clip {
-    grid-column: 1 / -1;
-    align-self: start;
-  }
   .robotics-title .clip:last-child {
-    grid-row: 3;
-    justify-self: end;
+    margin: auto 0 0 auto;
   }
   .machine .act-card {
     text-align: left;
@@ -1517,7 +1719,7 @@
     font-size: clamp(3rem, 8.4vw, 9.5rem);
     font-weight: 850;
     font-stretch: 84%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.9;
     white-space: nowrap;
   }
@@ -1541,7 +1743,7 @@
     font-size: clamp(3rem, 7.4vw, 8.5rem);
     font-weight: 850;
     font-stretch: 84%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.88;
   }
   .duel-poster {
@@ -1556,7 +1758,7 @@
     font-size: clamp(1.9rem, 3.4vw, 3.6rem);
     font-weight: 800;
     font-stretch: 84%;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     line-height: 1;
   }
   .duel-names span {
@@ -1569,52 +1771,33 @@
     max-width: 26ch;
   }
   .duel-go {
-    position: relative;
-    padding: 0.5rem 0 0.9rem;
-    font-size: clamp(1.4rem, 2vw, 2rem);
-    font-weight: 750;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
+    padding: 1.15rem 2rem;
+    background: var(--red);
+    color: #fff;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+    clip-path: var(--cut);
+    transition:
+      background 0.3s,
+      color 0.3s,
+      padding 0.5s var(--out);
   }
-  /* Hazard tape, pulled tight when the robot starts. */
-  .duel-go::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 0.5rem;
-    background: repeating-linear-gradient(
-      -45deg,
-      currentColor 0 0.55rem,
-      transparent 0.55rem 1.1rem
-    );
-    clip-path: inset(0 72% 0 0);
-    transition: clip-path 0.9s var(--out);
+  .duel-poster:is(:hover, :focus-visible) .duel-go {
+    padding-inline: 2.6rem;
+    background: #f0f0ee;
+    color: #0c0c0e;
   }
   .duel-poster:focus-visible {
     outline-offset: -0.6rem;
   }
-  .duel-poster:is(:focus-visible, :active) {
-    & .duel-go::after {
-      clip-path: inset(0);
-    }
-  }
-  @media (hover: hover) {
-    .duel-poster:hover {
-      & .duel-go::after {
-        clip-path: inset(0);
-      }
-    }
-  }
-  @media (hover: none) {
-    .duel-go::after {
-      clip-path: none;
-    }
-  }
 
   /* The robot game */
   .drive {
-    --ground: #0c0b0a;
-    --ink: #ffc21a;
+    --ground: #0c0c0e;
+    --ink: #f0f0ee;
     height: 100svh;
     overflow: hidden;
     background: var(--ground);
@@ -1664,7 +1847,7 @@
     font-size: clamp(3.4rem, 9.4vw, 10rem);
     font-weight: 850;
     font-stretch: 78%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.84;
     white-space: nowrap;
   }
@@ -1705,7 +1888,7 @@
     font-size: clamp(1.8rem, 5vw, 5.2rem);
     font-weight: 850;
     font-stretch: 72%;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
     line-height: 0.9;
     transition: opacity 0.5s;
     pointer-events: none;
@@ -1716,11 +1899,12 @@
   .drive-name {
     left: var(--edge);
     display: flex;
+    color: #ff4a36;
   }
   .drive-name[data-side="rival"] {
     left: auto;
     right: var(--edge);
-    color: #ff4a24;
+    color: inherit;
   }
   .drive-name [data-space] {
     margin-left: 0.28em;
@@ -1757,7 +1941,7 @@
     font-size: clamp(3.4rem, 11vw, 12rem);
     font-weight: 850;
     font-stretch: 78%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.84;
   }
   .drive-done p {
@@ -1864,7 +2048,7 @@
     max-width: 11ch;
     font-size: clamp(3rem, 8.4vw, 9.5rem);
     font-stretch: 84%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.88;
   }
   .drawer {
@@ -1923,7 +2107,7 @@
     max-width: min(92vw, 62rem);
     max-height: 92svh;
     background: #fff;
-    color: #141316;
+    color: #0c0c0e;
   }
   .certificate[open],
   .certificate[open]::backdrop {
@@ -1958,7 +2142,7 @@
     padding: 1rem;
   }
   .certificate .button {
-    background: #141316;
+    background: #0c0c0e;
     color: #fff;
   }
   .commit {
@@ -2016,10 +2200,10 @@
   .skyline {
     display: flex;
     justify-content: space-between;
-    font-size: 12.6vw;
+    font-size: 9.9vw;
     font-weight: 850;
     font-stretch: 62%;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     line-height: 0.8;
     white-space: nowrap;
     text-transform: uppercase;
@@ -2088,15 +2272,15 @@
     padding: 0 var(--edge) 1.2rem;
   }
   .contact-else a {
-    --fill: #ffc21a;
-    --on: #15110a;
+    --fill: var(--red);
+    --on: #fff;
     display: block;
     padding: 1.6rem var(--edge) 1.9rem;
     border-top: 2px solid currentColor;
     font-size: clamp(2rem, 7.6vw, 9rem);
     font-weight: 800;
     font-stretch: 70%;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     line-height: 0.95;
     background: linear-gradient(var(--fill), var(--fill)) 0 100% / 100% 0%
       no-repeat;
@@ -2105,8 +2289,6 @@
       color 0.2s;
   }
   .contact-else a + a {
-    --fill: #ff7fb0;
-    --on: #2a0416;
     border-bottom: 2px solid currentColor;
   }
   .contact-else a:focus-visible {
@@ -2140,7 +2322,7 @@
     font-size: clamp(1.3rem, 5.3vw, 7rem);
     font-weight: 800;
     font-stretch: 66%;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
     line-height: 1.05;
     text-align: left;
     overflow-wrap: anywhere;
@@ -2209,7 +2391,7 @@
     max-width: 24ch;
     font-size: clamp(1.9rem, 4.6vw, 5rem);
     font-weight: 700;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
     line-height: 1.02;
   }
   .case-story {
@@ -2266,7 +2448,7 @@
     font-size: clamp(3rem, 11vw, 12rem);
     font-weight: 850;
     font-stretch: 84%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 1.02;
     white-space: nowrap;
   }
@@ -2292,7 +2474,7 @@
   }
   .index section {
     display: grid;
-    grid-template-columns: 11rem 1fr;
+    grid-template-columns: 13.5rem 1fr;
   }
   .index h2 {
     padding-top: 0.75rem;
@@ -2309,7 +2491,7 @@
     font-size: clamp(2.2rem, min(6vw, 7.5svh), 7.4rem);
     font-weight: 850;
     font-stretch: 76%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
     line-height: 0.92;
     white-space: nowrap;
     transition:
@@ -2394,11 +2576,31 @@
     max-width: 12ch;
     font-size: clamp(3rem, 9vw, 10rem);
     font-stretch: 84%;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.02em;
   }
 
   /* A phone on its side */
   @media (max-height: 480px) {
+    .act,
+    .act[data-plan="left"] {
+      padding-top: 3.9rem;
+      padding-bottom: 0.9rem;
+    }
+    /* Only the number and the kind of work fit beside the object. */
+    .act-origin > :not(.channel, .tag) {
+      display: none;
+    }
+    .act[data-plan="middle"] .act-title {
+      font-size: min(calc(58vw / var(--word, 10)), 24svh);
+    }
+    .act-body > p {
+      max-width: 34vw;
+      font-size: 0.8125rem;
+      line-height: 1.35;
+    }
+    .inside {
+      display: none;
+    }
     .about-stage {
       gap: 0.8rem;
       padding-block: 1.6rem 1rem;
@@ -2447,7 +2649,6 @@
     }
     .duel-go {
       justify-self: start;
-      font-size: 1.9rem;
     }
     .exp .act-card {
       display: none;
@@ -2456,24 +2657,56 @@
 
   /* Phone */
   @media (max-width: 767px) {
-    .header {
-      grid-template-columns: 1fr auto;
-      row-gap: 0.1rem;
-      padding-block: 0.7rem;
-    }
-    .dial {
-      grid-row: 2;
-      grid-column: 1 / -1;
-      justify-self: center;
-      width: 12rem;
-      margin-top: -0.35rem;
-    }
-    .dial p,
-    .header > span {
+    .header-name {
       display: none;
     }
+    .panel {
+      width: 100%;
+    }
+    .panel > * {
+      height: 3.6rem;
+    }
+    .panel > :first-child:not(.dial),
+    .dial {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+    .sound {
+      width: 6.2rem;
+    }
+    .header-music {
+      padding-inline: 0.15rem;
+    }
+    .header-music .chip {
+      width: 2.7rem;
+    }
+    .edge :is(summary, .edge-write) {
+      width: 1.9rem;
+      font-size: 0.8125rem;
+    }
+    /* On a phone the way to write is one press further, in the menu. */
+    .edge-write {
+      display: none !important;
+    }
+    .menu nav {
+      padding: 5rem 3.4rem 5rem 2.4rem;
+    }
     .inside {
-      bottom: 13.5rem;
+      top: 5.6rem;
+      right: var(--edge);
+      bottom: auto;
+      left: auto;
+      gap: 0.35rem;
+      width: 5.6rem;
+      translate: none;
+      font-size: 0.8125rem;
+      line-height: 1.3;
+      text-align: center;
+      white-space: normal;
+    }
+    .inside svg {
+      width: 2.9rem;
     }
     .hero-stage {
       padding-bottom: 1.25rem;
@@ -2493,7 +2726,7 @@
       display: block;
       top: auto;
       bottom: 8.6rem;
-      font-size: 27.5vw;
+      font-size: 25.5vw;
       line-height: 0.82;
     }
     /* Both the same height, so the name stays put when the loader opens. */
@@ -2501,23 +2734,6 @@
     .loader-foot {
       min-height: 6.5rem;
       margin-top: 1rem;
-    }
-    /* The menu keeps two small buttons; the words are on the first screen. */
-    .header-sound {
-      gap: 0.75rem;
-    }
-    .header-music {
-      gap: 0.35rem;
-    }
-    .header-music .chip {
-      min-height: 2rem;
-      padding: 0.3rem 0.5rem;
-    }
-    .header-music .roll {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
     }
     .hero-scroll {
       flex-direction: column-reverse;
@@ -2611,8 +2827,9 @@
       height: 74svh;
       bottom: 16svh;
     }
-    .act {
-      padding: 6.9rem var(--edge) 1.4rem;
+    .act,
+    .act[data-plan="left"] {
+      padding: 5.6rem var(--edge) 1.4rem;
     }
     .choose-stage {
       padding: 6.9rem var(--edge) 1.6rem;
@@ -2635,24 +2852,30 @@
       font-size: min(2.35rem, 5.5svh);
     }
     .act-origin {
-      grid-column: 1 / -1;
-      font-size: 0.9375rem;
+      max-width: 15.5rem;
+      font-size: 0.875rem;
     }
     .exp .act-card {
       display: none;
     }
-    .act-title {
-      top: 55svh;
-      font-size: min(calc(166vw / var(--long, 10)), 44vw);
-    }
-    .act-body {
-      display: grid;
-      gap: 1.2rem;
-      margin-top: 1rem;
+    .act:is([data-plan="middle"], [data-plan="right"], [data-plan="left"]) {
+      .act-title {
+        position: static;
+        max-width: none;
+        translate: none;
+        font-size: min(calc(112vw / var(--word, 10)), 21vw);
+        white-space: normal;
+      }
+      .act-body {
+        display: grid;
+        gap: 1.2rem;
+        width: auto;
+        margin-top: 1rem;
+      }
     }
     .act-body > p {
       font-size: 1.0625rem;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .commits-stage {
       padding: 7rem var(--edge) 1.6rem;
@@ -2689,7 +2912,7 @@
     .skyline {
       display: grid;
       gap: 0.3em;
-      font-size: 23.6vw;
+      font-size: 18.4vw;
     }
     .skyline > span:not(.visually-hidden) {
       justify-content: space-between;
@@ -2710,6 +2933,16 @@
     .case-story section,
     .case-download {
       grid-template-columns: 1fr;
+    }
+    .drive-intro {
+      right: var(--edge);
+    }
+    .drive-intro h1 {
+      font-size: 14.4vw;
+      white-space: normal;
+    }
+    .drive-intro p {
+      font-size: 1rem;
     }
     .index {
       gap: 3.5rem;
@@ -2740,7 +2973,8 @@
     }
     .index-title {
       margin-bottom: 0.7rem;
-      font-size: clamp(3.4rem, 17vw, 6rem);
+      font-size: clamp(2.6rem, 13.4vw, 6rem);
+      white-space: normal;
     }
     .index-more {
       gap: 0.8rem;
@@ -2757,8 +2991,8 @@
   html:not(.exp) {
     & .hero,
     & .header {
-      --ground: #dcdcd8;
-      --ink: #0b0a0d;
+      --ground: #dcdddc;
+      --ink: #0c0c0e;
       color: var(--ink);
     }
     & .hero {
@@ -2822,10 +3056,10 @@
       transform: none;
     }
     & [data-ground="paper"] {
-      background: #f2f0ec;
-      color: #141316;
-      --ink: #141316;
-      --ground: #f2f0ec;
+      background: #dcdddc;
+      color: #0c0c0e;
+      --ink: #0c0c0e;
+      --ground: #dcdddc;
     }
     & .contact-open {
       min-height: 60svh;

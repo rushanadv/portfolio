@@ -21,6 +21,7 @@ import { loaded } from "@/lib/loading";
 import { lockScroll } from "@/lib/lock";
 import { play } from "@/lib/sound";
 import { makeWire } from "@/lib/wire";
+import { Puck } from "./Puck";
 
 /** The scene a link on this site leads to. */
 function sceneOf({ pathname, hash }: URL) {
@@ -259,5 +260,10 @@ export function Experience({
     first.current = false;
   }, [pathname]);
 
-  return <canvas ref={canvas} className="field" aria-hidden="true" />;
+  return (
+    <>
+      <canvas ref={canvas} className="field" aria-hidden="true" />
+      <Puck />
+    </>
+  );
 }

@@ -503,7 +503,7 @@ export async function startArena(
       [-0.7, 1.15],
     ],
     1.75,
-    0xffb80f,
+    0xe3210f,
   );
   const foe = enlist(
     "rival",
@@ -514,7 +514,7 @@ export async function startArena(
       [-0.45, 1.1],
     ],
     1.5,
-    0xff3a1c,
+    0xf0f0ee,
   );
   const bots = [you, foe];
   let mind = newRival();
@@ -527,7 +527,7 @@ export async function startArena(
   const pointer = new Mesh(
     new ShapeGeometry(arrow),
     new MeshBasicMaterial({
-      color: 0xff4a24,
+      color: 0xf0f0ee,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -639,7 +639,7 @@ export async function startArena(
         fx * 3 + spread(8),
         3 + Math.random() * 6,
         fz * 3 + spread(8),
-        i % 3 ? 0xf3efe9 : 0xffb80f,
+        i % 3 ? 0xf3efe9 : 0xe3210f,
         0.16 + Math.random() * 0.2,
         0.9 + Math.random() * 0.9,
       );

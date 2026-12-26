@@ -25,7 +25,7 @@ const layer = (side: "A" | "B") => /* glsl */ `
   uniform vec3 uGround${side}, uInk${side};
   uniform sampler2D tTitle${side};
   uniform vec4 uBox${side};
-  uniform float uTitle${side}, uFace${side}, uBot${side};
+  uniform float uTitle${side}, uFace${side};
   uniform vec4 uPose${side};
 
   vec4 layer${side}(vec2 uv) {
@@ -33,33 +33,46 @@ const layer = (side: "A" | "B") => /* glsl */ `
     vec3 c = backdrop(uGround${side}, p);
     vec2 t = (uv - uBox${side}.xy) / uBox${side}.zw;
     if (uTitle${side} > 0.0 && all(greaterThan(t, vec2(0.0))) && all(lessThan(t, vec2(1.0))))
-      c = mix(c, uInk${side}, texture2D(tTitle${side}, t).r * uTitle${side});
+      c = mix(c, steel(uInk${side}, t, p), texture2D(tTitle${side}, t).r * uTitle${side});
     float keep = 0.0;
     if (uFace${side} > 0.5) {
       vec4 f = face(p, uPose${side}, uGround${side}, keep);
       c = mix(c, f.rgb, f.a);
     }
-    if (uBot${side} > 0.5) c = robot(c, uv);
     return vec4(c, keep);
   }
 `;
 
 /**
- * The whole picture: two scenes with a smear of paint between them, and one body
- * of liquid metal in front that is always turning into the next object.
+ * The whole picture: two scenes with a smear between them, and in front of it
+ * the sculptures, one of which is always melting into the next.
  */
 export const worldShader = (taps: number) => /* glsl */ `
   precision highp float;
   varying vec2 vUv;
-  uniform float uAspect, uTime, uSweep, uMix, uFade, uForm;
+  uniform float uAspect, uTime, uSweep;
   uniform vec2 uLook;
   ${noise}
 
+  /** A wall in a photo studio: one soft light on it, and the floor below. */
   vec3 backdrop(vec3 ground, vec2 p) {
-    float lamp = 1.0 - smoothstep(0.0, 2.1, length((p - vec2(0.45 * uAspect, 0.5)) * vec2(0.75, 1.0)));
-    float fold = noise(vec2(p.x * 0.5 - uTime * 0.03, p.y * 1.7 + uTime * 0.05));
-    vec3 c = ground * (0.86 + 0.14 * lamp + 0.05 * (fold - 0.5));
-    return c + (0.035 + 0.05 * lamp) * lamp;
+    float bright = dot(ground, vec3(0.3, 0.6, 0.1));
+    float lamp = exp(-dot((p - vec2(0.12 * uAspect, 0.28)) * vec2(0.62, 0.95), (p - vec2(0.12 * uAspect, 0.28)) * vec2(0.62, 0.95)));
+    float smoke = noise(vec2(p.x * 0.7 - uTime * 0.03, p.y * 1.5 + uTime * 0.04)) * 0.6 + noise(p * 2.3 + uTime * 0.05) * 0.4;
+    float dark = 1.0 - smoothstep(0.05, 0.5, bright);
+    vec3 c = ground * mix(0.84 + 0.16 * lamp, 1.0, dark);
+    return c + dark * (lamp * (0.105 + 0.05 * (smoke - 0.5)));
+  }
+
+  /** Letters are cut from brushed steel, and a light runs over them. */
+  vec3 steel(vec3 ink, vec2 t, vec2 p) {
+    float light = step(0.5, ink.g);
+    float brush = noise(vec2(p.x * 3.0, p.y * 260.0)) - 0.5;
+    float fold = smoothstep(0.98, 0.42, t.y) - 0.75 * smoothstep(0.44, 0.40, t.y) * smoothstep(-0.2, 0.40, t.y);
+    float glint = exp(-pow((t.x - 0.5 - uLook.x * 0.55 + (t.y - 0.5) * 0.12) * 4.2, 2.0));
+    vec3 pale = vec3(mix(1.0, 0.44, fold) + glint * 0.34 + brush * 0.09);
+    vec3 dark = ink + vec3(fold * 0.085 + glint * 0.2 + brush * 0.05);
+    return mix(dark, min(pale, vec3(1.0)), light);
   }
 
   uniform sampler2D tFace, tDepth, tWire;
@@ -77,7 +90,9 @@ export const worldShader = (taps: number) => /* glsl */ `
     float deep = texture2D(tDepth, uv).r - 0.5;
     uv -= turn * deep * 0.026;
     vec4 c = texture2D(tFace, uv);
-    vec3 skin = c.rgb;
+    // In black and white, like the rest of the room.
+    float grey = dot(c.rgb, vec3(0.34, 0.54, 0.12));
+    vec3 skin = vec3(mix(grey, grey * grey * (3.0 - 2.0 * grey), 0.4)) * 1.06;
     // On the beat a ring of light goes out over the face. It never changes shape.
     vec4 ring = exp(-pow(vec4(length(q - vec2(0.0, 0.12))) - uBeats * 1.7, vec4(2.0)) * 55.0) * exp(-uBeats * 3.2);
     skin *= 1.0 + dot(ring, vec4(0.16));
@@ -112,85 +127,66 @@ export const worldShader = (taps: number) => /* glsl */ `
     return result;
   }
 
-  uniform sampler2D tRobot;
-  vec3 robot(vec3 c, vec2 uv) {
-    vec4 r = texture2D(tRobot, uv);
-    if (r.a < 0.003) return c;
-    vec3 lit = r.rgb;
-    lit = clamp((lit * (2.51 * lit + 0.03)) / (lit * (2.43 * lit + 0.59) + 0.14), 0.0, 1.0);
-    lit = pow(lit, vec3(1.0 / 2.2));
-    return mix(c, lit / max(r.a, 0.4), r.a);
-  }
-
   ${layer("A")}
   ${layer("B")}
 
-  uniform sampler2D tFrom, tTo;
-  uniform vec3 uLo, uHi, uGround;
-  uniform float uMetal, uPulse, uTurnUp, uRing;
-  uniform vec4 uPose;
+  uniform sampler2D tSolidA, tSolidB;
+  uniform float uShowA, uShowB, uPulse;
 
-  vec4 relief(vec2 u) {
-    vec2 inside = clamp(u, 0.002, 0.998);
-    vec4 r = mix(texture2D(tFrom, inside), texture2D(tTo, inside), uMix);
-    r.x -= length(u - inside) * 2.0;
-    return r;
+  vec3 develop(vec3 x) {
+    x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    return pow(x, vec3(1.0 / 2.2));
   }
 
-  vec3 studio(vec3 n) {
-    vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
-    float bend = 0.10 * sin(r.x * 5.0 + uTime * 0.5) + 0.05 * sin(r.x * 11.0 - uTime * 0.7);
-    float sky = smoothstep(-0.25, 0.75, r.y + bend);
-    float ground = smoothstep(0.05, -0.7, r.y + bend);
-    vec3 c = mix(uGround * 0.16, uLo * 0.55, ground);
-    c = mix(c, mix(uHi, vec3(1.0), 0.55), sky * 0.95);
-    // Two long lamps, and the dark line of the horizon between floor and sky.
-    c += vec3(1.0) * smoothstep(0.17, 0.05, abs(r.x + 0.46 + r.y * 0.25 - uLook.x * 0.25)) * 0.65;
-    c += uHi * smoothstep(0.10, 0.02, abs(r.x - 0.62 + r.y * 0.2 - uLook.x * 0.25)) * 0.55;
-    c *= 1.0 - 0.75 * smoothstep(0.10, 0.0, abs(r.y + bend + 0.12));
-    float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.2);
-    vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + rim * 0.9 + r.y * 0.35 + uTime * 0.035));
-    return c + film * rim * 0.42;
-  }
-
+  /** The sculptures. One melts away in lanes and drops while the next one runs together. */
   vec3 metal(vec3 c, vec2 p, out float body) {
     body = 0.0;
-    vec2 q = (p - uPose.xy) / uPose.z;
-    float s = sin(uPose.w), k = cos(uPose.w);
-    q = mat2(k, -s, s, k) * q;
-    if (abs(q.x) > 1.25 || abs(q.y) > 1.25) return c;
-    float melt = 4.0 * uMix * (1.0 - uMix);
-    vec2 u = q * 0.5 + 0.5;
-    // Melting: the body flows sideways in lanes, and drips.
-    float lane = noise(vec2(q.y * 5.0 + uTime * 0.2, uTime * 0.6)) - 0.5;
-    float fine = noise(q * 3.4 + vec2(uTime * 0.7, -uTime * 0.5)) - 0.5;
-    u.x += lane * melt * 0.24;
-    u.y += fine * melt * 0.16;
-    // At rest it is never quite still.
-    u += 0.0016 * vec2(sin(q.y * 11.0 + uTime * 1.6), cos(q.x * 9.0 + uTime * 1.3)) * (1.0 + uPulse * 5.0);
-    vec4 here = relief(u);
-    u -= uLook * (here.y - 0.4) * 0.03;
-    here = relief(u);
-    float edge = here.x + melt * (0.05 + fine * 0.12) + uPulse * 0.006;
-    float soft = fwidth(edge) + 0.0015;
-    // Its shadow falls on the paint behind it.
-    float shade = relief(u + vec2(-0.02, 0.045)).x + melt * 0.05;
-    c *= 1.0 - 0.34 * smoothstep(-0.10, 0.05, shade) * uMetal;
-    body = smoothstep(-soft, soft, edge) * uMetal;
-    if (body < 0.004) return c;
-    float e = 1.6 / 512.0;
-    float grain = mix(0.42, 0.02, melt);
-    #define HIGH(o) dot(relief(u + o).yz, vec2(1.0, grain))
-    vec2 slope = vec2(HIGH(vec2(e, 0.0)) - HIGH(vec2(-e, 0.0)), HIGH(vec2(0.0, e)) - HIGH(vec2(0.0, -e)));
-    slope += 0.02 * vec2(cos(q.y * 13.0 + uTime), sin(q.x * 12.0 - uTime * 0.8)) * (0.4 + melt * 2.0 + uPulse * 2.0);
-    vec3 n = normalize(vec3(-slope * mix(9.0, 14.0, melt), 1.0));
-    vec3 lit = studio(n);
-    // The light of the real object stays in the metal, so it can be read at once.
-    float own = here.z;
-    vec3 kept = mix(uLo * 0.28, mix(uHi, vec3(1.0), 0.45), smoothstep(0.04, 0.86, own));
-    lit = mix(lit * (0.42 + own * 0.95), kept, mix(0.46, 0.0, melt));
-    lit += smoothstep(0.86, 1.0, own) * 0.18 * (1.0 - melt);
-    return mix(c, lit, body);
+    float a = 4.0 * uShowA * (1.0 - uShowA);
+    float b = 4.0 * uShowB * (1.0 - uShowB);
+    float melt = max(a, b);
+    vec2 u = vUv;
+    // A beat runs through the steel as a shiver.
+    u += 0.0009 * vec2(sin(p.y * 13.0 + uTime * 2.0), cos(p.x * 11.0 + uTime * 1.7)) * uPulse * 3.0;
+    float grain = 0.5, lane = 0.0;
+    if (melt > 0.001) {
+      lane = noise(vec2(p.y * 4.5 + 3.0, uTime * 0.35)) * 0.6 + noise(vec2(p.y * 17.0, uTime * 0.5 + p.x)) * 0.4 - 0.5;
+      float drip = noise(vec2(p.x * 6.0, uTime * 0.3));
+      u.x += lane * melt * 0.30;
+      u.y += drip * drip * melt * 0.16;
+      grain = noise(vec2(p.x * 2.4 + lane * 2.0, p.y * 3.4) + uTime * 0.15) * 0.65 + noise(vec2(p.x * 6.0, p.y * 9.0)) * 0.35;
+      grain = clamp((grain - 0.22) / 0.56, 0.0, 1.0) * 0.96 + 0.02;
+    }
+    // Its shadow falls on the wall, and its light spills into the dark.
+    float dark = 1.0 - smoothstep(0.05, 0.5, dot(c, vec3(0.3, 0.6, 0.1)));
+    vec4 near = vec4(0.0);
+    for (int i = 0; i < 5; i++) {
+      vec2 o = vec2(cos(float(i) * 1.257 + 0.6), sin(float(i) * 1.257 + 0.6)) * vec2(0.022 / uAspect, 0.022);
+      vec2 w = u + o + vec2(-0.012, 0.035);
+      near += textureLod(tSolidA, w, 5.0) * uShowA + textureLod(tSolidB, w, 5.0) * uShowB;
+    }
+    near /= 5.0;
+    c *= 1.0 - 0.36 * smoothstep(0.0, 1.0, near.a) * (1.0 - dark);
+    c += dark * (1.0 - exp(-vec3(dot(near.rgb, vec3(0.333))) * 0.45)) * 0.26;
+    if (max(uShowA, uShowB) <= 0.0) return c;
+
+    vec4 one = texture2D(tSolidA, u);
+    vec4 two = texture2D(tSolidB, u);
+    float soft = 0.012 + fwidth(grain);
+    float ka = uShowA >= 1.0 ? 1.0 : smoothstep(-soft, soft, uShowA - 1.0 + grain);
+    float kb = uShowB >= 1.0 ? 1.0 : smoothstep(-soft, soft, uShowB - grain);
+    // Where the two meet there is a bright wet edge.
+    float wet = max(exp(-pow((uShowA - 1.0 + grain) * 16.0, 2.0)) * a, exp(-pow((uShowB - grain) * 16.0, 2.0)) * b);
+    vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.16, 0.3) + lane * 1.8 + p.x * 0.7));
+    for (int i = 0; i < 2; i++) {
+      vec4 s = i == 0 ? one : two;
+      float k = i == 0 ? ka : kb;
+      if (s.a * k < 0.003) continue;
+      vec3 lit = develop(s.rgb / max(s.a, 0.02));
+      lit = mix(lit, vec3(0.55) + film * 0.42, wet * 0.8);
+      c = mix(c, lit, s.a * k);
+      body = max(body, s.a * k);
+    }
+    return c;
   }
 
   uniform sampler2D tScreen;
@@ -208,7 +204,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     vec2 view = p - normalize(d + 1e-4) * exp(-max(e, 0.0) * 7.0) * 0.16;
     float wide = max(uAspect / uScreen, uAspect < 0.9 ? 0.0 : 1.0);
     vec2 s = vec2(view.x / (wide * uScreen), uAspect < 0.9 ? view.y / wide : (view.y - 1.0) / wide + 1.0) * 0.5 + 0.5;
-    vec3 shot = all(greaterThan(s, vec2(0.0))) && all(lessThan(s, vec2(1.0))) ? texture2D(tScreen, s).rgb : uGround * 0.4;
+    vec3 shot = all(greaterThan(s, vec2(0.0))) && all(lessThan(s, vec2(1.0))) ? texture2D(tScreen, s).rgb : uGroundA * 0.4;
     vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + angle * 0.32 + uTime * 0.1));
     c = mix(c, shot, cover);
     return c + (film * 0.45 + 0.5) * rim * smoothstep(0.0, 0.05, uOpen) * (1.0 - uOpen * 0.8);
@@ -243,7 +239,7 @@ export const worldShader = (taps: number) => /* glsl */ `
       // A lip of liquid metal runs along the front.
       float lip = exp(-d * d * 1500.0) * bell;
       vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + lane * 2.6 + d * 9.0));
-      base.rgb = mix(base.rgb, film * 0.55 + 0.42, lip * 0.75);
+      base.rgb = mix(base.rgb, mix(vec3(dot(film, vec3(0.333))), film, 0.42) * 0.6 + 0.4, lip * 0.75);
       base.rgb *= 1.0 - 0.45 * exp(-max(d, 0.0) * 26.0) * step(0.0, d) * bell * (1.0 - lip);
       // Wet paint catches the light where it is thickest.
       base.rgb += (lane - 0.5) * pull * 0.5;
@@ -251,7 +247,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     }
     vec3 c = base.rgb;
     float body = 0.0;
-    if (uMetal > 0.0) c = metal(c, p, body);
+    if (uShowA + uShowB > 0.0) c = metal(c, p, body);
     if (uOpen > 0.001) c = look(c, p);
     gl_FragColor = vec4(c, max(base.a * (1.0 - body), uOpen > 0.5 ? 1.0 : 0.0));
   }

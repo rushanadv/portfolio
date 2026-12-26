@@ -1,7 +1,6 @@
 import {
   Color,
   HalfFloatType,
-  LinearFilter,
   LinearSRGBColorSpace,
   Mesh,
   NoBlending,
@@ -23,14 +22,8 @@ import { makeEarphones } from "./earphones";
 import { watchHold } from "./hold";
 import { flowShader, full, lensShader, worldShader } from "./liquidShaders";
 import { keepPace } from "./pace";
-import {
-  castNothing,
-  castObject,
-  castYear,
-  picture,
-  type Relief,
-} from "./relief";
-import type { stageRobot as Stage } from "./robotStage";
+import { openFoundry } from "./foundry";
+import { nothingAt, picture, stillTexture } from "./pictures";
 import { hearMusic, hum, play, plugged, setTone, wearing } from "./sound";
 import { paintStage, stage, updateStage } from "./stage";
 import { drawTitle, type Title } from "./titles";
@@ -43,30 +36,17 @@ const smooth = (a: number, b: number, n: number) => {
 const toward = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
 const paint = (hex: string) => new Color().setStyle(hex, LinearSRGBColorSpace);
 
-/** Each scene as the shaders want it. Metal on a light ground needs dark in it. */
-const looks = scenes.map((scene) => {
-  const ground = paint(scene.ground);
-  const light = ground.r * 0.3 + ground.g * 0.6 + ground.b * 0.1 > 0.42;
-  return {
-    ground,
-    ink: paint(scene.ink),
-    lo: light ? paint(scene.ink) : paint(scene.lo),
-    hi: light ? ground.clone().lerp(new Color(1, 1, 1), 0.72) : paint(scene.hi),
-  };
-});
+const looks = scenes.map(({ ground, ink }) => ({
+  ground: paint(ground),
+  ink: paint(ink),
+}));
 
-const solid = ({ shape }: Scene) =>
-  shape !== "portrait" && shape !== "robot" && shape !== "nothing";
+/** The sculpture of a scene, if it has one. */
+const solidOf = ({ shape, halo }: Scene) =>
+  halo ? "halo" : shape === "portrait" || shape === "nothing" ? "" : shape;
+const isDark = (index: number) => looks[index].ground.g < 0.3;
 
-function stillTexture(image: TexImageSource) {
-  const texture = new Texture(image as HTMLImageElement);
-  texture.minFilter = texture.magFilter = LinearFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-/** Draws the page's picture: scenes of paint, and one body of liquid metal. */
+/** Draws the page's picture: people, words and sculptures, and the liquid between them. */
 export async function startLiquid(
   canvas: HTMLCanvasElement,
   days: ContributionDay[],
@@ -111,7 +91,7 @@ export async function startLiquid(
     };
   };
 
-  const nothing = castNothing();
+  const nothing = nothingAt();
   const earphones = makeEarphones();
   const [cut, depth] = await Promise.all([
     picture(site.portraitCut),
@@ -128,7 +108,6 @@ export async function startLiquid(
     [`uBox${name}`]: value(new Vector4(0, 0, 1, 1)),
     [`uTitle${name}`]: value(0),
     [`uFace${name}`]: value(0),
-    [`uBot${name}`]: value(0),
     [`uPose${name}`]: value(new Vector4(0, 0, 1, 0)),
   });
   const world = pass(worldShader(small ? 8 : 12), {
@@ -151,15 +130,11 @@ export async function startLiquid(
     uNod: value(0),
     uFoot: value(0.02),
     uLoose: value(1),
-    tRobot: value<Texture>(nothing),
-    tFrom: value<Texture>(nothing),
-    tTo: value<Texture>(nothing),
-    uLo: value(new Color()),
-    uHi: value(new Color()),
-    uGround: value(new Color()),
-    uMetal: value(0),
+    tSolidA: value<Texture>(nothing),
+    tSolidB: value<Texture>(nothing),
+    uShowA: value(0),
+    uShowB: value(0),
     uPulse: value(0),
-    uPose: value(new Vector4(0, 0, 1, 0)),
     tScreen: value<Texture>(nothing),
     uOpen: value(0),
     uScreen: value(1.6),
@@ -188,9 +163,17 @@ export async function startLiquid(
     uGrain: value(0.032),
   });
 
+  const root = document.documentElement;
   let aspect = 1;
   let tall = false;
-  let robot: ReturnType<typeof Stage> | null = null;
+  const foundry = openFoundry(renderer, {
+    counts: days.map(({ count }) => count),
+    font: getComputedStyle(root).getPropertyValue("--tektur"),
+    person: cutTexture,
+    small,
+  });
+  u.tSolidA.value = foundry.textures.A;
+  u.tSolidB.value = foundry.textures.B;
   const titles = new Map<number, Title | null>();
   const forgetTitles = () => {
     for (const title of titles.values()) title?.texture.dispose();
@@ -205,7 +188,7 @@ export async function startLiquid(
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     picture1.setSize(canvas.width, canvas.height);
-    robot?.size(canvas.width, canvas.height);
+    foundry.size(canvas.width, canvas.height);
     for (const { uniforms } of [world, flow, lens])
       uniforms.uAspect.value = aspect;
     forgetTitles();
@@ -217,55 +200,37 @@ export async function startLiquid(
   const relayout = new ResizeObserver(forgetTitles);
   relayout.observe(document.body);
 
-  // Objects, pictures and the robot come in when they are near.
-  const reliefs = new Map<string, Relief | null>();
-  /** An object that arrives while it is being looked at grows out of a drop. */
-  const late = { shape: "", grown: 1 };
-  const cast = async (shape: string) => {
-    if (reliefs.has(shape)) return;
-    reliefs.set(shape, null);
-    try {
-      reliefs.set(
-        shape,
-        shape === "commits"
-          ? castYear(days.map(({ count }) => count))
-          : await castObject(`/img/objects/${shape}.webp`),
+  // Pictures and sculptures come in when they are near.
+  const screens = new Map<string, Promise<Texture | null>>();
+  const seen = new Map<string, Texture>();
+  const develop = (src: string): Promise<Texture | null> => {
+    const begun = screens.get(src);
+    if (begun) return begun;
+    {
+      const work = picture(src).then(
+        (image) => {
+          const texture = stillTexture(image);
+          seen.set(src, texture);
+          return texture;
+        },
+        () => {
+          screens.delete(src);
+          return null;
+        },
       );
-      const { from, to, mix } = stage;
-      if (scenes[mix < 0.5 ? from : to].shape === shape)
-        Object.assign(late, { shape, grown: 0 });
-    } catch {
-      reliefs.delete(shape);
+      screens.set(src, work);
+      return work;
     }
   };
-  const screens = new Map<string, Texture | null>();
-  const develop = async (src: string) => {
-    if (screens.has(src)) return;
-    screens.set(src, null);
-    try {
-      screens.set(src, stillTexture(await picture(src)));
-    } catch {
-      screens.delete(src);
-    }
-  };
-  let calling = false;
-  const callRobot = async () => {
-    if (calling) return;
-    calling = true;
-    const { stageRobot } = await import("./robotStage");
-    if (stopped) return;
-    robot = stageRobot(renderer, getComputedStyle(canvas).fontFamily);
-    robot.size(canvas.width, canvas.height);
-    u.tRobot.value = robot.texture;
-  };
-  const prepare = (index: number) => {
+  const prepare = async (index: number) => {
     const scene = scenes[index];
-    if (!scene) return;
-    if (solid(scene)) void cast(scene.shape);
-    if (scene.screen) void develop(scene.screen);
-    if (scene.shape === "robot") void callRobot();
+    if (!scene || stopped) return;
+    const shape = solidOf(scene);
+    const screen = scene.screen ? await develop(scene.screen) : null;
+    if (shape) await foundry.cast(shape, screen, isDark(index));
   };
-  if (solid(scenes[first])) await cast(scenes[first].shape);
+  /** How far each side has come out of the melt. */
+  const grown = { A: 0, B: 0, shapeA: "", shapeB: "" };
 
   // The pointer turns the picture a little, and tears it where it moves.
   const pointer = { x: 0.5, y: 0.5, seen: false };
@@ -309,13 +274,12 @@ export async function startLiquid(
   );
 
   // Press and hold: the liquid opens, and the real thing is behind it.
-  const root = document.documentElement;
   const opening = { down: false, value: 0, index: -1 };
   const canOpen = () => {
     const { screen } = scenes[stage.from];
     return (
       !!screen &&
-      !!screens.get(screen) &&
+      seen.has(screen) &&
       stage.mix < 0.03 &&
       stage.fade > 0.6 &&
       !stage.station
@@ -323,7 +287,7 @@ export async function startLiquid(
   };
   const open = (x: number, y: number) => {
     if (!canOpen()) return;
-    const texture = screens.get(scenes[stage.from].screen!)!;
+    const texture = seen.get(scenes[stage.from].screen!)!;
     const { width, height } = texture.image as HTMLImageElement;
     opening.index = stage.from;
     opening.down = true;
@@ -350,19 +314,15 @@ export async function startLiquid(
 
   const poseOf = (scene: Scene, time: number): Pose => {
     const pose = { r: 0, ...scene[tall ? "tall" : "wide"] };
+    if (stage.listed && !tall)
+      Object.assign(pose, { x: 0.46, y: 0.2, s: pose.s * 0.7 });
     if (scene.stir === "lift") pose.y += Math.sin(time * 0.9) * 0.028;
     else if (scene.stir === "glide") {
       pose.x += Math.sin(time * 0.5) * 0.03;
       pose.y += Math.sin(time * 0.8) * 0.035;
       pose.r += Math.sin(time * 0.6) * 0.07;
-    } else if (scene.stir === "ring") {
-      const now = time % 4;
-      const loud = now < 0.8 ? Math.sin((now / 0.8) * Math.PI) : 0;
-      pose.r += Math.sin(time * 66) * 0.05 * loud;
-    } else if (solid(scene) && scene.shape !== "commits") {
-      pose.y += Math.sin(time * 0.7) * 0.012;
-      pose.r += Math.sin(time * 0.45) * 0.022;
-    }
+    } else if (solidOf(scene) && !scene.halo && scene.shape !== "commits")
+      pose.y += Math.sin(time * 0.7) * 0.01;
     return pose;
   };
   const between = (a: Pose, b: Pose, n: number): Pose => ({
@@ -410,7 +370,6 @@ export async function startLiquid(
       u[`uBox${name}`].value.set(x, 1 - (1 - y) * share, z, w * share);
     }
     u[`uFace${name}`].value = scene.shape === "portrait" ? 1 : 0;
-    u[`uBot${name}`].value = scene.shape === "robot" && robot ? 1 : 0;
   };
 
   const frame = (time: number, deltaMs: number) => {
@@ -420,11 +379,11 @@ export async function startLiquid(
     paintStage();
     const { from, to, mix, sweep } = stage;
     const [a, b] = [scenes[from], scenes[to]];
-    prepare(from);
-    prepare(to);
+    void prepare(from);
+    void prepare(to);
     if (stage.entered) {
-      prepare(from + 1);
-      prepare(from - 1);
+      void prepare(from + 1);
+      void prepare(from - 1);
     }
 
     const soft = sweep === 0 && from !== to ? smooth(0.1, 0.9, mix) : 0;
@@ -441,30 +400,73 @@ export async function startLiquid(
     put(u.uPoseA.value, same ? move : poseA);
     put(u.uPoseB.value, same ? move : poseB);
 
-    const [ma, mb] = [solid(a), solid(b)];
-    const relief = (scene: Scene) =>
-      (solid(scene) && reliefs.get(scene.shape)) || nothing;
-    u.tFrom.value = relief(a);
-    u.tTo.value = relief(b);
-    u.uMix.value = smooth(0.1, 0.9, mix);
-    if (late.grown < 1 && stage.form > 0.25) {
-      late.grown = Math.min(1, late.grown + delta / 0.9);
-      const near = mix < 0.5 ? a : b;
-      if (near.shape === late.shape && (mix < 0.1 || mix > 0.9)) {
-        u.tFrom.value = nothing;
-        u.tTo.value = relief(near);
-        u.uMix.value = smooth(0, 1, late.grown);
+    look.lerp(goal, toward(3.5, delta));
+    u.uLook.value.copy(look);
+
+    // The sculptures. Each turns in as it arrives, and away as it leaves.
+    const formed = stage.fade * smooth(0.25, 0.9, stage.form);
+    const near = mix < 0.5 ? a : b;
+    const bots =
+      (a.shape === "robot" ? 1 - mix : 0) + (b.shape === "robot" ? mix : 0);
+    const wish =
+      a.shape !== "robot" && b.shape !== "robot"
+        ? 1
+        : bots > 0.6 && stage.fade > 0.2
+          ? near.throttled
+            ? stage.throttle
+            : 1
+          : 0;
+    power += (wish - power) * toward(3, delta);
+    const [sa, sb] = [solidOf(a), from === to ? "" : solidOf(b)];
+    const one = sa && sa === sb;
+    const show = (
+      side: "A" | "B",
+      shape: string,
+      scene: Scene,
+      pose: Pose,
+      part: number,
+      spin: number,
+    ) => {
+      const key = `shape${side}` as const;
+      if (grown[key] !== shape) {
+        // What moves from one side to the other is not made again.
+        const other = side === "A" ? "B" : "A";
+        grown[side] = grown[`shape${other}`] === shape ? grown[other] : 0;
+        grown[key] = shape;
       }
+      const wanted = part * formed;
+      let drawn = false;
+      if (shape && wanted > 0.001) {
+        const yaw = (scene.yaw ?? 0) + (scene.halo ? 0.12 : spin);
+        const tip = scene.halo ? -1.24 : (scene.tip ?? 0);
+        drawn = foundry.draw(side, shape, time, delta, {
+          pose: scene.halo ? { ...pose, r: 0.2 } : pose,
+          yaw:
+            yaw +
+            look.x * (scene.halo ? 0.12 : 0.36) +
+            Math.sin(time * 0.4) * 0.07,
+          tip: tip - look.y * (scene.halo ? 0.06 : 0.14),
+          power,
+          kick: pulse,
+        });
+      }
+      grown[side] = drawn ? Math.min(1, grown[side] + delta / 1.1) : 0;
+      u[`uShow${side}`].value = wanted * smooth(0, 1, grown[side]);
+    };
+    if (one) {
+      const turned = {
+        ...b,
+        yaw: (a.yaw ?? 0) + ((b.yaw ?? 0) - (a.yaw ?? 0)) * way,
+        tip: (a.tip ?? 0) + ((b.tip ?? 0) - (a.tip ?? 0)) * way,
+      };
+      show("A", sa, turned, move, 1, 0);
+      show("B", "", b, poseB, 0, 0);
+    } else {
+      // They overlap for a while, so there is always enough of them to see.
+      show("A", sa, a, poseA, 1 - smooth(0.2, 0.92, mix), way * 1.5);
+      show("B", sb, b, poseB, smooth(0.08, 0.8, mix), (way - 1) * 1.5);
     }
-    put(u.uPose.value, ma && mb ? move : ma ? poseA : poseB);
-    const [la, lb] = [looks[from], looks[to]];
-    const tint = ma && mb ? way : ma ? 0 : 1;
-    u.uLo.value.copy(la.lo).lerp(lb.lo, tint);
-    u.uHi.value.copy(la.hi).lerp(lb.hi, tint);
-    u.uGround.value.copy(la.ground).lerp(lb.ground, tint);
-    const formed = smooth(0.25, 0.9, stage.form);
-    u.uMetal.value = ma || mb ? stage.fade * formed : 0;
-    u.uLoose.value = 1 - stage.fade * formed;
+    u.uLoose.value = 1 - formed;
 
     // Music: rings of light on the face, and a shiver through the metal.
     const sound = hearMusic(time);
@@ -507,12 +509,12 @@ export async function startLiquid(
       splash.push(strike);
     }
 
-    const seen = face > 0.5 && stage.fade > 0.05 && stage.form > 0.7;
-    if (wearing() !== reached && seen) {
+    const visible = face > 0.5 && stage.fade > 0.05 && stage.form > 0.7;
+    if (wearing() !== reached && visible) {
       reached = wearing();
       glitch = 1;
     }
-    if (earphones.frame(wearing(), delta, seen)) {
+    if (earphones.frame(wearing(), delta, visible)) {
       void play("grip", 0.3);
       ring();
       glitch = 0.8;
@@ -526,31 +528,13 @@ export async function startLiquid(
     const low = same || a.shape === "portrait" ? move : poseB;
     u.uFoot.value = low.y - low.s > -0.99 ? 0.34 : 0.02;
 
-    look.lerp(goal, toward(3.5, delta));
-    u.uLook.value.copy(look);
-
-    // The robot works only while it is on stage.
-    const bots =
-      (a.shape === "robot" ? 1 - mix : 0) + (b.shape === "robot" ? mix : 0);
-    if (robot && (a.shape === "robot" || (b.shape === "robot" && mix > 0))) {
-      const near = mix < 0.5 ? a : b;
-      const wish =
-        bots > 0.6 && stage.fade > 0.2
-          ? near.throttled
-            ? stage.throttle
-            : 1
-          : 0;
-      power += (wish - power) * toward(3, delta);
-      const pose = same ? move : a.shape === "robot" ? poseA : poseB;
-      robot.draw(time, delta, pose, power, look, pulse);
-      const loud = near.sound ? 0.16 * power * stage.fade : 0;
-      if (loud > 0.004 || humming) hum("saw", loud, 0.8 + power * 0.2);
-      humming = loud > 0.004;
-    } else if (humming) {
-      hum("saw", 0);
-      humming = false;
-      power = 0;
-    }
+    // The robot is heard only while it is on stage.
+    const loud =
+      near.shape === "robot" && near.sound && foundry.ready("robot")
+        ? 0.16 * power * stage.fade
+        : 0;
+    if (loud > 0.004 || humming) hum("saw", loud, 0.8 + power * 0.2);
+    humming = loud > 0.004;
 
     // Opening and closing the view of the real thing.
     if (stage.peek !== peeking) {
@@ -616,26 +600,17 @@ export async function startLiquid(
           ? requestIdleCallback(resolve, { timeout: 600 })
           : setTimeout(resolve, 60),
       );
-    // Downloads share the line; the slower work on them goes one by one.
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    const shapes = new Set(
-      [...kinds, ...scenes.keys()]
-        .map((index) => scenes[index])
-        .filter((scene) => solid(scene))
-        .map(({ shape }) => shape),
-    );
-    for (const shape of shapes)
-      if (shape !== "commits") new Image().src = `/img/objects/${shape}.webp`;
     // The loader is done by now, so nothing on it can stutter.
-    await new Promise((resolve) => setTimeout(resolve, 1700));
-    for (const shape of shapes) {
+    await new Promise((resolve) => setTimeout(resolve, 2600));
+    for (const index of [...kinds, ...scenes.keys()]) {
       if (stopped) return;
       await idle();
-      await cast(shape);
+      await prepare(index);
     }
-    await idle();
-    if (!stopped) await callRobot();
   })();
+
+  // What the page opens on has to be there when it opens.
+  await prepare(first);
 
   return {
     frame,
@@ -662,14 +637,13 @@ export async function startLiquid(
       relayout.disconnect();
       forgetTitles();
       earphones.stop();
-      robot?.stop();
+      foundry.close();
       for (const item of [world, flow, lens, picture1, flowFrom, flowTo]) {
         if (item instanceof WebGLRenderTarget) item.dispose();
         else item.stop();
       }
       for (const texture of [
-        ...reliefs.values(),
-        ...screens.values(),
+        ...seen.values(),
         cutTexture,
         depthTexture,
         nothing,

@@ -49,6 +49,7 @@ export function Robotics() {
               key={machine.id}
               className="act machine"
               data-act={machine.id}
+              data-plan={scenes[sceneIndex(machine.id)].plan}
               aria-labelledby={`title-${machine.id}`}
               style={own(machine.id)}
             >

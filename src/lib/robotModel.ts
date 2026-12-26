@@ -198,7 +198,7 @@ function wheelParts() {
 }
 
 export function buildRobot(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0xffb80f);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xd81206);
   const root = new Group();
   const body = new Group();
   root.add(body);
@@ -413,7 +413,7 @@ export function buildRobot(font: string): RobotModel {
 
 /** The rival: a low red drum spinner on two big wheels. `saw` is its drum. */
 export function buildRival(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe0301a);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe2e0da);
   const root = new Group();
   const body = new Group();
   root.add(body);

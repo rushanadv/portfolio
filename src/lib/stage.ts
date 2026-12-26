@@ -6,6 +6,8 @@ import { play, setTone, soundOn } from "./sound";
  * Scroll sets it on the home page; other pages pin it to a single scene.
  */
 export const stage = {
+  /** The page is the list of all work, so objects stand to the right of it. */
+  listed: false,
   from: 0,
   to: 0,
   mix: 0,
@@ -127,6 +129,7 @@ export function measureStage() {
     });
   }
   // Pages with one scene scroll as they like.
+  stage.listed = !!document.querySelector(".index");
   if (document.querySelector("[data-pin]")) stops.list = [];
   articles = [...document.querySelectorAll<HTMLElement>("[data-act]")].map(
     (element) => ({
