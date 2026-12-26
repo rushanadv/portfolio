@@ -219,6 +219,8 @@ export async function startLiquid(
 
   // Objects, pictures and the robot come in when they are near.
   const reliefs = new Map<string, Relief | null>();
+  /** An object that arrives while it is being looked at grows out of a drop. */
+  const late = { shape: "", grown: 1 };
   const cast = async (shape: string) => {
     if (reliefs.has(shape)) return;
     reliefs.set(shape, null);
@@ -229,6 +231,9 @@ export async function startLiquid(
           ? castYear(days.map(({ count }) => count))
           : await castObject(`/img/objects/${shape}.webp`),
       );
+      const { from, to, mix } = stage;
+      if (scenes[mix < 0.5 ? from : to].shape === shape)
+        Object.assign(late, { shape, grown: 0 });
     } catch {
       reliefs.delete(shape);
     }
@@ -442,6 +447,15 @@ export async function startLiquid(
     u.tFrom.value = relief(a);
     u.tTo.value = relief(b);
     u.uMix.value = smooth(0.1, 0.9, mix);
+    if (late.grown < 1 && stage.form > 0.25) {
+      late.grown = Math.min(1, late.grown + delta / 0.9);
+      const near = mix < 0.5 ? a : b;
+      if (near.shape === late.shape && (mix < 0.1 || mix > 0.9)) {
+        u.tFrom.value = nothing;
+        u.tTo.value = relief(near);
+        u.uMix.value = smooth(0, 1, late.grown);
+      }
+    }
     put(u.uPose.value, ma && mb ? move : ma ? poseA : poseB);
     const [la, lb] = [looks[from], looks[to]];
     const tint = ma && mb ? way : ma ? 0 : 1;
@@ -602,14 +616,25 @@ export async function startLiquid(
           ? requestIdleCallback(resolve, { timeout: 600 })
           : setTimeout(resolve, 60),
       );
-    await new Promise((resolve) => setTimeout(resolve, 2600));
-    for (const index of [...kinds, ...scenes.keys()]) {
+    // Downloads share the line; the slower work on them goes one by one.
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const shapes = new Set(
+      [...kinds, ...scenes.keys()]
+        .map((index) => scenes[index])
+        .filter((scene) => solid(scene))
+        .map(({ shape }) => shape),
+    );
+    for (const shape of shapes)
+      if (shape !== "commits") new Image().src = `/img/objects/${shape}.webp`;
+    // The loader is done by now, so nothing on it can stutter.
+    await new Promise((resolve) => setTimeout(resolve, 1700));
+    for (const shape of shapes) {
       if (stopped) return;
-      if (solid(scenes[index])) {
-        await idle();
-        await cast(scenes[index].shape);
-      }
+      await idle();
+      await cast(shape);
     }
+    await idle();
+    if (!stopped) await callRobot();
   })();
 
   return {
