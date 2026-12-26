@@ -37,7 +37,7 @@ export function lightStudio(
     tint = 1,
   ) => {
     const material = new MeshBasicMaterial({
-      color: new Color(light, light * tint, light * tint),
+      color: new Color(light, light * tint, light * tint * tint),
       map: map ?? null,
       side: DoubleSide,
     });
@@ -86,8 +86,8 @@ export function lightStudio(
       [-2, -9, 16, 2.5],
     ])
       lamp(0.004, x, y, 7, wide, high);
-  // One red lamp behind, for the edge.
-  lamp(5, 8, -2.5, -5, 1.2, 9, null, 0.06);
+  // One marigold lamp behind, for the edge.
+  lamp(5, 8, -2.5, -5, 1.2, 9, null, 0.55);
   const generator = new PMREMGenerator(renderer);
   const target = generator.fromScene(room, 0.004);
   generator.dispose();

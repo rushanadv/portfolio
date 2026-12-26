@@ -10,18 +10,20 @@ import { getGithubContributions } from "@/lib/githubContributions";
 import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import "./globals.css";
 
-const tektur = localFont({
-  src: "../../node_modules/@fontsource-variable/tektur/files/tektur-latin-standard-normal.woff2",
-  weight: "400 900",
-  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
-  variable: "--font-tektur",
+const poured = localFont({
+  src: "../../node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2",
+  // It has one weight and one width. This keeps browsers from faking others.
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "50% 150%" }],
+  variable: "--font-poured",
   display: "swap",
 });
 
-const mono = localFont({
-  src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
-  weight: "100 800",
-  variable: "--font-mono",
+const plain = localFont({
+  src: "../../node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2",
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+  variable: "--font-plain",
   display: "swap",
 });
 
@@ -48,7 +50,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#dcdddc" };
+export const viewport: Viewport = { themeColor: "#cbd5df" };
 
 // Refresh the commit landscape once an hour.
 export const revalidate = 3600;
@@ -60,7 +62,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${tektur.variable} ${mono.variable}`}
+      className={`${poured.variable} ${plain.variable}`}
       suppressHydrationWarning
     >
       <head>

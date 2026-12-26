@@ -33,7 +33,7 @@ function sceneOf({ pathname, hash }: URL) {
   return id === "work" ? site.projects[0].slug : id || "hero";
 }
 
-/** Takes the page somewhere, for the dial. */
+/** Takes the page somewhere, for the cord. */
 let travel: (y: number, glide: boolean) => void = () => {};
 export const tuneTo = (y: number, glide: boolean) => travel(y, glide);
 
@@ -77,7 +77,7 @@ export function Experience({
         if (document.querySelector("dialog[open]")) return false;
         if (data.event.type !== "wheel") return true;
         if (!lock.wheel(data.deltaY, data.event as WheelEvent)) return false;
-        if (lock.slow()) data.deltaY *= 0.7;
+        if (lock.slow()) data.deltaY *= 0.9;
         return true;
       },
     });
@@ -153,7 +153,7 @@ export function Experience({
     };
     document.addEventListener("pointerover", hover);
 
-    // Every link inside the site turns the page with the same smear.
+    // Every link inside the site turns the page with the same pour.
     let late = 0;
     const turn = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.("a");

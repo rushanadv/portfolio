@@ -203,7 +203,7 @@ export function makeWire(
       // White, as the earphones are, wherever he wears them.
       const { ground, ink } =
         scenes[index].shape === "portrait"
-          ? { ground: "#0c0c0e", ink: "#f7f5f0" }
+          ? { ground: "#0a101c", ink: "#f7f5f0" }
           : scenes[index];
       pen.lineCap = "round";
       // The colour below keeps it readable on top of an object.

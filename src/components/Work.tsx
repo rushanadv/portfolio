@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { scenes, sceneIndex } from "@/content/scenes";
-import { groups, site } from "@/content/site";
+import { site } from "@/content/site";
 import { LookInside } from "./LookInside";
 import { Roll } from "./Roll";
 
@@ -22,11 +22,8 @@ export function Work() {
         ))}
       </div>
       <div className="work-stage">
-        {site.projects.map((project, i) => {
+        {site.projects.map((project) => {
           const scene = scenes[sceneIndex(project.slug)];
-          const group = groups.find(({ projects }) =>
-            projects.includes(project),
-          )!;
           return (
             <article
               key={project.slug}
@@ -42,10 +39,6 @@ export function Work() {
               }
             >
               <p className="act-origin">
-                <span className="channel">
-                  {String(i + 1).padStart(2, "0")}
-                  <span aria-hidden="true"> / {site.projects.length}</span>
-                </span>
                 <span className="tag" data-kind={project.origin.kind}>
                   {project.origin.kind}
                 </span>
@@ -53,10 +46,6 @@ export function Work() {
                   {project.origin.label}
                   {project.origin.detail && `, ${project.origin.detail}`}
                 </span>
-                <a className="link act-group" href="#choose">
-                  {group.title}, {group.projects.indexOf(project) + 1} of{" "}
-                  {group.projects.length}
-                </a>
               </p>
               <Link
                 className="act-card"

@@ -503,7 +503,7 @@ export async function startArena(
       [-0.7, 1.15],
     ],
     1.75,
-    0xe3210f,
+    0xffb000,
   );
   const foe = enlist(
     "rival",
@@ -639,7 +639,7 @@ export async function startArena(
         fx * 3 + spread(8),
         3 + Math.random() * 6,
         fz * 3 + spread(8),
-        i % 3 ? 0xf3efe9 : 0xe3210f,
+        i % 3 ? 0xf3efe9 : 0xffb000,
         0.16 + Math.random() * 0.2,
         0.9 + Math.random() * 0.9,
       );

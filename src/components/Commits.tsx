@@ -34,7 +34,8 @@ export function Commits({ calendar }: { calendar: ContributionCalendar }) {
         </h2>
         <div className="commits-notes">
           <p>
-            Every bar is one day, oldest on the left. The red one is my busiest.
+            Every bar is one day, oldest on the left. The yellow one is my
+            busiest.
           </p>
           <p>
             Longest streak: {longestStreak} days.

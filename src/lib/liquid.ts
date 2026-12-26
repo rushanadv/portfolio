@@ -15,7 +15,7 @@ import {
   WebGLRenderTarget,
   type IUniform,
 } from "three";
-import { kinds, scenes, type Pose, type Scene } from "@/content/scenes";
+import { scenes, type Pose, type Scene } from "@/content/scenes";
 import { site } from "@/content/site";
 import type { ContributionDay } from "./contributionData";
 import { makeEarphones } from "./earphones";
@@ -168,7 +168,7 @@ export async function startLiquid(
   let tall = false;
   const foundry = openFoundry(renderer, {
     counts: days.map(({ count }) => count),
-    font: getComputedStyle(root).getPropertyValue("--tektur"),
+    font: getComputedStyle(root).getPropertyValue("--poured"),
     person: cutTexture,
     small,
   });
@@ -316,12 +316,7 @@ export async function startLiquid(
     const pose = { r: 0, ...scene[tall ? "tall" : "wide"] };
     if (stage.listed && !tall)
       Object.assign(pose, { x: 0.46, y: 0.2, s: pose.s * 0.7 });
-    if (scene.stir === "lift") pose.y += Math.sin(time * 0.9) * 0.028;
-    else if (scene.stir === "glide") {
-      pose.x += Math.sin(time * 0.5) * 0.03;
-      pose.y += Math.sin(time * 0.8) * 0.035;
-      pose.r += Math.sin(time * 0.6) * 0.07;
-    } else if (solidOf(scene) && !scene.halo && scene.shape !== "commits")
+    if (solidOf(scene) && !scene.halo && scene.shape !== "commits")
       pose.y += Math.sin(time * 0.7) * 0.01;
     return pose;
   };
@@ -356,7 +351,7 @@ export async function startLiquid(
     const { ground, ink } = looks[index];
     u[`uGround${name}`].value.copy(ground);
     u[`uInk${name}`].value.copy(ink);
-    // Colours that change in place, without a smear.
+    // Colours that change in place, without a pour.
     if (soft) u[`uGround${name}`].value.lerp(looks[stage.to].ground, soft);
     if (!titles.has(index))
       titles.set(index, stage.station ? null : drawTitle(scene.id, ratio));
@@ -437,17 +432,17 @@ export async function startLiquid(
       const wanted = part * formed;
       let drawn = false;
       if (shape && wanted > 0.001) {
-        const yaw = (scene.yaw ?? 0) + (scene.halo ? 0.12 : spin);
-        const tip = scene.halo ? -1.24 : (scene.tip ?? 0);
         drawn = foundry.draw(side, shape, time, delta, {
-          pose: scene.halo ? { ...pose, r: 0.2 } : pose,
+          pose,
           yaw:
-            yaw +
-            look.x * (scene.halo ? 0.12 : 0.36) +
+            (scene.yaw ?? 0) +
+            spin +
+            look.x * 0.36 +
             Math.sin(time * 0.4) * 0.07,
-          tip: tip - look.y * (scene.halo ? 0.06 : 0.14),
+          tip: (scene.tip ?? 0) - look.y * 0.14,
           power,
           kick: pulse,
+          look,
         });
       }
       grown[side] = drawn ? Math.min(1, grown[side] + delta / 1.1) : 0;
@@ -602,7 +597,7 @@ export async function startLiquid(
       );
     // The loader is done by now, so nothing on it can stutter.
     await new Promise((resolve) => setTimeout(resolve, 2600));
-    for (const index of [...kinds, ...scenes.keys()]) {
+    for (const index of scenes.keys()) {
       if (stopped) return;
       await idle();
       await prepare(index);

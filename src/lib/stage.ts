@@ -32,12 +32,7 @@ export const stage = {
   entered: false,
 };
 
-/** The scene of the choice, the object it shows, and the one the visitor points at. */
-const choose = sceneIndex("choose");
-let choice = choose;
-let wish = choose;
-let swap: { from: number; to: number; at: number } | null = null;
-/** The scenes in scroll order, whichever object the choice shows. */
+/** The place in the scroll order. */
 const road = { from: 0, to: 0, mix: 0 };
 
 let t = 0;
@@ -184,7 +179,7 @@ export function measureStage() {
 const current = () =>
   jump ? (stage.mix < 0.5 ? jump.from : jump.to) : Math.round(t);
 
-/** Every scene of the page and where it is complete, for the dial. */
+/** Every scene of the page and where it is complete, for the cord. */
 export const stations = () =>
   marks.map(({ index, end }) => ({ index, id: scenes[index].id, y: end }));
 /** Where the page is among them. */
@@ -244,39 +239,6 @@ export function loosen(loose: boolean) {
   stage.formTarget = loose ? 0.12 : 1;
 }
 
-/** Shows the object of one kind of work on the screen that offers the three. */
-export function chooseKind(id: string) {
-  wish = sceneIndex(id);
-}
-
-/** Changes the object of the choice. Scrolling and page turns wait for it, and hurry it. */
-function swapChoice(delta: number, now: number) {
-  if (!swap && wish !== choice) {
-    const there = !jump && pinned === null && Math.abs(t - choose) < 0.002;
-    if (there) {
-      swap = { from: choice, to: wish, at: 0 };
-      void play("morph", 0.3);
-    } else if (Math.abs(t - choose) >= 1) choice = wish;
-  }
-  if (!swap) return false;
-  const hurry =
-    jump || wish !== swap.to || Math.abs(target - choose) > 0.002 ? 3 : 1;
-  swap.at = Math.min(1, swap.at + (delta / 0.68) * hurry);
-  if (jump) jump.at = now;
-  stage.from = swap.from;
-  stage.to = swap.to;
-  stage.mix = smooth(0, 1, swap.at);
-  stage.sweep = 0;
-  road.from = road.to = choose;
-  road.mix = 0;
-  if (swap.at === 1) {
-    choice = stage.from = swap.to;
-    stage.mix = 0;
-    swap = null;
-  }
-  return true;
-}
-
 /** Called by the frame loop. Returns nothing: every reader looks at `stage`. */
 export function updateStage(delta: number, now: number) {
   const y = window.scrollY;
@@ -297,10 +259,7 @@ export function updateStage(delta: number, now: number) {
     target = pinned;
   }
 
-  const swapped = swapChoice(delta, now);
-  if (swapped) {
-    // The page waits.
-  } else if (jump) {
+  if (jump) {
     const progress = clamp((now - jump.at) / 960);
     const { done } = jump;
     stage.from = jump.from;
@@ -323,13 +282,9 @@ export function updateStage(delta: number, now: number) {
     stage.mix = t - stage.from;
     stage.sweep = stage.from === stage.to ? 0 : stage.mix;
   }
-  if (!swapped) {
-    road.from = stage.from;
-    road.to = stage.to;
-    road.mix = stage.mix;
-    if (stage.from === choose) stage.from = choice;
-    if (stage.to === choose) stage.to = choice;
-  }
+  road.from = stage.from;
+  road.to = stage.to;
+  road.mix = stage.mix;
   stage.form += (stage.formTarget - stage.form) * (1 - Math.exp(-5 * delta));
 
   // The header steps aside while the visitor reads down a text section.

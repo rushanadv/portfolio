@@ -1,6 +1,7 @@
 import {
   Color,
   DirectionalLight,
+  type Group,
   HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -14,12 +15,14 @@ import {
   type WebGLRenderer,
 } from "three";
 import type { Pose } from "@/content/scenes";
+import { makeChoir } from "./choir";
+import type { Sculpture } from "./parts";
 import { mixMetals, sculpt } from "./sculptures";
 import { lightStudio } from "./studio";
 
 interface Cast {
   world: Scene;
-  body: NonNullable<Awaited<ReturnType<typeof sculpt>>>;
+  body: { root: Group; size: number; tick?: Sculpture["tick"] };
   light: WebGLRenderTarget;
 }
 
@@ -31,6 +34,8 @@ export interface Stand {
   tip: number;
   power: number;
   kick: number;
+  /** Where the visitor looks. */
+  look: { x: number; y: number };
 }
 
 /**
@@ -39,9 +44,15 @@ export interface Stand {
  */
 export function openFoundry(
   renderer: WebGLRenderer,
-  options: { counts: number[]; font: string; person: Texture; small: boolean },
+  options: {
+    counts: number[];
+    font: string;
+    person: Texture;
+    small: boolean;
+  },
 ) {
   const metals = mixMetals();
+  const choir = makeChoir(metals.cream);
   const camera = new PerspectiveCamera(28, 1, 0.1, 40);
   camera.position.z = 1 / Math.tan((14 * Math.PI) / 180);
   const target = () =>
@@ -73,7 +84,10 @@ export function openFoundry(
     const ready = begun.get(shape);
     if (ready) return ready;
     const work = (async () => {
-      const body = await sculpt(shape, metals, options);
+      const body =
+        shape === "halo"
+          ? { root: choir.root, size: 1 }
+          : await sculpt(shape, metals, options);
       if (closed || !body) return;
       const world = new Scene();
       world.add(body.root);
@@ -82,7 +96,7 @@ export function openFoundry(
       world.environment = light.texture;
       const key = new DirectionalLight(0xffffff, 2.2);
       key.position.set(-3, 5, 6);
-      const rim = new DirectionalLight(new Color(1, 0.12, 0.06), 1.2);
+      const rim = new DirectionalLight(new Color(1, 0.62, 0.12), 1.3);
       rim.position.set(5, 1.5, -5);
       world.add(key, rim);
       await renderer.compileAsync(world, camera).catch(() => {});
@@ -108,19 +122,21 @@ export function openFoundry(
       shape: string,
       time: number,
       delta: number,
-      { pose, yaw, tip, power, kick }: Stand,
+      { pose, yaw, tip, power, kick, look }: Stand,
     ) {
       const made = done.get(shape);
       if (!made) return false;
       const { root, tick } = made.body;
       const x = pose.x * camera.aspect;
       root.position.set(x, pose.y, 0);
-      root.rotation.set(tip, yaw, pose.r ?? 0, "ZXY");
       root.scale.setScalar(pose.s * made.body.size);
       if (shape === "halo") {
         card.position.set(x, pose.y, 0);
         card.scale.setScalar(pose.s);
-      }
+        // As wide as the screen allows, with room for what is on it.
+        const room = (camera.aspect * 0.97 - Math.abs(x)) / pose.s;
+        choir.turn(time, delta, Math.min(0.88, room / 1.08), look, kick);
+      } else root.rotation.set(tip, yaw, pose.r ?? 0, "ZXY");
       tick?.(time, delta, power, kick);
       renderer.setRenderTarget(shots[side]);
       renderer.setClearColor(0, 0);
@@ -136,6 +152,7 @@ export function openFoundry(
         );
         light.dispose();
       }
+      choir.paint.dispose();
       for (const metal of Object.values(metals)) metal.dispose();
       shots.A.dispose();
       shots.B.dispose();

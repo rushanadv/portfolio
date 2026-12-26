@@ -2,11 +2,11 @@
 
 import { gsap } from "gsap";
 import { useEffect, useRef, useState } from "react";
-import { red, scenes, sceneIndex } from "@/content/scenes";
+import { gold, scenes, sceneIndex } from "@/content/scenes";
 import { site } from "@/content/site";
 import { loaded, loadProgress, reveal } from "@/lib/loading";
 
-const [first, last] = site.name.toUpperCase().split(" ");
+const [first, last] = site.name.split(" ");
 const letters = first + last;
 const count = letters.length;
 
@@ -147,9 +147,9 @@ function layPaint(canvas: HTMLCanvasElement) {
       // One pool at a time: the next wells up as the last one reaches the corners.
       const age = clamp((progress * (turns + 0.35) - (i - 1)) / 1.25);
       if (!age) break;
-      // Red runs ahead of every pool, as its wet edge.
+      // Marigold runs ahead of every pool, as its wet edge.
       for (const [colour, size] of [
-        [red.ground, ease(age) * 1.04 + 0.012],
+        [gold.ground, ease(age) * 1.04 + 0.012],
         [sheets[i].ground, ease(age)],
       ] as const) {
         context.fillStyle = colour;

@@ -5,41 +5,33 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { site } from "@/content/site";
+import { sign } from "@/lib/signature";
 import {
   armSound,
-  readLevel,
+  music,
   setSound,
   soundOn,
   subscribeSound,
 } from "@/lib/sound";
 import { Roll } from "./Roll";
-import { Dial } from "./Dial";
+import { Cord } from "./Cord";
 import { tuneTo } from "./Experience";
 import { MusicButtons } from "./Music";
 
 function SoundToggle() {
   const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
-  const bars = useRef<HTMLSpanElement>(null);
+  const drop = useRef<HTMLSpanElement>(null);
   useEffect(armSound, []);
   useEffect(() => {
     if (!on) return;
-    const element = bars.current!;
-    const tick = (time: number) => {
-      const level = readLevel();
-      [...element.children].forEach((bar, i) => {
-        const height =
-          0.12 +
-          level *
-            1.6 *
-            Math.sin(((i + 0.5) / 16) * Math.PI) *
-            (0.55 + 0.45 * Math.sin(time * (5 + (i % 5) * 1.7) + i * 1.3));
-        (bar as HTMLElement).style.scale = `1 ${Math.min(1, height)}`;
-      });
+    const element = drop.current!;
+    const tick = () => {
+      element.style.scale = (0.75 + music.bass * 0.75).toFixed(3);
     };
     gsap.ticker.add(tick);
     return () => {
       gsap.ticker.remove(tick);
-      for (const bar of element.children) (bar as HTMLElement).style.scale = "";
+      element.style.scale = "";
     };
   }, [on]);
   return (
@@ -50,11 +42,7 @@ function SoundToggle() {
       aria-pressed={on}
       onClick={() => setSound(!on)}
     >
-      <span ref={bars} className="sound-bars" aria-hidden="true">
-        {Array.from({ length: 16 }, (_, i) => (
-          <i key={i} />
-        ))}
-      </span>
+      <span ref={drop} className="sound-drop" aria-hidden="true" />
       <span>Sound {on ? "on" : "off"}</span>
     </button>
   );
@@ -67,7 +55,7 @@ const links = [
   { href: "/#contact", label: "Contact" },
 ];
 
-/** A tab on the edge of the screen. Its links are always one press away. */
+/** The page floods from its corner, and the links are in it. */
 function Menu() {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
@@ -91,8 +79,8 @@ function Menu() {
   return (
     <details ref={menu} className="menu">
       <summary>
-        <span aria-hidden="true" className="menu-dots" />
-        Menu
+        <span className="menu-open">Menu</span>
+        <span className="menu-close">Close</span>
       </summary>
       <nav
         aria-label="Main"
@@ -119,28 +107,38 @@ function Menu() {
   );
 }
 
+/** His own signature, as the pen on the last screen writes it. */
+const { ink } = sign();
+const name = ink
+  .filter((_, i) => i % 4 === 0 || ink[i].down || ink[i + 1]?.down)
+  .map(
+    ({ x, y, down }) => `${down ? "M" : "L"}${Math.round(x)} ${Math.round(y)}`,
+  )
+  .join("")
+  .replace(/^L/, "M");
+
 export function Header() {
   const pathname = usePathname();
+  const game = pathname === "/robot";
   return (
     <header className="header">
-      <Link href="/" className="header-name">
-        {site.name}
+      <Link href="/" className="header-name" aria-label={site.name}>
+        <svg viewBox="-110 -310 1320 420" aria-hidden="true">
+          <path d={name} />
+        </svg>
       </Link>
-      <div className="panel">
-        {pathname === "/" && <Dial to={tuneTo} />}
+      <div className="tools">
         <SoundToggle />
         {/* The game has the screen to itself. */}
-        {pathname !== "/robot" && <MusicButtons className="header-music" />}
-      </div>
-      <div className="edge">
-        <Menu />
-        {pathname !== "/robot" && (
-          <Link href="/#contact" className="edge-write">
-            Write to me
-            <span aria-hidden="true">+</span>
+        {!game && <MusicButtons className="header-music" />}
+        {!game && (
+          <Link href="/#contact" className="header-write">
+            <Roll>Write to me</Roll>
           </Link>
         )}
+        <Menu />
       </div>
+      {pathname === "/" && <Cord to={tuneTo} />}
     </header>
   );
 }

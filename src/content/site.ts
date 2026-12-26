@@ -394,19 +394,11 @@ export const site = {
   projects,
 };
 
-/** The three ways into the work, in the order the projects are in. */
+/** The three kinds of work, in the order the projects are in. */
 export const groups = [
-  { title: "Startup", kind: "Startup", scene: "choose" },
-  {
-    title: "Personal projects",
-    kind: "Personal build",
-    scene: "choose-personal",
-  },
-  {
-    title: "Hackathon projects",
-    kind: "Hackathon prototype",
-    scene: "choose-hackathon",
-  },
+  { title: "Startup", kind: "Startup" },
+  { title: "Personal projects", kind: "Personal build" },
+  { title: "Hackathon projects", kind: "Hackathon prototype" },
 ].map((group) => ({
   ...group,
   projects: projects.filter(({ origin }) => origin.kind === group.kind),

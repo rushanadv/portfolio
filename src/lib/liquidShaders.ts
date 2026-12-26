@@ -44,7 +44,7 @@ const layer = (side: "A" | "B") => /* glsl */ `
 `;
 
 /**
- * The whole picture: two scenes with a smear between them, and in front of it
+ * The whole picture: two scenes with a pour between them, and in front of it
  * the sculptures, one of which is always melting into the next.
  */
 export const worldShader = (taps: number) => /* glsl */ `
@@ -61,7 +61,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     float smoke = noise(vec2(p.x * 0.7 - uTime * 0.03, p.y * 1.5 + uTime * 0.04)) * 0.6 + noise(p * 2.3 + uTime * 0.05) * 0.4;
     float dark = 1.0 - smoothstep(0.05, 0.5, bright);
     vec3 c = ground * mix(0.84 + 0.16 * lamp, 1.0, dark);
-    return c + dark * (lamp * (0.105 + 0.05 * (smoke - 0.5)));
+    return c + dark * lamp * (0.105 + 0.05 * (smoke - 0.5)) * vec3(0.72, 0.98, 1.45);
   }
 
   /** Letters are cut from brushed steel, and a light runs over them. */
@@ -138,7 +138,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     return pow(x, vec3(1.0 / 2.2));
   }
 
-  /** The sculptures. One melts away in lanes and drops while the next one runs together. */
+  /** The sculptures. One melts and runs down while the next one runs together. */
   vec3 metal(vec3 c, vec2 p, out float body) {
     body = 0.0;
     float a = 4.0 * uShowA * (1.0 - uShowA);
@@ -149,11 +149,11 @@ export const worldShader = (taps: number) => /* glsl */ `
     u += 0.0009 * vec2(sin(p.y * 13.0 + uTime * 2.0), cos(p.x * 11.0 + uTime * 1.7)) * uPulse * 3.0;
     float grain = 0.5, lane = 0.0;
     if (melt > 0.001) {
-      lane = noise(vec2(p.y * 4.5 + 3.0, uTime * 0.35)) * 0.6 + noise(vec2(p.y * 17.0, uTime * 0.5 + p.x)) * 0.4 - 0.5;
-      float drip = noise(vec2(p.x * 6.0, uTime * 0.3));
-      u.x += lane * melt * 0.30;
-      u.y += drip * drip * melt * 0.16;
-      grain = noise(vec2(p.x * 2.4 + lane * 2.0, p.y * 3.4) + uTime * 0.15) * 0.65 + noise(vec2(p.x * 6.0, p.y * 9.0)) * 0.35;
+      lane = noise(vec2(p.x * 4.5 + 3.0, uTime * 0.3)) * 0.6 + noise(vec2(p.x * 13.0, uTime * 0.4 + p.y)) * 0.4 - 0.5;
+      // It sags and runs, faster in some places than in others.
+      u.y += (lane * 0.42 + 0.12) * melt;
+      u.x += sin(p.y * 7.0 + lane * 5.0) * melt * 0.012;
+      grain = noise(vec2(p.x * 3.4, p.y * 1.7 + lane * 2.0) + uTime * 0.15) * 0.65 + noise(vec2(p.x * 8.0, p.y * 4.0)) * 0.35;
       grain = clamp((grain - 0.22) / 0.56, 0.0, 1.0) * 0.96 + 0.02;
     }
     // Its shadow falls on the wall, and its light spills into the dark.
@@ -189,6 +189,13 @@ export const worldShader = (taps: number) => /* glsl */ `
     return c;
   }
 
+  /** One run of paint per step, each as long as it likes, with a round end. */
+  float drip(float x, float seed) {
+    float at = fract(x) * 2.0 - 1.0;
+    float far = 0.25 + 0.75 * hash(vec2(floor(x), seed));
+    return far * pow(1.0 - at * at, 0.42);
+  }
+
   uniform sampler2D tScreen;
   uniform float uOpen, uScreen;
   uniform vec2 uHole;
@@ -216,14 +223,12 @@ export const worldShader = (taps: number) => /* glsl */ `
     if (uSweep <= 0.0) base = layerA(vUv);
     else if (uSweep >= 1.0) base = layerB(vUv);
     else {
-      // The next scene is pulled across like paint, in lanes that run ahead and stay behind.
+      // The next scene pours down like paint, in runs that hurry ahead and hang back.
       float bell = sin(3.14159 * uSweep);
-      float lane = noise(vec2(vUv.y * 2.6 + 3.0, uSweep * 1.4)) * 0.50
-        + noise(vec2(vUv.y * 8.0 + vUv.x * 0.7, uSweep * 2.2 + 5.0)) * 0.30
-        + noise(vec2(vUv.y * 27.0 + vUv.x * 1.3, uSweep * 2.6)) * 0.14
-        + noise(vec2(vUv.y * 90.0, uSweep * 3.0)) * 0.06;
-      float front = mix(1.6, -0.6, uSweep) + (lane - 0.5) * 1.9 * bell;
-      float d = vUv.x - front;
+      float runs = max(max(drip(p.x * 1.15 + 0.3, 3.0), drip(p.x * 2.1 + 5.2, 7.0) * 0.82), drip(p.x * 4.3 + 1.7, 11.0) * 0.5);
+      float lane = 1.0 - clamp(runs * 0.78 + noise(vec2(p.x * 1.3 + 3.0, uSweep)) * 0.3, 0.0, 1.0);
+      float front = mix(1.6, -0.6, uSweep) + (lane - 0.5) * 1.5 * bell;
+      float d = vUv.y - front;
       float turn = smoothstep(-0.018, 0.018, d);
       float pull = exp(-abs(d) * 4.2) * bell;
       vec4 a = vec4(0.0), b = vec4(0.0);
@@ -232,14 +237,14 @@ export const worldShader = (taps: number) => /* glsl */ `
         // Stretched much more than blurred, so it stays wet and sharp.
         float k = 0.72 + 0.28 * (float(i) + jitter) / ${taps}.0;
         float x = pull * 0.5 * k;
-        if (turn < 0.995) a += layerA(vec2(vUv.x + x, vUv.y));
-        if (turn > 0.005) b += layerB(vec2(vUv.x - x, vUv.y));
+        if (turn < 0.995) a += layerA(vec2(vUv.x, vUv.y + x));
+        if (turn > 0.005) b += layerB(vec2(vUv.x, vUv.y - x));
       }
       base = mix(a, b, turn) / ${taps}.0;
-      // A lip of liquid metal runs along the front.
+      // The edge is molten metal: bright steel, with marigold heat in it.
       float lip = exp(-d * d * 1500.0) * bell;
       vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + lane * 2.6 + d * 9.0));
-      base.rgb = mix(base.rgb, mix(vec3(dot(film, vec3(0.333))), film, 0.42) * 0.6 + 0.4, lip * 0.75);
+      base.rgb = mix(base.rgb, mix(vec3(0.35 + 0.65 * film.g), vec3(1.0, 0.66, 0.1), 0.3 + 0.5 * film.r), lip * 0.75);
       base.rgb *= 1.0 - 0.45 * exp(-max(d, 0.0) * 26.0) * step(0.0, d) * bell * (1.0 - lip);
       // Wet paint catches the light where it is thickest.
       base.rgb += (lane - 0.5) * pull * 0.5;
@@ -264,14 +269,13 @@ export const flowShader = /* glsl */ `
     vec2 old = texture2D(tFlow, vUv).xy;
     vec2 v = texture2D(tFlow, vUv - old * 0.012).xy * uKeep;
     vec2 d = (vUv - uAt) * vec2(uAspect, 1.0);
-    // Wider than tall: it tears in lanes, as the smear does.
-    float near = exp(-dot(d * vec2(0.8, 1.7), d * vec2(0.8, 1.7)) / uSize);
+    float near = exp(-dot(d, d) * 1.4 / uSize);
     v += uPush * near;
     gl_FragColor = vec4(clamp(v, -1.0, 1.0), 0.0, 1.0);
   }
 `;
 
-/** Tears the finished picture where it was pushed, and splits its colours there. */
+/** Stirs the finished picture where it was pushed. */
 export const lensShader = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
@@ -283,10 +287,10 @@ export const lensShader = /* glsl */ `
     float keep = texture2D(tWorld, vUv).a;
     float force = length(push);
     push *= 1.0 - keep;
-    float lane = noise(vec2(vUv.y * 46.0, uTime * 0.7 + vUv.x * 2.0)) - 0.5;
-    float curl = noise(vUv * vec2(uAspect, 1.0) * 9.0 + uTime * 0.3) - 0.5;
-    vec2 tear = vec2(push.x * (0.13 + lane * 0.20) + push.y * curl * 0.14, push.y * 0.07 + push.x * curl * 0.07);
-    vec2 split = vec2(length(push) * 0.012 + uVelocity * 0.0035 * (1.0 - keep), 0.0);
+    // Stirred like thick paint: it follows the hand and curls at the sides.
+    float curl = noise(vUv * vec2(uAspect, 1.0) * 6.0 + uTime * 0.25) - 0.5;
+    vec2 tear = push * 0.15 + vec2(-push.y, push.x) * curl * 0.3;
+    vec2 split = push * 0.006 + vec2(0.0, uVelocity * 0.003 * (1.0 - keep));
     vec3 c = vec3(
       texture2D(tWorld, vUv - tear - split).r,
       texture2D(tWorld, vUv - tear).g,

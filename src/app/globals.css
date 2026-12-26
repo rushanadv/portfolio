@@ -41,19 +41,11 @@
 
 @layer base {
   :root {
-    --ground: #0c0c0e;
-    --ink: #f0f0ee;
-    --red: #e3210f;
+    --ground: #0a101c;
+    --ink: #eef2f6;
+    --gold: #ffae00;
+    --deep: #0a101c;
     --edge: clamp(1.1rem, 4.6vw, 5rem);
-    /* The one shape of the site: a rectangle with a corner cut off. */
-    --cut: polygon(
-      0 0,
-      calc(100% - 0.8rem) 0,
-      100% 0.8rem,
-      100% 100%,
-      0.8rem 100%,
-      0 calc(100% - 0.8rem)
-    );
     --out: cubic-bezier(0.16, 1, 0.3, 1);
     --display: clamp(3.6rem, 13.2vw, 15rem);
     --lead: clamp(1.2rem, 1.75vw, 1.75rem);
@@ -61,10 +53,10 @@
   html {
     background: var(--ground);
     color: var(--ink);
-    --mono: var(--font-mono), ui-monospace, Menlo, monospace;
-    --tektur: var(--font-tektur), "Arial Narrow", Arial, sans-serif;
-    font-family: var(--mono);
-    font-size: 93.75%;
+    --plain: var(--font-plain), Arial, sans-serif;
+    --poured: var(--font-poured), "Arial Black", Arial, sans-serif;
+    font-family: var(--plain);
+    font-size: 100%;
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
@@ -101,7 +93,6 @@
     h2,
     h3,
     .hero-name,
-    .choose-name,
     .commits-total,
     .loader-count,
     .station-song,
@@ -116,8 +107,7 @@
     .field-row input,
     .field-row textarea
   ) {
-    font-family: var(--tektur);
-    text-transform: uppercase;
+    font-family: var(--poured);
   }
   .field-row :is(input, textarea),
   .footer-mail {
@@ -281,21 +271,20 @@
     font-size: 0.9375rem;
     font-weight: 700;
     line-height: 1.2;
-    text-transform: uppercase;
-    clip-path: var(--cut);
+    border-radius: 99rem;
     transition:
       scale 0.3s var(--out),
       background 0.3s;
   }
   @media (hover: hover) {
     .button:hover {
-      background: var(--red);
-      color: #fff;
+      background: var(--gold);
+      color: var(--deep);
     }
   }
   .button:focus-visible {
-    background: var(--red);
-    color: #fff;
+    background: var(--gold);
+    color: var(--deep);
   }
   .button:active {
     scale: 0.97;
@@ -321,6 +310,7 @@
     line-height: 1.2;
     letter-spacing: -0.01em;
     white-space: nowrap;
+    border-radius: 99rem;
     box-shadow: inset 0 0 0 1.5px var(--ink);
     transition: scale 0.3s var(--out);
   }
@@ -403,170 +393,62 @@
       translate 0.6s var(--out),
       opacity 0.5s 0.5s;
   }
-  [data-away] .header:not(:focus-within) :is(.header-name, .panel) {
+  [data-away] .header:not(:focus-within) :is(.header-name, .tools) {
     translate: 0 -8rem;
   }
-  .header :is(a, button, summary, nav, .dial) {
+  .header :is(a, button, summary, nav, input) {
     pointer-events: auto;
   }
   .header-name {
     position: absolute;
-    top: 1.6rem;
-    left: var(--edge);
-    padding-block: 0.4rem;
-    font-weight: 700;
-    text-transform: uppercase;
+    top: 0.9rem;
+    left: calc(var(--edge) - 0.4rem);
     transition: translate 0.6s var(--out);
   }
-  /* One instrument at the top: it tunes the page, the sound and the song. */
-  .panel {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    display: flex;
-    gap: 2px;
-    margin-left: 0;
-    transform: translateX(-50%);
-    color: #f0f0ee;
-    --ink: #f0f0ee;
-    --ground: #17171a;
-    transition: translate 0.6s var(--out);
-  }
-  .panel > * {
-    height: 4.3rem;
-    background: linear-gradient(#0c0c0e, #212124);
-    box-shadow:
-      inset 0 -1px 0 rgb(255 255 255 / 0.2),
-      inset 1px 0 0 rgb(255 255 255 / 0.07);
-  }
-  .panel > :first-child {
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% 100%,
-      0.9rem 100%,
-      0 calc(100% - 0.9rem)
-    );
-  }
-  .panel > :last-child {
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(100% - 0.9rem),
-      calc(100% - 0.9rem) 100%,
-      0 100%
-    );
-  }
-  .dial {
-    position: relative;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: 0.2rem;
-    width: clamp(12rem, 25vw, 24rem);
-  }
-  .dial input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .dial-band {
-    position: relative;
-    width: 100%;
-    height: 1.7rem;
-    cursor: ew-resize;
-    touch-action: none;
-    overflow: hidden;
-    /* Tall marks are stations. The band moves, the needle stands still. */
-    mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
-  }
-  .dial-band::before,
-  .dial-band::after {
-    content: "";
-    position: absolute;
-    left: calc(50% - 1px - 56px * 40);
-    width: calc(56px * 80);
-    translate: var(--at, 0) 0;
-    background: repeating-linear-gradient(
-      90deg,
-      #f0f0ee 0 2px,
-      transparent 2px var(--every)
-    );
-  }
-  .dial-band::before {
-    --every: 56px;
-    inset-block: 0.1rem 0.35rem;
-  }
-  .dial-band::after {
-    --every: 5.6px;
-    inset-block: 0.65rem 0.35rem;
-    opacity: 0.45;
-  }
-  .dial::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: calc(50% - 1.5px);
-    width: 3px;
-    height: 2.35rem;
-    background: var(--red);
-    box-shadow: 0 0 14px var(--red);
-    pointer-events: none;
-  }
-  .dial:has(:focus-visible) {
-    outline: 2px solid #f0f0ee;
-    outline-offset: -4px;
-  }
-  .dial p {
-    font-size: 0.8125rem;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  .dial p span {
+  .header-name svg {
     display: block;
-    animation: tuned 0.4s var(--out);
+    width: 8.6rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 15;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  @keyframes tuned {
-    from {
-      opacity: 0;
-      filter: blur(8px);
-      translate: 0.8rem 0;
-    }
-  }
-  .sound {
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: 0.35rem;
-    width: 8rem;
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-  .sound-bars {
+  .tools {
+    position: absolute;
+    top: 1.1rem;
+    right: var(--edge);
     display: flex;
     align-items: center;
-    gap: 2px;
-    height: 1.55rem;
+    gap: 1.5rem;
+    transition: translate 0.6s var(--out);
   }
-  .sound-bars i {
-    width: 2px;
-    height: 100%;
-    background: var(--red);
-    scale: 1 0.08;
-    transition: scale 0.4s var(--out);
+  .header-write {
+    padding-block: 0.6rem;
   }
-  .sound[aria-pressed="true"] i {
-    transition: none;
+  .sound {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    white-space: nowrap;
+  }
+  .sound-drop {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .sound[aria-pressed="false"] .sound-drop {
+    background: none;
+    box-shadow: inset 0 0 0 2px currentColor;
   }
   .header-music {
     gap: 0;
-    padding-inline: 0.5rem;
   }
   .header-music .chip {
-    width: 3rem;
-    height: 3rem;
+    width: 2.75rem;
+    height: 2.75rem;
     justify-content: center;
     padding: 0;
     background: none;
@@ -574,11 +456,12 @@
     box-shadow: none;
   }
   .header-music .chip svg {
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.3rem;
+    height: 1.3rem;
   }
   .header-music .chip[data-worn] {
-    color: #ff6a58;
+    background: var(--ink);
+    color: var(--ground);
   }
   .header-music .roll {
     position: absolute;
@@ -586,104 +469,152 @@
     height: 1px;
     clip-path: inset(50%);
   }
-  /* Two tabs on the right edge of the screen. */
-  .edge {
-    position: absolute;
-    top: 50%;
-    right: 0;
+  .menu summary {
+    position: relative;
+    z-index: 1;
     display: grid;
-    gap: 3px;
-    translate: 0 -50%;
-  }
-  .edge :is(summary, .edge-write) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.8rem;
-    width: 2.9rem;
-    padding: 1.3rem 0;
-    writing-mode: vertical-rl;
-    background: linear-gradient(90deg, #26262a, #0c0c0e);
-    color: #f0f0ee;
+    place-items: center;
+    min-width: 5.4rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 1.3rem;
+    border-radius: 99rem;
+    background: var(--ink);
+    color: var(--ground);
     font-weight: 700;
-    white-space: nowrap;
     cursor: pointer;
     list-style: none;
-    clip-path: polygon(0.7rem 0, 100% 0, 100% 100%, 0 100%, 0 0.7rem);
-    transition: padding 0.5s var(--out);
-  }
-  .edge .edge-write {
-    padding: 1.7rem 0;
-    background: var(--red);
-    color: #fff;
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% 100%,
-      0.7rem 100%,
-      0 calc(100% - 0.7rem)
-    );
-  }
-  .edge-write span {
-    font-size: 1.3em;
-    line-height: 1;
-    transition: rotate 0.6s var(--out);
+    transition: background 0.3s;
   }
   .menu summary::-webkit-details-marker {
     display: none;
   }
-  .menu-dots {
-    width: 0.8rem;
-    height: 0.8rem;
-    background: radial-gradient(circle, currentColor 1.4px, transparent 1.7px) 0
-      0 / 0.27rem 0.27rem;
-    transition: rotate 0.6s var(--out);
+  .menu:not([open]) .menu-close,
+  .menu[open] .menu-open {
+    display: none;
   }
-  .menu[open] .menu-dots {
-    rotate: 90deg;
+  .menu[open] summary {
+    background: var(--deep);
+    color: #eef2f6;
   }
   .menu nav {
     position: fixed;
-    z-index: -1;
     inset: 0 0 auto auto;
     display: grid;
     align-content: center;
-    gap: 0.4rem;
-    width: min(100vw, 40rem);
+    justify-items: end;
+    gap: 0.1rem;
+    width: min(100vw, 58rem);
     height: 100svh;
-    padding: 5rem 6.5rem 5rem 3.4rem;
-    background: linear-gradient(200deg, #232327, #0c0c0e 60%);
-    color: #f0f0ee;
-    font-size: clamp(2.4rem, 4.6vw, 4.4rem);
-    font-weight: 800;
-    line-height: 1.08;
-    clip-path: polygon(2.4rem 0, 100% 0, 100% 100%, 0 100%, 0 2.4rem);
-    translate: 0 50%;
-    top: 50%;
-    animation: menu-in 0.7s var(--out);
+    padding: 5rem calc(var(--edge) + 1rem) 5rem 2rem;
+    background: var(--gold);
+    color: var(--deep);
+    font-size: clamp(3.2rem, min(8vw, 13svh), 7.6rem);
+    line-height: 1;
+    /* It spreads from the button like a spill. */
+    border-radius: 0 0 0 38vw;
+    animation: spill 0.9s var(--out);
   }
-  .edge .menu nav {
-    top: calc(50% - 50svh);
-    translate: none;
-  }
-  @keyframes menu-in {
+  @keyframes spill {
     from {
-      transform: translateX(100%);
+      clip-path: circle(0 at calc(100% - 7rem) 2.6rem);
+    }
+    to {
+      clip-path: circle(150vmax at calc(100% - 7rem) 2.6rem);
     }
   }
-  .menu nav a[aria-current] {
-    color: #ff6a58;
+  .menu nav a {
+    transition: translate 0.6s var(--out);
   }
   @media (hover: hover) {
-    .edge :is(summary, .edge-write):hover {
-      padding: 2.2rem 0;
+    .menu nav a:hover {
+      translate: -1.4rem 0;
     }
-    .edge-write:hover span {
-      rotate: 90deg;
+    .menu:not([open]) summary:hover {
+      background: var(--gold);
+      color: var(--deep);
     }
-    .sound[aria-pressed="false"]:hover i {
-      scale: 1 0.4;
-    }
+  }
+
+  /* A drip of metal down the edge: its tip is where we are. */
+  .cord {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 5rem;
+    height: 82svh;
+    --at: 40px;
+    translate: calc(5rem - var(--edge) * 0.5 - var(--at)) 0;
+  }
+  .header:has(.menu[open]) .cord {
+    visibility: hidden;
+  }
+  .cord input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cord svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--ink);
+  }
+  /* The rest of the way, only for a hand that reaches for it. */
+  .cord::before {
+    content: "";
+    position: absolute;
+    inset: 5.75rem auto 0 calc(var(--at) - 0.5px);
+    width: 1px;
+    background: var(--ink);
+    opacity: 0.16;
+  }
+  .cord-grip {
+    position: absolute;
+    inset: 4.6rem auto -1.5rem calc(var(--at) - 1.1rem);
+    width: 2.2rem;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+  }
+  .cord-grip:active {
+    cursor: grabbing;
+  }
+  .cord-name {
+    position: absolute;
+    top: 0;
+    left: var(--at);
+    pointer-events: none;
+  }
+  .cord-name b {
+    position: absolute;
+    top: 0;
+    right: 1.1rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 99rem;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: nowrap;
+    translate: 0.6rem -50%;
+    opacity: 0;
+    transition:
+      opacity 0.3s,
+      translate 0.5s var(--out);
+  }
+  .cord:is([data-moving], :hover, :has(:focus-visible)) b {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  .cord:has(:focus-visible) .cord-name b {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
   }
 
   /* The ring at the mouse. It says what a press does, and fills while it lasts. */
@@ -774,8 +705,8 @@
     border: 0;
     overflow: hidden auto;
     background: none;
-    color: #f0f0ee;
-    --ink: #f0f0ee;
+    color: #eef2f6;
+    --ink: #eef2f6;
     --ground: var(--own-ground);
   }
   .station[open] {
@@ -952,6 +883,9 @@
     color: var(--ground);
     transition: scale 0.3s var(--out);
   }
+  .station-controls button {
+    border-radius: 50%;
+  }
   .station-controls button:active {
     scale: 0.94;
   }
@@ -1056,8 +990,8 @@
     height: 100svh;
     padding: 5.5rem var(--edge) 1.6rem;
     overflow: clip;
-    background: #dcdddc;
-    color: #dcdddc;
+    background: #cbd5df;
+    color: #cbd5df;
     animation: loader-gone 0s 8s forwards;
   }
   .loading .loader,
@@ -1192,7 +1126,6 @@
     font-size: clamp(1.05rem, 1.35vw, 1.5rem);
     font-weight: 700;
     line-height: 1.3;
-    text-transform: uppercase;
   }
   .hero-role {
     text-align: right;
@@ -1204,14 +1137,13 @@
     position: absolute;
     top: 45svh;
     inset-inline: var(--edge);
-    font-size: 11.9vw;
+    font-size: 12.9vw;
     font-weight: 850;
     font-stretch: 75%;
     letter-spacing: -0.02em;
     line-height: 0.8;
     margin-inline: -0.04em 0;
     white-space: nowrap;
-    text-transform: uppercase;
   }
   .hero-name .clip > span {
     translate: 0 calc(max(var(--d, 0), 0) * -230%);
@@ -1269,7 +1201,7 @@
   /* About */
   .about {
     /* The words hold still for as long as it takes to read them. */
-    height: 285svh;
+    height: 215svh;
   }
   .about-stage {
     position: sticky;
@@ -1283,11 +1215,10 @@
   }
   .about-text {
     max-width: 24ch;
-    font-family: var(--tektur);
-    font-size: clamp(1.8rem, min(5vw, 8svh), 6rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 0.98;
+    font-size: clamp(1.8rem, min(4.5vw, 7.6svh), 5.6rem);
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
     text-wrap: wrap;
   }
   .exp .about-text span {
@@ -1356,36 +1287,14 @@
     line-height: 1.45;
     opacity: calc(1 + min(var(--d, 0), 0) * 3.2);
   }
-  .act-group {
-    margin-top: 0.35rem;
-  }
-  .channel {
-    font-family: var(--tektur);
-    font-size: clamp(1.7rem, 2.3vw, 2.4rem);
-    font-weight: 800;
-    line-height: 1.2;
-  }
-  .channel span {
-    opacity: 0.62;
-  }
   .tag {
     margin-bottom: 0.5rem;
-    padding: 0.4rem 1.1rem 0.4rem 0.8rem;
+    padding: 0.35rem 0.95rem;
     background: var(--ink);
     color: var(--ground);
     font-weight: 700;
     line-height: 1.2;
-    clip-path: polygon(
-      0 0,
-      calc(100% - 0.6rem) 0,
-      100% 0.6rem,
-      100% 100%,
-      0 100%
-    );
-  }
-  .tag[data-kind="Startup"] {
-    background: var(--red);
-    color: #fff;
+    border-radius: 99rem;
   }
   .act-title {
     font-weight: 850;
@@ -1398,7 +1307,7 @@
   .act-body {
     display: grid;
     gap: 1.7rem;
-    margin-top: 1.8rem;
+    margin-top: 2.6rem;
     opacity: calc(1 + min(var(--d, 0), 0) * 3.4);
   }
   .act-body > p {
@@ -1420,7 +1329,7 @@
     top: 48svh;
     left: 50%;
     translate: -50% -50%;
-    font-size: min(calc(146vw / var(--long, 10)), 58svh);
+    font-size: min(calc(172vw / var(--long, 10)), 58svh);
     white-space: nowrap;
   }
   .act[data-plan="middle"] .act-body {
@@ -1431,14 +1340,14 @@
   }
   /* Beside the object, on either side of it. */
   .act:is([data-plan="right"], [data-plan="left"]) .act-title {
-    font-size: min(calc(74vw / var(--word, 10)), 30svh);
+    font-size: min(calc(80vw / var(--word, 10)), 34svh);
     max-width: 58vw;
   }
   .act[data-plan="left"] {
     padding-left: 52vw;
   }
   .act[data-plan="left"] .act-title {
-    font-size: min(calc(60vw / var(--word, 10)), 26svh);
+    font-size: min(calc(80vw / var(--word, 10)), 26svh);
   }
   .act-card {
     position: absolute;
@@ -1476,7 +1385,7 @@
     display: grid;
     justify-items: center;
     gap: 0.5rem;
-    font-family: var(--mono);
+    font-family: var(--plain);
     font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
@@ -1519,14 +1428,12 @@
     }
   }
 
-  /* The choice of work, and the year of commits */
-  .choose,
+  /* The year of commits */
   .commits {
     /* They hold still while the next colour rises over them. */
     height: 200svh;
     margin-bottom: -100svh;
   }
-  .choose-stage,
   .commits-stage {
     position: sticky;
     top: 0;
@@ -1536,88 +1443,10 @@
     justify-content: space-between;
     padding: 6rem var(--edge) 2.2rem;
   }
-  .choose h2 {
-    font-size: clamp(1.4rem, 2.1vw, 2.2rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-  .choose ul {
-    display: grid;
-    gap: clamp(0.6rem, 2.4svh, 1.8rem);
-    margin: auto 0;
-    padding: 0;
-    list-style: none;
-  }
-  .choose li {
-    width: fit-content;
-    transition: translate 0.8s var(--out);
-  }
-  .choose-name {
-    transition: opacity 0.4s;
-    display: block;
-    width: fit-content;
-    margin-left: -0.03em;
-    /* As large as three of them, each with its list, can be. */
-    font-size: clamp(3.2rem, min(10.4vw, (100svh - 22rem) / 3.1), 15rem);
-    font-weight: 850;
-    font-stretch: 100%;
-    letter-spacing: -0.02em;
-    line-height: 0.86;
-    white-space: nowrap;
-  }
-  .choose-name .clip {
-    padding-bottom: 0.14em;
-    margin-bottom: -0.1em;
-  }
-  /* The three lines come up one after the other, and leave the same way. */
-  .exp .choose-name .clip > span {
-    translate: 0
-      calc(
-        clamp(0, max(var(--d, 0), -1 * var(--d, 0)) * 2.6 - var(--late, 0), 1) *
-          115%
-      );
-  }
-  .choose li:nth-child(2) {
-    --late: 0.12;
-  }
-  .choose li:nth-child(3) {
-    --late: 0.24;
-  }
-  .choose li p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.3rem;
-    font-size: clamp(1.0625rem, 1.4vw, 1.5rem);
-    font-weight: 600;
-  }
-  /* Each list follows its name in. */
-  .exp .choose li p {
-    opacity: calc(1.5 - max(var(--d, 0), -1 * var(--d, 0)) * 5);
-  }
-  .choose li p a {
-    padding-block: 0.25rem;
-    border-bottom: 1px solid transparent;
-  }
-  .choose-all {
-    font-size: var(--lead);
-    font-weight: 500;
-  }
-  @media (hover: hover) {
-    .exp .choose li[data-active] {
-      translate: 1.6vw 0;
-    }
-    .exp .choose li:not([data-active]) .choose-name {
-      opacity: 0.66;
-    }
-    .choose li p a:hover {
-      border-color: currentColor;
-    }
-  }
   .commits-title {
     display: flex;
     align-items: flex-end;
-    gap: 1.5rem;
+    gap: 1.8rem;
   }
   .commits-total {
     font-size: clamp(6rem, 19vw, 22rem);
@@ -1762,7 +1591,7 @@
     line-height: 1;
   }
   .duel-names span {
-    color: #ff4a24;
+    color: #ffc233;
     white-space: nowrap;
   }
   .duel-note {
@@ -1772,14 +1601,13 @@
   }
   .duel-go {
     padding: 1.15rem 2rem;
-    background: var(--red);
-    color: #fff;
+    background: var(--gold);
+    color: var(--deep);
     font-size: 1.0625rem;
     font-weight: 700;
     line-height: 1.2;
-    text-transform: uppercase;
     white-space: nowrap;
-    clip-path: var(--cut);
+    border-radius: 99rem;
     transition:
       background 0.3s,
       color 0.3s,
@@ -1787,8 +1615,8 @@
   }
   .duel-poster:is(:hover, :focus-visible) .duel-go {
     padding-inline: 2.6rem;
-    background: #f0f0ee;
-    color: #0c0c0e;
+    background: #eef2f6;
+    color: #0a101c;
   }
   .duel-poster:focus-visible {
     outline-offset: -0.6rem;
@@ -1796,8 +1624,8 @@
 
   /* The robot game */
   .drive {
-    --ground: #0c0c0e;
-    --ink: #f0f0ee;
+    --ground: #0a101c;
+    --ink: #eef2f6;
     height: 100svh;
     overflow: hidden;
     background: var(--ground);
@@ -1833,7 +1661,7 @@
     position: absolute;
     inset: auto auto 1.6rem var(--edge);
     display: grid;
-    gap: 1.1rem;
+    gap: 1.6rem;
     transition:
       opacity 0.5s,
       translate 0.7s var(--out);
@@ -1899,7 +1727,7 @@
   .drive-name {
     left: var(--edge);
     display: flex;
-    color: #ff4a36;
+    color: #ffc233;
   }
   .drive-name[data-side="rival"] {
     left: auto;
@@ -1978,6 +1806,7 @@
       background: linear-gradient(transparent, rgb(12 11 10 / 0.94) 52%);
     }
     .pad {
+      border-radius: 50%;
       position: absolute;
       bottom: max(1.6rem, env(safe-area-inset-bottom));
       left: var(--edge);
@@ -1989,12 +1818,14 @@
       touch-action: none;
     }
     .pad > div {
+      border-radius: 50%;
       width: 3.6rem;
       height: 3.6rem;
       background: var(--ink);
       pointer-events: none;
     }
     .pad-saw {
+      border-radius: 50%;
       left: auto;
       right: var(--edge);
       width: 7rem;
@@ -2107,7 +1938,7 @@
     max-width: min(92vw, 62rem);
     max-height: 92svh;
     background: #fff;
-    color: #0c0c0e;
+    color: #0a101c;
   }
   .certificate[open],
   .certificate[open]::backdrop {
@@ -2142,7 +1973,7 @@
     padding: 1rem;
   }
   .certificate .button {
-    background: #0c0c0e;
+    background: #0a101c;
     color: #fff;
   }
   .commit {
@@ -2206,7 +2037,6 @@
     letter-spacing: -0.02em;
     line-height: 0.8;
     white-space: nowrap;
-    text-transform: uppercase;
   }
   .skyline > span:not(.visually-hidden) {
     display: flex;
@@ -2250,7 +2080,7 @@
   }
   .field-error {
     font-size: 0.9375rem;
-    color: #ff9d8a;
+    color: #ffc233;
   }
   .contact-send {
     display: flex;
@@ -2259,7 +2089,7 @@
     gap: 1rem 1.5rem;
   }
   .contact-send [data-kind="error"] {
-    color: #ff9d8a;
+    color: #ffc233;
   }
   .contact-send [data-kind="sent"] {
     font-size: var(--lead);
@@ -2272,7 +2102,7 @@
     padding: 0 var(--edge) 1.2rem;
   }
   .contact-else a {
-    --fill: var(--red);
+    --fill: var(--gold);
     --on: #fff;
     display: block;
     padding: 1.6rem var(--edge) 1.9rem;
@@ -2583,15 +2413,15 @@
   @media (max-height: 480px) {
     .act,
     .act[data-plan="left"] {
-      padding-top: 3.9rem;
+      padding-top: 4.7rem;
       padding-bottom: 0.9rem;
     }
-    /* Only the number and the kind of work fit beside the object. */
-    .act-origin > :not(.channel, .tag) {
+    /* Only the kind of work fits beside the object. */
+    .act-origin > :not(.tag) {
       display: none;
     }
     .act[data-plan="middle"] .act-title {
-      font-size: min(calc(58vw / var(--word, 10)), 24svh);
+      font-size: min(calc(96vw / var(--word, 10)), 30svh);
     }
     .act-body > p {
       max-width: 34vw;
@@ -2604,15 +2434,6 @@
     .about-stage {
       gap: 0.8rem;
       padding-block: 1.6rem 1rem;
-    }
-    .choose-stage {
-      padding-block: 4rem 0.8rem;
-    }
-    .choose ul {
-      gap: 0.2rem;
-    }
-    .choose-name {
-      font-size: 2.6rem;
     }
     .duel-stage {
       padding-block: 4.2rem 1rem;
@@ -2658,41 +2479,39 @@
   /* Phone */
   @media (max-width: 767px) {
     .header-name {
+      top: 0.7rem;
+    }
+    .header-name svg {
+      width: 6.4rem;
+    }
+    .tools {
+      top: 0.8rem;
+      gap: 0.4rem;
+    }
+    .header-write,
+    .sound > span:last-child {
       display: none;
     }
-    .panel {
-      width: 100%;
-    }
-    .panel > * {
-      height: 3.6rem;
-    }
-    .panel > :first-child:not(.dial),
-    .dial {
-      flex: 1;
-      width: auto;
-      min-width: 0;
-    }
     .sound {
-      width: 6.2rem;
+      justify-content: center;
+      width: 2.75rem;
     }
-    .header-music {
-      padding-inline: 0.15rem;
+    .cord {
+      height: 74svh;
+      translate: calc(5rem - 0.4rem - var(--at)) 0;
     }
-    .header-music .chip {
-      width: 2.7rem;
+    .cord-grip {
+      inset: 5rem auto -1rem calc(var(--at) - 0.8rem);
+      width: 1.4rem;
     }
-    .edge :is(summary, .edge-write) {
-      width: 1.9rem;
-      font-size: 0.8125rem;
-    }
-    /* On a phone the way to write is one press further, in the menu. */
-    .edge-write {
-      display: none !important;
+    .cord-name b {
+      right: 0.8rem;
     }
     .menu nav {
-      padding: 5rem 3.4rem 5rem 2.4rem;
+      padding: 5rem 1.6rem 5rem 1rem;
     }
     .inside {
+      border-radius: 1.4rem;
       top: 5.6rem;
       right: var(--edge);
       bottom: auto;
@@ -2725,8 +2544,8 @@
     .hero-name {
       display: block;
       top: auto;
-      bottom: 8.6rem;
-      font-size: 25.5vw;
+      bottom: 9.2rem;
+      font-size: 27.4vw;
       line-height: 0.82;
     }
     /* Both the same height, so the name stays put when the loader opens. */
@@ -2831,20 +2650,6 @@
     .act[data-plan="left"] {
       padding: 5.6rem var(--edge) 1.4rem;
     }
-    .choose-stage {
-      padding: 6.9rem var(--edge) 1.6rem;
-    }
-    .choose ul {
-      gap: 0.9rem;
-      margin: auto 0 1.2rem;
-    }
-    .choose-name {
-      font-size: min(17vw, 10svh);
-    }
-    .choose li p {
-      gap: 0 0.9rem;
-      font-size: 0.9375rem;
-    }
     .about-stage {
       padding: 6.6rem var(--edge) 1.6rem;
     }
@@ -2863,14 +2668,14 @@
         position: static;
         max-width: none;
         translate: none;
-        font-size: min(calc(112vw / var(--word, 10)), 21vw);
+        font-size: min(calc(150vw / var(--word, 10)), 21vw);
         white-space: normal;
       }
       .act-body {
         display: grid;
         gap: 1.2rem;
         width: auto;
-        margin-top: 1rem;
+        margin-top: 1.7rem;
       }
     }
     .act-body > p {
@@ -2882,10 +2687,10 @@
     }
     .commits-title {
       display: grid;
-      gap: 0.9rem;
+      gap: 2.2rem;
     }
     .commits-total {
-      font-size: 41vw;
+      font-size: 36vw;
     }
     .commits-notes {
       grid-template-columns: 1fr;
@@ -2991,15 +2796,15 @@
   html:not(.exp) {
     & .hero,
     & .header {
-      --ground: #dcdddc;
-      --ink: #0c0c0e;
+      --ground: #cbd5df;
+      --ink: #0a101c;
       color: var(--ink);
     }
     & .hero {
       height: auto;
       background: var(--ground);
     }
-    & .dial {
+    & .cord {
       visibility: hidden;
       overflow: clip;
     }
@@ -3019,7 +2824,7 @@
     & .header {
       position: absolute;
     }
-    & :is(.hero, .choose, .commits, .duel, #work) {
+    & :is(.hero, .commits, .duel, #work) {
       margin-bottom: 0;
       padding-bottom: 0;
     }
@@ -3031,7 +2836,6 @@
       pointer-events: auto;
     }
     & .act,
-    & .choose-stage,
     & .arena,
     & .case {
       background: var(--own-ground);
@@ -3056,10 +2860,10 @@
       transform: none;
     }
     & [data-ground="paper"] {
-      background: #dcdddc;
-      color: #0c0c0e;
-      --ink: #0c0c0e;
-      --ground: #dcdddc;
+      background: #cbd5df;
+      color: #0a101c;
+      --ink: #0a101c;
+      --ground: #cbd5df;
     }
     & .contact-open {
       min-height: 60svh;
@@ -3073,7 +2877,6 @@
       gap: 4rem;
       padding-block: 8rem;
     }
-    & .choose,
     & .commits,
     & .arena-run,
     & .arena-run figure {

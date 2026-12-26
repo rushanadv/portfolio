@@ -11,7 +11,7 @@ export interface Scene {
   id: string;
   /** What stands in the picture: the portrait, nothing, or a sculpture. */
   shape: string;
-  /** A ring of liquid goes around the person. */
+  /** The music stands around the person. */
   halo?: boolean;
   /** The real thing, which lights the sculpture, and shows when the visitor presses and holds. */
   screen?: string;
@@ -28,24 +28,15 @@ export interface Scene {
   sound?: string;
   /** Its machine runs only as fast as `stage.throttle` says. */
   throttled?: boolean;
-  /** How its object moves while the visitor looks at it. */
-  stir?: "lift" | "glide";
   /** Low-pass cutoff for the music, in Hz. */
   tone: number;
 }
 
-/** The whole site is black, white and one red. Other colours come only from the work itself. */
-export const night = { ground: "#0c0c0e", ink: "#f0f0ee" };
-export const pale = { ground: "#dcdddc", ink: "#0c0c0e" };
-export const red = { ground: "#d3170a", ink: "#ffffff" };
+/** Midnight, morning mist and marigold. Other colours come only from the work itself. */
+export const night = { ground: "#0a101c", ink: "#eef2f6" };
+export const pale = { ground: "#cbd5df", ink: "#0a101c" };
+export const gold = { ground: "#ffae00", ink: "#0a101c" };
 
-/** The choice of work: one screen, three objects. They share their ink, so the words hold still. */
-const choice = {
-  ...pale,
-  wide: { x: 0.5, y: -0.02, s: 0.86, r: -0.3 },
-  tall: { x: 0.3, y: 0.46, s: 0.3, r: -0.3 },
-  tone: 5000,
-};
 /** Small screens have one place for every project: above its words. */
 const shelf = (s: number, r?: number): Pose => ({
   x: 0,
@@ -72,12 +63,11 @@ export const scenes: Scene[] = [
     tall: { x: 0.5, y: -0.1, s: 1.7 },
     tone: 900,
   },
-  { ...choice, id: "choose", shape: "rocket", stir: "lift", yaw: 0.5 },
   {
     id: "nyaylink",
     shape: "nyaylink",
     screen: "/img/projects/nyaylink-preview.webp",
-    ...night,
+    ...gold,
     plan: "middle",
     wide: { x: 0, y: 0.04, s: 0.86 },
     tall: shelf(0.45),
@@ -92,7 +82,7 @@ export const scenes: Scene[] = [
     screen: "/img/projects/axlr8-hakone.webp",
     ...pale,
     plan: "right",
-    wide: { x: 0.26, y: 0.08, s: 1.12 },
+    wide: { x: 0.42, y: 0.2, s: 1.0 },
     tall: shelf(0.46),
     yaw: 2.5,
     tip: 0.17,
@@ -155,7 +145,7 @@ export const scenes: Scene[] = [
     screen: "/img/projects/gurukul-ai-home.webp",
     ...night,
     plan: "right",
-    wide: { x: 0.44, y: 0.06, s: 0.98 },
+    wide: { x: 0.6, y: 0.12, s: 0.8 },
     tall: shelf(0.46),
     yaw: 0.2,
     tip: 0.1,
@@ -212,8 +202,8 @@ export const scenes: Scene[] = [
   {
     id: "robotics",
     shape: "robot",
-    ...red,
-    ink: "#0c0c0e",
+    ...gold,
+    ink: "#0a101c",
     wide: { x: -0.04, y: 0.06, s: 1.04 },
     tall: { x: 0, y: 0.05, s: 0.45 },
     yaw: 3.75,
@@ -248,8 +238,8 @@ export const scenes: Scene[] = [
     id: "combat",
     shape: "robot",
     ...pale,
-    plan: "middle",
-    wide: { x: 0, y: 0.04, s: 0.96 },
+    plan: "right",
+    wide: { x: 0.44, y: 0.04, s: 0.9 },
     tall: shelf(0.42),
     yaw: 3.65,
     tip: 0.3,
@@ -286,25 +276,6 @@ export const scenes: Scene[] = [
     tall: { x: 0, y: 0.5, s: 0.42 },
     tone: 20000,
   },
-  // Pointing at the other two kinds of work swaps these in for "choose".
-  {
-    ...choice,
-    id: "choose-personal",
-    shape: "paper-plane",
-    stir: "glide",
-    wide: { x: 0.5, y: 0.02, s: 0.8, r: 0.1 },
-    tall: { x: 0.3, y: 0.46, s: 0.3 },
-    yaw: -0.85,
-    tip: 0.5,
-  },
-  {
-    ...choice,
-    id: "choose-hackathon",
-    shape: "alarm-clock",
-    wide: { x: 0.5, y: 0, s: 0.84 },
-    tall: { x: 0.3, y: 0.46, s: 0.3 },
-    yaw: -0.4,
-  },
   // The song station lies over any page.
   ...["song-late", "song-guest"].map((id) => ({
     id,
@@ -321,8 +292,3 @@ export const sceneIndex = (id: string) =>
     0,
     scenes.findIndex((scene) => scene.id === id),
   );
-
-/** The scenes that can stand in for "choose". */
-export const kinds = scenes.flatMap(({ id }, i) =>
-  id.startsWith("choose-") ? [i] : [],
-);
