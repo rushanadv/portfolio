@@ -127,7 +127,7 @@ export async function startLiquid(
     tWire: value(earphones.texture),
     tHelmet: value(helmetTexture),
     tFlow: value<Texture>(nothing),
-    uFit: value(new Vector3(0.015, 0.13, 0.88)),
+    uFit: value(new Vector3(0.02, 0.175, 0.787)),
     uAbout: value(0),
     uRead: value(0.5),
     uClear: value(0),

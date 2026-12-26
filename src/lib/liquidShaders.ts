@@ -108,7 +108,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     // The portrait lies on top, so its edge throws a little shadow inwards.
     lit *= 1.0 - 0.55 * exp(-max(h - 0.42, 0.0) * 26.0);
     // The helmet keeps the light off his neck and collar.
-    float below = max(0.0, 0.627 * o.x * o.x - 0.73 - o.y);
+    float below = max(0.0, 0.709 * o.x * o.x - 0.869 - o.y);
     result.rgb *= 1.0 - open * 0.72 * exp(-below * 6.5) * smoothstep(-0.2, -0.45, q.y);
     // Hair that would stand out beside the helmet goes with the paint.
     float head = smoothstep(-0.5, -0.36, q.y);
