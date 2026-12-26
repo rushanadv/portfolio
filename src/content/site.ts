@@ -395,6 +395,7 @@ export const site = {
   portrait: "/img/me.webp",
   portraitCut: "/img/me-cut.webp",
   portraitDepth: "/img/me-depth.webp",
+  helmet: "/img/helmet.webp",
   projects,
 };
 

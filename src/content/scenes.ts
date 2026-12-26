@@ -11,8 +11,8 @@ export interface Scene {
   id: string;
   /** What stands in the picture: the portrait, nothing, or a sculpture. */
   shape: string;
-  /** The music stands around the person. */
-  halo?: boolean;
+  /** The pointer wipes the portrait away, and he wears his helmet under it. */
+  helmet?: boolean;
   /** The real thing, which lights the sculpture, and shows when the visitor presses and holds. */
   screen?: string;
   ground: string;
@@ -50,7 +50,7 @@ export const scenes: Scene[] = [
   {
     id: "hero",
     shape: "portrait",
-    halo: true,
+    helmet: true,
     ...pale,
     wide: { x: 0, y: -0.14, s: 1.0 },
     tall: { x: 0, y: 0.12, s: 0.5 },
@@ -270,7 +270,7 @@ export const scenes: Scene[] = [
   {
     id: "contact",
     shape: "portrait",
-    halo: true,
+    helmet: true,
     ...night,
     wide: { x: 0.48, y: -0.07, s: 0.94 },
     tall: { x: 0, y: 0.5, s: 0.42 },

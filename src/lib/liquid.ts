@@ -10,6 +10,7 @@ import {
   ShaderMaterial,
   Texture,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
@@ -42,8 +43,8 @@ const looks = scenes.map(({ ground, ink }) => ({
 }));
 
 /** The sculpture of a scene, if it has one. */
-const solidOf = ({ shape, halo }: Scene) =>
-  halo ? "halo" : shape === "portrait" || shape === "nothing" ? "" : shape;
+const solidOf = ({ shape }: Scene) =>
+  shape === "portrait" || shape === "nothing" ? "" : shape;
 const isDark = (index: number) => looks[index].ground.g < 0.3;
 
 /** Draws the page's picture: people, words and sculptures, and the liquid between them. */
@@ -93,12 +94,14 @@ export async function startLiquid(
 
   const nothing = nothingAt();
   const earphones = makeEarphones();
-  const [cut, depth] = await Promise.all([
+  const [cut, depth, helmet] = await Promise.all([
     picture(site.portraitCut),
     picture(site.portraitDepth),
+    picture(site.helmet),
   ]);
   const cutTexture = stillTexture(cut);
   const depthTexture = stillTexture(depth);
+  const helmetTexture = stillTexture(helmet);
 
   const value = <T>(value: T) => ({ value });
   const side = (name: "A" | "B") => ({
@@ -108,6 +111,7 @@ export async function startLiquid(
     [`uBox${name}`]: value(new Vector4(0, 0, 1, 1)),
     [`uTitle${name}`]: value(0),
     [`uFace${name}`]: value(0),
+    [`uWorn${name}`]: value(0),
     [`uPose${name}`]: value(new Vector4(0, 0, 1, 0)),
   });
   const world = pass(worldShader(small ? 8 : 12), {
@@ -121,6 +125,9 @@ export async function startLiquid(
     tFace: value(cutTexture),
     tDepth: value(depthTexture),
     tWire: value(earphones.texture),
+    tHelmet: value(helmetTexture),
+    tFlow: value<Texture>(nothing),
+    uFit: value(new Vector3(0.015, 0.13, 0.88)),
     uAbout: value(0),
     uRead: value(0.5),
     uClear: value(0),
@@ -143,8 +150,8 @@ export async function startLiquid(
   const u = world.uniforms;
 
   const flowOptions = { type: HalfFloatType, depthBuffer: false };
-  let flowFrom = new WebGLRenderTarget(160, 90, flowOptions);
-  let flowTo = new WebGLRenderTarget(160, 90, flowOptions);
+  let flowFrom = new WebGLRenderTarget(256, 144, flowOptions);
+  let flowTo = new WebGLRenderTarget(256, 144, flowOptions);
   const flow = pass(flowShader, {
     tFlow: value<Texture>(flowFrom.texture),
     uAt: value(new Vector2(-1, -1)),
@@ -152,6 +159,10 @@ export async function startLiquid(
     uAspect: value(1),
     uKeep: value(0.95),
     uSize: value(0.012),
+    uFrom: value(new Vector2(-1, -1)),
+    uWipe: value(0),
+    uReach: value(0.2),
+    uHeal: value(0),
   });
   const picture1 = new WebGLRenderTarget(4, 4, { depthBuffer: false });
   const lens = pass(lensShader, {
@@ -169,7 +180,6 @@ export async function startLiquid(
   const foundry = openFoundry(renderer, {
     counts: days.map(({ count }) => count),
     font: getComputedStyle(root).getPropertyValue("--poured"),
-    person: cutTexture,
     small,
   });
   u.tSolidA.value = foundry.textures.A;
@@ -316,7 +326,7 @@ export async function startLiquid(
     const pose = { r: 0, ...scene[tall ? "tall" : "wide"] };
     if (stage.listed && !tall)
       Object.assign(pose, { x: 0.46, y: 0.2, s: pose.s * 0.7 });
-    if (solidOf(scene) && !scene.halo && scene.shape !== "commits")
+    if (solidOf(scene) && scene.shape !== "commits")
       pose.y += Math.sin(time * 0.7) * 0.01;
     return pose;
   };
@@ -334,6 +344,9 @@ export async function startLiquid(
   let nod = 0;
   let bow = 0;
   let glitch = 0;
+  let rest = 0;
+  let stroke = 0;
+  let on = 0;
   let jack = plugged();
   let startled = 9;
   let power = 0;
@@ -365,6 +378,7 @@ export async function startLiquid(
       u[`uBox${name}`].value.set(x, 1 - (1 - y) * share, z, w * share);
     }
     u[`uFace${name}`].value = scene.shape === "portrait" ? 1 : 0;
+    u[`uWorn${name}`].value = scene.helmet && !stage.station ? 1 : 0;
   };
 
   const frame = (time: number, deltaMs: number) => {
@@ -442,7 +456,6 @@ export async function startLiquid(
           tip: (scene.tip ?? 0) - look.y * 0.14,
           power,
           kick: pulse,
-          look,
         });
       }
       grown[side] = drawn ? Math.min(1, grown[side] + delta / 1.1) : 0;
@@ -551,6 +564,26 @@ export async function startLiquid(
     const push = flow.uniforms.uPush.value as Vector2;
     const at = flow.uniforms.uAt.value as Vector2;
     const drop = splash.shift();
+    const start = flow.uniforms.uFrom.value as Vector2;
+    start.set(last.x, last.y);
+    // It stays open under a pointer, and closes over one that has gone quiet.
+    const moved = Math.hypot(pointer.x - last.x, pointer.y - last.y) > 0.0004;
+    rest = moved ? 0 : rest + delta;
+    // Near his head it only wipes: a smear would bend the outline of the helmet.
+    const onHead =
+      a.helmet &&
+      pointer.seen &&
+      Math.hypot(
+        (pointer.x * 2 - 1 - poseA.x) * aspect,
+        pointer.y * 2 - 1 - poseA.y - 0.2 * poseA.s,
+      ) <
+        0.95 * poseA.s;
+    // A pointer that stays on his head puts the whole helmet on.
+    on += ((onHead ? 1 : 0) - on) * toward(onHead ? 2.2 : 6, delta);
+    let wipe = pointer.seen
+      ? 1.3 * (onHead ? 1 : 1 - smooth(1.6, 2.4, rest))
+      : 0;
+    let reach = ((tall ? 0.62 : 0.56) + on * on * 1.5) * poseA.s;
     if (drop) {
       at.set(
         (poseA.x * aspect + drop.x * poseA.s) / aspect / 2 + 0.5,
@@ -558,22 +591,55 @@ export async function startLiquid(
       );
       push.set(Math.random() - 0.5, 0.6);
       flow.uniforms.uSize.value = 0.03;
+      start.copy(at);
+      wipe = 1.1;
     } else {
       at.set(pointer.x, pointer.y);
       push
         .set((pointer.x - last.x) * aspect, pointer.y - last.y)
         .multiplyScalar(0.16 / Math.max(delta, 0.004))
         .clampLength(0, 0.6)
-        .multiplyScalar(opening.value > 0.3 ? 0.2 : 1);
+        .multiplyScalar(opening.value > 0.3 ? 0.2 : 1)
+        .multiplyScalar(onHead ? 0.15 : 1);
       flow.uniforms.uSize.value = 0.013;
+      // With no pointer on it, one stroke now and then shows what is under him.
+      if (
+        !a.helmet ||
+        stage.mix > 0.02 ||
+        onHead ||
+        !stage.entered ||
+        rest < 2.5
+      )
+        stroke = 0;
+      else stroke += delta;
+      const t = ((stroke - 0.6) % 8) / 1.9;
+      if (stroke > 0.6 && t < 1) {
+        const spot = (n: number) => [
+          ((poseA.x * aspect + (n * 1.5 - 0.75) * poseA.s) / aspect) * 0.5 +
+            0.5,
+          (poseA.y + (0.3 + 0.36 * Math.sin(n * 7.5 + 0.9)) * poseA.s) * 0.5 +
+            0.5,
+        ];
+        const now = smooth(-0.1, 1.1, t);
+        const [x0, y0] = spot(Math.max(0, now - delta));
+        const [x1, y1] = spot(now);
+        start.set(x0, y0);
+        at.set(x1, y1);
+        push.set(0, 0);
+        wipe = 1.3;
+        reach *= 1 + 1.6 * now * now;
+      }
     }
+    flow.uniforms.uWipe.value = a.helmet || b.helmet ? wipe : 0;
+    flow.uniforms.uReach.value = reach * 0.5;
+    flow.uniforms.uHeal.value = delta / 1.5;
     last.x = pointer.x;
     last.y = pointer.y;
     flow.uniforms.uKeep.value = Math.exp(-2.9 * delta);
     flow.uniforms.tFlow.value = flowFrom.texture;
     flow.draw(flowTo);
     [flowFrom, flowTo] = [flowTo, flowFrom];
-    lens.uniforms.tFlow.value = flowFrom.texture;
+    lens.uniforms.tFlow.value = u.tFlow.value = flowFrom.texture;
 
     const y = window.scrollY;
     const speed = clamp((y - previousY) / (delta * 3600), -1, 1);
@@ -641,6 +707,7 @@ export async function startLiquid(
         ...seen.values(),
         cutTexture,
         depthTexture,
+        helmetTexture,
         nothing,
       ])
         texture?.dispose();

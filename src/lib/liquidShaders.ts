@@ -25,7 +25,7 @@ const layer = (side: "A" | "B") => /* glsl */ `
   uniform vec3 uGround${side}, uInk${side};
   uniform sampler2D tTitle${side};
   uniform vec4 uBox${side};
-  uniform float uTitle${side}, uFace${side};
+  uniform float uTitle${side}, uFace${side}, uWorn${side};
   uniform vec4 uPose${side};
 
   vec4 layer${side}(vec2 uv) {
@@ -36,7 +36,7 @@ const layer = (side: "A" | "B") => /* glsl */ `
       c = mix(c, steel(uInk${side}, t, p), texture2D(tTitle${side}, t).r * uTitle${side});
     float keep = 0.0;
     if (uFace${side} > 0.5) {
-      vec4 f = face(p, uPose${side}, uGround${side}, keep);
+      vec4 f = face(p, uPose${side}, uGround${side}, uWorn${side}, keep);
       c = mix(c, f.rgb, f.a);
     }
     return vec4(c, keep);
@@ -78,8 +78,48 @@ export const worldShader = (taps: number) => /* glsl */ `
   uniform sampler2D tFace, tDepth, tWire;
   uniform float uAbout, uRead, uClear, uBeat, uWorn, uGlitch, uNod, uFoot, uLoose;
   uniform vec4 uBeats;
+  uniform sampler2D tHelmet, tFlow;
+  /** Where the helmet sits on the portrait: its middle, and half its size. */
+  uniform vec3 uFit;
 
-  vec4 face(vec2 p, vec4 pose, vec3 ground, out float keep) {
+  /**
+   * Wiped by the pointer, the portrait opens like wet paint, and under it he
+   * wears his helmet.
+   */
+  void uncover(vec2 p, vec2 q, vec2 turn, vec3 ground, inout vec4 result, inout float keep) {
+    float wiped = texture2D(tFlow, p / vec2(uAspect, 1.0) * 0.5 + 0.5).z;
+    if (wiped < 0.04) return;
+    float wave = (noise(q * 4.5 + vec2(0.0, uTime * 0.35)) - 0.5) * 0.5 + (noise(q * 12.0 - uTime * 0.2) - 0.5) * 0.14;
+    float h = wiped + wave * smoothstep(0.04, 0.35, wiped) * (1.0 - smoothstep(0.75, 1.1, wiped));
+    float s = fwidth(h) * 0.8 + 0.002;
+    float open = smoothstep(0.42 - s, 0.42 + s, h);
+    if (open <= 0.0) return;
+    vec2 o = (q - uFit.xy) / uFit.z;
+    // Round like a head, so it turns with the pointer more than a flat picture would.
+    float round = sqrt(max(0.0, 1.0 - dot(o * vec2(1.25, 1.1), o * vec2(1.25, 1.1))));
+    vec2 at = (o - turn * (round - 0.35) * 0.055) * 0.5 + 0.5;
+    vec4 shot = all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0))) ? texture2D(tHelmet, at) : vec4(0.0);
+    // Developed like the portrait: nearly without colour, only its blue is left.
+    float tone = dot(shot.rgb, vec3(0.34, 0.54, 0.12));
+    vec3 lit = mix(vec3(tone), shot.rgb, 0.72) * 1.06;
+    // The light of the room moves a little over it as the head turns.
+    lit *= 1.0 + 0.16 * exp(-pow((o.x + o.y * 0.35 - turn.x * 0.9) * 2.0, 2.0));
+    lit = mix(lit, lit * 0.75 + ground * 0.12, smoothstep(0.35, 0.95, abs(o.x)) * 0.6);
+    // The portrait lies on top, so its edge throws a little shadow inwards.
+    lit *= 1.0 - 0.55 * exp(-max(h - 0.42, 0.0) * 26.0);
+    // The helmet keeps the light off his neck and collar.
+    float below = max(0.0, 0.627 * o.x * o.x - 0.73 - o.y);
+    result.rgb *= 1.0 - open * 0.72 * exp(-below * 6.5) * smoothstep(-0.2, -0.45, q.y);
+    // Hair that would stand out beside the helmet goes with the paint.
+    float head = smoothstep(-0.5, -0.36, q.y);
+    result.a *= 1.0 - open * head * (1.0 - shot.a);
+    result.rgb = mix(result.rgb, lit, open * shot.a);
+    result.a = max(result.a, open * shot.a);
+    result.rgb += vec3(0.7, 0.78, 0.9) * exp(-pow((h - 0.42) * 60.0, 2.0)) * shot.a * 0.28;
+    keep = max(keep, open * shot.a);
+  }
+
+  vec4 face(vec2 p, vec4 pose, vec3 ground, float helmet, out float keep) {
     keep = 0.0;
     vec2 q = (p - pose.xy) / pose.z;
     q.y += uNod * smoothstep(-0.8, 0.4, q.y);
@@ -123,6 +163,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     result.rgb *= mix(1.0, 0.42 + 0.58 * reading, uAbout);
     result.a *= mix(1.0, smoothstep(uClear - 0.55, uClear + 0.35, p.x), uAbout);
     keep = result.a * (1.0 - smoothstep(0.36, 0.52, length((q - vec2(0.0, 0.13)) * vec2(1.0, 0.74))));
+    if (helmet > 0.5) uncover(p, q, turn, ground, result, keep);
     result.a *= 1.0 - uLoose;
     return result;
   }
@@ -263,15 +304,20 @@ export const flowShader = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
   uniform sampler2D tFlow;
-  uniform vec2 uAt, uPush;
-  uniform float uAspect, uKeep, uSize;
+  uniform vec2 uAt, uPush, uFrom;
+  uniform float uAspect, uKeep, uSize, uWipe, uReach, uHeal;
   void main() {
     vec2 old = texture2D(tFlow, vUv).xy;
-    vec2 v = texture2D(tFlow, vUv - old * 0.012).xy * uKeep;
+    vec3 was = texture2D(tFlow, vUv - old * 0.012).xyz;
+    vec2 v = was.xy * uKeep;
     vec2 d = (vUv - uAt) * vec2(uAspect, 1.0);
     float near = exp(-dot(d, d) * 1.4 / uSize);
     v += uPush * near;
-    gl_FragColor = vec4(clamp(v, -1.0, 1.0), 0.0, 1.0);
+    // The wipe goes along the whole way of the pointer, and dries by itself.
+    vec2 way = (uAt - uFrom) * vec2(uAspect, 1.0), to = (vUv - uFrom) * vec2(uAspect, 1.0);
+    float off = length(to - way * clamp(dot(to, way) / max(dot(way, way), 1e-6), 0.0, 1.0));
+    float wipe = max(was.z - uHeal, uWipe * (1.0 - smoothstep(uReach * 0.25, uReach, off)));
+    gl_FragColor = vec4(clamp(v, -1.0, 1.0), max(wipe, 0.0), 1.0);
   }
 `;
 

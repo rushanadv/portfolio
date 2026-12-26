@@ -9,7 +9,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/lock.ts`                            | Turns one scroll gesture into one section. `stops` in `stage.ts` says where each section is complete         |
 | `src/lib/models.ts`                          | The object of every project, built in code. `parts.ts` has the materials and tools                           |
 | `src/lib/sculptures.ts`                      | The year of commits, and the list of everything that can be shown                                            |
-| `src/lib/choir.ts`                           | The bars of music around him. `loud` in `sound.ts` says how high each one stands                             |
+| `public/img/helmet.webp`                     | The helmet under the portrait. `uncover` in `liquidShaders.ts` shows it where the flow has been wiped        |
 | `src/lib/hand.ts`, `planet.ts`, `monitor.ts` | The hand (from `public/model`), the ringed planet and the heart monitor                                      |
 | `src/lib/bots.ts`                            | The line follower and the arm                                                                                |
 | `src/lib/studio.ts`                          | The room that the objects reflect                                                                            |
