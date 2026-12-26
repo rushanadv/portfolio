@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { site } from "@/content/site";
@@ -118,8 +118,10 @@ const name = ink
   .replace(/^L/, "M");
 
 export function Header() {
-  const pathname = usePathname();
-  const game = pathname === "/robot";
+  // Not the pathname: when Vercel renews the home page it renders it as "/index",
+  // and a header that differs from the browser's makes React throw the page away.
+  const segment = useSelectedLayoutSegment();
+  const game = segment === "robot";
   return (
     <header className="header">
       <Link href="/" className="header-name" aria-label={site.name}>
@@ -138,7 +140,7 @@ export function Header() {
         )}
         <Menu />
       </div>
-      {pathname === "/" && <Cord to={tuneTo} />}
+      {segment === null && <Cord to={tuneTo} />}
     </header>
   );
 }
