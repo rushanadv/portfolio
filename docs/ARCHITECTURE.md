@@ -2,37 +2,38 @@
 
 Next.js App Router. No UI or state library. The idea and the visual rules are in `DESIGN.md`.
 
-| File                            | Job                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `src/content/`                  | All copy and facts. `scenes.ts` holds the shape, colours, position and sound of each scene                   |
-| `src/lib/stage.ts`              | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables    |
-| `src/lib/lock.ts`               | Turns one scroll gesture into one section. `stops` in `stage.ts` says where each section is complete         |
-| `src/lib/models.ts`             | The object of every project, built in code. `parts.ts` has the materials and tools                           |
-| `src/lib/sculptures.ts`         | The robots and the year of commits, and the list of everything that can be shown                             |
-| `src/lib/choir.ts`              | The bars of music around him. `loud` in `sound.ts` says how high each one stands                             |
-| `src/lib/melt.ts`               | Soft shapes from formulas, turned into meshes                                                                |
-| `src/lib/studio.ts`             | The room that the objects reflect                                                                            |
-| `src/lib/foundry.ts`            | Renders the objects, for `liquid.ts` to melt                                                                 |
-| `src/lib/titles.ts`             | Draws the `data-melt` headings into textures, exactly where the page has them                                |
-| `src/lib/liquid.ts`             | Draws the picture with three.js: scenes, metal, hold and the tear of the pointer                             |
-| `src/lib/liquidShaders.ts`      | Its shaders: the world, the memory of the pointer, and the lens that stirs                                   |
-| `src/lib/sound.ts`              | Web Audio. Loads nothing until the browser allows sound                                                      |
-| `src/lib/earphones.ts`          | The wired earphones: their line on the portrait, and how they thread in                                      |
-| `src/lib/wire.ts`               | The loose wire and its jack: the curve, how it is drawn, dragging, and its label                             |
-| `src/lib/robotStage.ts`         | The combat robot on the page. Loaded only when it is near                                                    |
-| `src/lib/hold.ts`               | Tells a press and hold from a scroll                                                                         |
-| `src/components/Cord.tsx`       | The drip of the home page: progress and sections                                                             |
-| `src/components/LookInside.tsx` | The button that opens the view of the real thing                                                             |
-| `src/lib/rival.ts`              | How the rival decides: circle, flash, charge, recover. No drawing                                            |
-| `src/lib/arena.ts`              | The robot game: world, driving, hits, collisions and camera. Loaded only on `/robot`                         |
-| `src/lib/robotModel.ts`         | The two 3D robots, built in code                                                                             |
-| `src/lib/glyphs.ts`             | The picture of all 64 characters the crowd of the game is drawn from                                         |
-| `src/lib/pace.ts`               | Draws with fewer pixels on slow machines, if that helps                                                      |
-| `src/lib/signature.ts`          | The path, width and timing of the pen that signs the end of the page                                         |
-| `src/lib/loading.ts`            | Which loading steps are done, for the preloader                                                              |
-| `src/lib/ink.ts`                | Draws the letters typed in the contact form as they fly to the face, then hands them over in `stage.strikes` |
-| `src/components/Skyline.tsx`    | The contact headline, whose letters change height every frame                                                |
-| `src/components/Experience.tsx` | Lives in the root layout, so the picture survives page changes. Owns the only frame loop                     |
+| File                                         | Job                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src/content/`                               | All copy and facts. `scenes.ts` holds the shape, colours, position and sound of each scene                   |
+| `src/lib/stage.ts`                           | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables    |
+| `src/lib/lock.ts`                            | Turns one scroll gesture into one section. `stops` in `stage.ts` says where each section is complete         |
+| `src/lib/models.ts`                          | The object of every project, built in code. `parts.ts` has the materials and tools                           |
+| `src/lib/sculptures.ts`                      | The year of commits, and the list of everything that can be shown                                            |
+| `src/lib/choir.ts`                           | The bars of music around him. `loud` in `sound.ts` says how high each one stands                             |
+| `src/lib/hand.ts`, `planet.ts`, `monitor.ts` | The hand (from `public/model`), the ringed planet and the heart monitor                                      |
+| `src/lib/bots.ts`                            | The line follower and the arm                                                                                |
+| `src/lib/studio.ts`                          | The room that the objects reflect                                                                            |
+| `src/lib/foundry.ts`                         | Renders the objects, for `liquid.ts` to melt                                                                 |
+| `src/lib/titles.ts`                          | Draws the `data-melt` headings into textures, exactly where the page has them                                |
+| `src/lib/liquid.ts`                          | Draws the picture with three.js: scenes, metal, hold and the tear of the pointer                             |
+| `src/lib/liquidShaders.ts`                   | Its shaders: the world, the memory of the pointer, and the lens that stirs                                   |
+| `src/lib/sound.ts`                           | Web Audio. Loads nothing until the browser allows sound                                                      |
+| `src/lib/earphones.ts`                       | The wired earphones: their line on the portrait, and how they thread in                                      |
+| `src/lib/wire.ts`                            | The loose wire and its jack: the curve, how it is drawn, dragging, and its label                             |
+| `src/lib/robotStage.ts`                      | The combat robot on the page. Loaded only when it is near                                                    |
+| `src/lib/hold.ts`                            | Tells a press and hold from a scroll                                                                         |
+| `src/components/Cord.tsx`                    | The drip of the home page: progress and sections                                                             |
+| `src/components/LookInside.tsx`              | The button that opens the view of the real thing                                                             |
+| `src/lib/rival.ts`                           | How the rival decides: circle, flash, charge, recover. No drawing                                            |
+| `src/lib/arena.ts`                           | The robot game: world, driving, hits, collisions and camera. Loaded only on `/robot`                         |
+| `src/lib/robotModel.ts`                      | The two 3D robots, built in code                                                                             |
+| `src/lib/glyphs.ts`                          | The picture of all 64 characters the crowd of the game is drawn from                                         |
+| `src/lib/pace.ts`                            | Draws with fewer pixels on slow machines, if that helps                                                      |
+| `src/lib/signature.ts`                       | The path, width and timing of the pen that signs the end of the page                                         |
+| `src/lib/loading.ts`                         | Which loading steps are done, for the preloader                                                              |
+| `src/lib/ink.ts`                             | Draws the letters typed in the contact form as they fly to the face, then hands them over in `stage.strikes` |
+| `src/components/Skyline.tsx`                 | The contact headline, whose letters change height every frame                                                |
+| `src/components/Experience.tsx`              | Lives in the root layout, so the picture survives page changes. Owns the only frame loop                     |
 
 ## Markup contract
 

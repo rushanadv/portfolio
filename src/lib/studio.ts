@@ -37,10 +37,19 @@ export function lightStudio(
     tint = 1,
   ) => {
     const material = new MeshBasicMaterial({
-      color: new Color(light, light * tint, light * tint * tint),
+      color: new Color(light * tint * tint, light * tint, light),
       map: map ?? null,
       side: DoubleSide,
     });
+    // The work lights the sculpture, but in the blue of this page.
+    if (map)
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          diffuseColor.rgb = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * vec3(0.88, 0.95, 1.08);`,
+        );
+      };
     owned.push(material);
     const mesh = new Mesh(plane, material);
     mesh.position.set(x, y, z);
@@ -86,7 +95,7 @@ export function lightStudio(
       [-2, -9, 16, 2.5],
     ])
       lamp(0.004, x, y, 7, wide, high);
-  // One marigold lamp behind, for the edge.
+  // One blue lamp behind, for the edge.
   lamp(5, 8, -2.5, -5, 1.2, 9, null, 0.55);
   const generator = new PMREMGenerator(renderer);
   const target = generator.fromScene(room, 0.004);

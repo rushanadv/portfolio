@@ -239,6 +239,10 @@ const projects: Project[] = [
         alt: "The Derivatives topic opened in GuruKul AI, showing what comes before it and what it leads to.",
       },
     ],
+    credit: {
+      text: "The hand is based on Rigged hand by Elena FF, CC BY-SA 4.0",
+      href: "https://sketchfab.com/3d-models/rigged-hand-eae97cc2a742413cb5338ab942b12c1e",
+    },
     caseStudy: {
       problem:
         "A syllabus is a flat list. It does not say which topic holds up the others, or what to open first tonight.",

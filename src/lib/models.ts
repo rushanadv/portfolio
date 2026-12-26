@@ -23,7 +23,8 @@ import {
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { egg, limb, pour, solidify, type Field } from "./melt";
+import { hand } from "./hand";
+import { monitor } from "./monitor";
 import {
   many,
   mesh,
@@ -33,9 +34,10 @@ import {
   type Metals,
   type Sculpture,
 } from "./parts";
+import { planet } from "./planet";
 
-/** Scales of justice. The pans swing; the pivot is cream. */
-function scales({ cobalt, cream, chrome }: Metals): Sculpture {
+/** Scales of justice. The pans swing; the pivot is pale blue. */
+function scales({ white, ice, chrome }: Metals): Sculpture {
   const root = new Group();
   mesh(
     root,
@@ -56,7 +58,7 @@ function scales({ cobalt, cream, chrome }: Metals): Sculpture {
       [0.08, 0.78],
       [0, 0.8],
     ]),
-    cobalt,
+    white,
   );
   mesh(
     root,
@@ -65,7 +67,7 @@ function scales({ cobalt, cream, chrome }: Metals): Sculpture {
     0,
     -0.93,
   ).rotation.x = Math.PI / 2;
-  mesh(root, new SphereGeometry(0.16, 48, 32), cream, 0, 0.72);
+  mesh(root, new SphereGeometry(0.16, 48, 32), ice, 0, 0.72);
   mesh(
     root,
     turned(
@@ -78,7 +80,7 @@ function scales({ cobalt, cream, chrome }: Metals): Sculpture {
       32,
       20,
     ),
-    cobalt,
+    white,
   );
   const beam = new Group();
   beam.position.y = 0.72;
@@ -98,13 +100,13 @@ function scales({ cobalt, cream, chrome }: Metals): Sculpture {
       0.062,
       120,
     ),
-    cobalt,
+    white,
   );
   const pans = [-1, 1].map((side) => {
     const pan = new Group();
     pan.position.set(side * 0.98, 0, 0);
     beam.add(pan);
-    mesh(pan, new SphereGeometry(0.09, 32, 24), cream);
+    mesh(pan, new SphereGeometry(0.09, 32, 24), ice);
     const link = new TorusGeometry(0.024, 0.009, 8, 18);
     for (let c = 0; c < 3; c++) {
       const angle = (c / 3) * Math.PI * 2 + 0.5;
@@ -131,7 +133,7 @@ function scales({ cobalt, cream, chrome }: Metals): Sculpture {
         [0.2, -1.13],
         [0, -1.15],
       ]),
-      cream,
+      ice,
     );
     return pan;
   });
@@ -150,10 +152,10 @@ function scales({ cobalt, cream, chrome }: Metals): Sculpture {
 
 /** The car of axlr8 itself, from the game's own code. */
 async function car({
-  coral,
+  azure,
   chrome,
   black,
-  cream,
+  white,
   lamp,
 }: Metals): Promise<Sculpture> {
   const data = await fetch("/model/axlr8-car.bin").then((r) => {
@@ -163,7 +165,7 @@ async function car({
     return new Response(plain).arrayBuffer();
   });
   const root = new Group();
-  const parts = [coral, black, chrome, cream, lamp];
+  const parts = [azure, black, chrome, white, lamp];
   const head = new Uint32Array(data, 0, 1 + parts.length * 2);
   let at = head.byteLength;
   parts.forEach((material, i) => {
@@ -191,7 +193,7 @@ async function car({
 }
 
 /** A snow globe with a small house, for a window onto the weather. */
-function globe({ violet, green, coral, cream, red, glass }: Metals): Sculpture {
+function globe({ white, ocean, azure, ice, glass }: Metals): Sculpture {
   const root = new Group();
   mesh(
     root,
@@ -206,10 +208,15 @@ function globe({ violet, green, coral, cream, red, glass }: Metals): Sculpture {
       [0.52, -0.52],
       [0, -0.52],
     ]),
-    violet,
+    white,
   );
-  mesh(root, new TorusGeometry(0.68, 0.035, 20, 96), red, 0, -0.86).rotation.x =
-    Math.PI / 2;
+  mesh(
+    root,
+    new TorusGeometry(0.68, 0.035, 20, 96),
+    azure,
+    0,
+    -0.86,
+  ).rotation.x = Math.PI / 2;
   const snow = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.75 });
   mesh(
     root,
@@ -242,7 +249,7 @@ function globe({ violet, green, coral, cream, red, glass }: Metals): Sculpture {
           40,
           30,
         ),
-        green,
+        ocean,
         x,
         -0.38 + tall * (0.25 + i * 0.23),
         z,
@@ -254,7 +261,7 @@ function globe({ violet, green, coral, cream, red, glass }: Metals): Sculpture {
   mesh(
     root,
     new RoundedBoxGeometry(0.34, 0.24, 0.28, 6, 0.04),
-    coral,
+    azure,
     0.14,
     -0.2,
     0.2,
@@ -269,15 +276,15 @@ function globe({ violet, green, coral, cream, red, glass }: Metals): Sculpture {
       bevelSize: 0.03,
       bevelThickness: 0.03,
     }),
-    cream,
+    ice,
     0.14,
     -0.08,
     0.04,
   );
   // One window is lit: somebody is looking out.
-  const lit = new MeshBasicMaterial({ color: 0xffd45a });
+  const lit = new MeshBasicMaterial({ color: 0xeaf1ff });
   mesh(root, new PlaneGeometry(0.09, 0.09), lit, 0.08, -0.19, 0.345);
-  mesh(root, new BoxGeometry(0.05, 0.14, 0.05), red, 0.26, 0.06, 0.16);
+  mesh(root, new BoxGeometry(0.05, 0.14, 0.05), azure, 0.26, 0.06, 0.16);
   const flakes = 260;
   const seeds = Array.from({ length: flakes }, () => [
     Math.random(),
@@ -314,7 +321,7 @@ function globe({ violet, green, coral, cream, red, glass }: Metals): Sculpture {
   };
 }
 
-function sword({ chrome, coral, red, cobalt }: Metals): Sculpture {
+function sword({ chrome, ice, white, black }: Metals): Sculpture {
   const root = new Group();
   // A blade with a ridge and a groove: a diamond section that runs to a point.
   const rows = 60;
@@ -382,11 +389,11 @@ function sword({ chrome, coral, red, cobalt }: Metals): Sculpture {
       80,
       24,
     ),
-    red,
+    white,
   );
   for (const x of [-0.365, 0.365])
-    mesh(root, new SphereGeometry(0.085, 32, 24), red, x, -0.35);
-  mesh(root, new CylinderGeometry(0.06, 0.066, 0.42, 40), cobalt, 0, -0.68);
+    mesh(root, new SphereGeometry(0.085, 32, 24), white, x, -0.35);
+  mesh(root, new CylinderGeometry(0.06, 0.066, 0.42, 40), black, 0, -0.68);
   many(root, new TorusGeometry(0.066, 0.014, 12, 48), chrome, 6, (dummy, i) => {
     dummy.position.y = -0.53 - i * 0.062;
     dummy.rotation.set(Math.PI / 2, 0.16, 0);
@@ -405,22 +412,14 @@ function sword({ chrome, coral, red, cobalt }: Metals): Sculpture {
       48,
       40,
     ),
-    red,
+    white,
   );
-  mesh(root, new SphereGeometry(0.075, 32, 24), coral, 0, -0.98, 0.09);
+  mesh(root, new SphereGeometry(0.075, 32, 24), ice, 0, -0.98, 0.09);
   return { root };
 }
 
 /** Sheets that fan around a spine, each a little further on. */
-function papers({
-  cream,
-  red,
-  cobalt,
-  mint,
-  pink,
-  slate,
-  chrome,
-}: Metals): Sculpture {
+function papers({ white, azure, ocean, slate, black }: Metals): Sculpture {
   const root = new Group();
   const count = 15;
   const sheets: Group[] = [];
@@ -430,14 +429,7 @@ function papers({
     root.add(leaf);
     sheets.push(leaf);
     const geometry = new RoundedBoxGeometry(1.12, 0.07, 0.8, 6, 0.034);
-    mesh(
-      leaf,
-      geometry,
-      [cream, cobalt, cream, red, cream, mint, cream, pink][i % 8],
-      0.3,
-      0,
-      0,
-    );
+    mesh(leaf, geometry, [white, ocean, white, azure][i % 4], 0.3, 0, 0);
     // Lines of writing stand up from every page.
     many(
       leaf,
@@ -451,7 +443,7 @@ function papers({
       },
     );
   }
-  mesh(root, new CylinderGeometry(0.06, 0.06, 2.24, 32), chrome);
+  mesh(root, new CylinderGeometry(0.045, 0.045, 2.1, 32), black);
   return {
     root,
     tick(time) {
@@ -463,103 +455,8 @@ function papers({
   };
 }
 
-/** An open hand that has just been poured. */
-async function hand({ mint, red }: Metals): Promise<Sculpture> {
-  const root = new Group();
-  // A finger is as thick at its joints as between them, like a glove full of air.
-  const finger = (r: number, ...points: [number, number, number][]): Field => {
-    const bones = points
-      .slice(1)
-      .map((to, i) => limb(points[i], to, r * (1 - i * 0.03)));
-    return (x, y, z) => Math.min(...bones.map((bone) => bone(x, y, z)));
-  };
-  const parts: Field[] = [
-    limb([0.01, -1.05, 0], [0.01, -0.5, 0], 0.21, 0.24),
-    egg([0.02, -0.24, 0.0], [0.42, 0.44, 0.2]),
-    finger(0.125, [-0.24, -0.02, 0], [-0.35, 0.36, 0.02], [-0.4, 0.62, 0.08]),
-    finger(0.13, [-0.06, 0.04, 0], [-0.1, 0.5, 0.02], [-0.11, 0.82, 0.07]),
-    finger(0.125, [0.13, 0.02, 0], [0.18, 0.44, 0.02], [0.21, 0.72, 0.08]),
-    finger(0.11, [0.3, -0.08, 0], [0.42, 0.2, 0.02], [0.49, 0.42, 0.08]),
-    finger(0.135, [-0.2, -0.36, 0.04], [-0.5, -0.12, 0.1], [-0.68, 0.14, 0.13]),
-  ];
-  mesh(root, await solidify(pour(parts, 0.075), 1.3, 120), mint);
-  mesh(
-    root,
-    new TorusGeometry(0.23, 0.07, 24, 96),
-    red,
-    0.015,
-    -0.84,
-  ).rotation.x = Math.PI / 2;
-  return {
-    root,
-    tick(time) {
-      root.children[0].rotation.z = Math.sin(time * 1.5) * 0.045;
-    },
-  };
-}
-
-/** A planet of topics: everything on it is linked, and it turns. */
-function planet({
-  violet,
-  lilac,
-  pink,
-  red,
-  cream,
-  chrome,
-}: Metals): Sculpture {
-  const root = new Group();
-  mesh(root, new SphereGeometry(0.56, 128, 96), violet);
-  const rings = new Group();
-  rings.rotation.set(0.32, 0, 0.3);
-  root.add(rings);
-  for (const [r, w, material] of [
-    [0.82, 0.075, lilac],
-    [0.98, 0.055, red],
-    [1.11, 0.04, pink],
-  ] as const) {
-    const ring = mesh(rings, new TorusGeometry(r, w, 20, 160), material);
-    ring.rotation.x = Math.PI / 2;
-    ring.scale.z = 0.42;
-  }
-  const map = new Group();
-  root.add(map);
-  const nodes = Array.from({ length: 15 }, (_, i) => {
-    const y = 1 - ((i + 0.5) / 15) * 2;
-    const a = i * 2.4;
-    const s = Math.sqrt(1 - y * y);
-    return v(Math.cos(a) * s, y, Math.sin(a) * s).multiplyScalar(0.72);
-  });
-  nodes.forEach((p, i) =>
-    mesh(
-      map,
-      new SphereGeometry(i % 5 ? 0.042 : 0.075, 24, 16),
-      i % 5 ? cream : red,
-      p.x,
-      p.y,
-      p.z,
-    ),
-  );
-  nodes.forEach((p, i) => {
-    const near = [...nodes]
-      .sort((a, b) => a.distanceTo(p) - b.distanceTo(p))
-      .slice(1, 3);
-    for (const q of near) {
-      if (nodes.indexOf(q) < i) continue;
-      const mid = p.clone().add(q).setLength(0.75);
-      mesh(map, tube([p, mid, q], 0.011, 16, 8), chrome);
-    }
-  });
-  return {
-    root,
-    tick(time) {
-      map.rotation.y = time * 0.22;
-      rings.rotation.y = time * 0.08;
-    },
-  };
-}
-
 /** Three ears of wheat. */
-function wheat({ red, straw, green }: Metals): Sculpture {
+function wheat({ white, ice, azure }: Metals): Sculpture {
   const root = new Group();
   const kernel = new SphereGeometry(1, 24, 18);
   {
@@ -587,7 +484,7 @@ function wheat({ red, straw, green }: Metals): Sculpture {
       v(bend * 0.55, tall * 1.25, z * 1.5),
       v(bend * 1.25, tall * 1.82, z * 2),
     ]);
-    mesh(ear, new TubeGeometry(line, 80, 0.024, 14), green);
+    mesh(ear, new TubeGeometry(line, 80, 0.024, 14), azure);
     const count = 32;
     const up = new Vector3();
     const side = new Vector3();
@@ -614,14 +511,14 @@ function wheat({ red, straw, green }: Metals): Sculpture {
       if (awns) dummy.scale.set(1, 0.42 * size, 1);
       else dummy.scale.set(0.062 * size, 0.118 * size, 0.054 * size);
     };
-    many(ear, kernel, e === 1 ? red : straw, count, (d, i) =>
+    many(ear, kernel, e === 1 ? white : ice, count, (d, i) =>
       grain(d, i, false),
     );
-    const end = mesh(ear, kernel, e === 1 ? red : straw);
+    const end = mesh(ear, kernel, e === 1 ? white : ice);
     end.position.copy(line.getPoint(1));
     end.quaternion.setFromUnitVectors(v(0, 1), line.getTangent(1));
     end.scale.set(0.045, 0.09, 0.04);
-    many(ear, awn, straw, count, (d, i) => grain(d, i, true));
+    many(ear, awn, ice, count, (d, i) => grain(d, i, true));
     return ear;
   });
   for (const [x, turn, y] of [
@@ -656,7 +553,7 @@ function wheat({ red, straw, green }: Metals): Sculpture {
     blade.setAttribute("position", new Float32BufferAttribute(points, 3));
     blade.setIndex(faces);
     blade.computeVertexNormals();
-    const steel = green.clone();
+    const steel = azure.clone();
     steel.side = DoubleSide;
     mesh(root, blade, steel).rotation.y = turn * 0.5;
   }
@@ -670,16 +567,21 @@ function wheat({ red, straw, green }: Metals): Sculpture {
   };
 }
 
-/** A die with twenty sides. The number that matters is red. */
-function die({ violet, pink }: Metals): Sculpture {
+/** A die with twenty sides. The number that matters is white. */
+function die({ midnight, ocean }: Metals): Sculpture {
   const root = new Group();
+  // Its numbers have to be read, so it reflects less than the others.
+  const side = ocean.clone();
+  side.envMapIntensity = 0.12;
+  side.clearcoat = 0.25;
+  side.roughness = 0.6;
   const solid = new IcosahedronGeometry(1, 0);
   const p = solid.getAttribute("position");
   const [a, b, c, centre, normal] = Array.from(
     { length: 5 },
     () => new Vector3(),
   );
-  mesh(root, new IcosahedronGeometry(0.965, 0), violet);
+  mesh(root, new IcosahedronGeometry(0.965, 0), midnight);
   for (let f = 0; f < 20; f++) {
     a.fromBufferAttribute(p, f * 3);
     b.fromBufferAttribute(p, f * 3 + 1);
@@ -707,7 +609,7 @@ function die({ violet, pink }: Metals): Sculpture {
         bevelThickness: 0.045,
         bevelSegments: 8,
       }),
-      pink,
+      side,
       0,
       0,
       -0.03,
@@ -728,7 +630,7 @@ function die({ violet, pink }: Metals): Sculpture {
       138,
     );
     const mark = new MeshBasicMaterial({
-      color: number === 20 ? 0xffc21a : 0xfff4ec,
+      color: number === 20 ? 0xffffff : 0xc9d8fb,
     });
     mark.alphaMap = new CanvasTexture(canvas);
     mark.transparent = true;
@@ -750,82 +652,6 @@ function die({ violet, pink }: Metals): Sculpture {
   return { root: holder };
 }
 
-/** A heart, with a red valve. It beats twice, as they do. */
-async function heart({ coral, cobalt, red }: Metals): Promise<Sculpture> {
-  const root = new Group();
-  const body: Field[] = [
-    egg([0.06, -0.28, 0], [0.46, 0.68, 0.42], 0.42),
-    egg([-0.2, -0.1, 0.08], [0.4, 0.5, 0.38], 0.2),
-    egg([-0.34, 0.3, 0.02], [0.27, 0.26, 0.28]),
-    egg([0.32, 0.26, -0.08], [0.24, 0.22, 0.26]),
-    // The great vessels.
-    limb([0.0, 0.2, 0.02], [-0.03, 0.62, 0.0], 0.17, 0.15),
-    limb([-0.03, 0.62, 0], [0.1, 0.84, -0.04], 0.15, 0.145),
-    limb([0.1, 0.84, -0.04], [0.32, 0.78, -0.1], 0.145, 0.135),
-    limb([0.32, 0.78, -0.1], [0.4, 0.5, -0.18], 0.135, 0.125),
-    limb([0.0, 0.8, -0.02], [-0.04, 1.08, 0.0], 0.062, 0.058),
-    limb([0.13, 0.86, -0.04], [0.13, 1.14, -0.02], 0.058, 0.054),
-    limb([0.27, 0.82, -0.08], [0.32, 1.08, -0.06], 0.06, 0.056),
-    limb([0.14, 0.2, 0.24], [0.2, 0.52, 0.1], 0.14, 0.115),
-    limb([0.2, 0.52, 0.1], [0.5, 0.56, 0.02], 0.11, 0.09),
-    limb([-0.42, 0.3, -0.02], [-0.38, 0.92, -0.02], 0.115, 0.105),
-    limb([0.42, 0.3, -0.1], [0.68, 0.36, -0.1], 0.08, 0.07),
-  ];
-  const veins: Field[] = [
-    [
-      [-0.1, 0.2, 0.4],
-      [-0.06, -0.05, 0.47],
-      [0.05, -0.35, 0.46],
-      [0.18, -0.65, 0.33],
-    ],
-    [
-      [-0.06, -0.05, 0.47],
-      [-0.26, -0.22, 0.42],
-      [-0.34, -0.42, 0.24],
-    ],
-    [
-      [0.0, -0.2, 0.47],
-      [0.22, -0.28, 0.4],
-      [0.36, -0.42, 0.22],
-    ],
-  ].flatMap((line) =>
-    line
-      .slice(1)
-      .map((to, i) =>
-        limb(
-          line[i] as never,
-          to as never,
-          0.03 - i * 0.004,
-          0.026 - i * 0.004,
-        ),
-      ),
-  );
-  // The muscle, the vessels that carry blood away, and those that bring it back.
-  const muscle = new Group();
-  root.add(muscle);
-  mesh(
-    muscle,
-    await solidify(
-      pour([...body.slice(0, 4), pour(veins, 0.03)], 0.1),
-      1.3,
-      110,
-    ),
-    coral,
-  );
-  mesh(muscle, await solidify(pour(body.slice(4, 11), 0.07), 1.3, 110), red);
-  mesh(muscle, await solidify(pour(body.slice(11), 0.07), 1.3, 110), cobalt);
-  return {
-    root,
-    tick(time) {
-      const t = (time * 1.05) % 1;
-      const beat =
-        Math.exp(-(((t - 0.1) * 14) ** 2)) +
-        Math.exp(-(((t - 0.32) * 14) ** 2)) * 0.6;
-      muscle.scale.set(1 + beat * 0.035, 1 + beat * 0.018, 1 + beat * 0.05);
-    },
-  };
-}
-
 export const models = {
   nyaylink: scales,
   "sports-car": car,
@@ -836,5 +662,5 @@ export const models = {
   "gurukul-ai": planet,
   fasalsathi: wheat,
   liferpg: die,
-  "repo-vitals": heart,
+  "repo-vitals": monitor,
 };

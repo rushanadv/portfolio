@@ -146,7 +146,7 @@ function finishes(colour: number) {
       roughness: 0.4,
       roughnessMap: rough,
     }),
-    lamp: new MeshBasicMaterial({ color: 0xff4a1c }),
+    lamp: new MeshBasicMaterial({ color: 0x7fa6ff }),
   };
 }
 
@@ -198,7 +198,7 @@ function wheelParts() {
 }
 
 export function buildRobot(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0xffb80f);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0x2a5ae0);
   const root = new Group();
   const body = new Group();
   root.add(body);

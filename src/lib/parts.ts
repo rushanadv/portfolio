@@ -20,15 +20,12 @@ export interface Sculpture {
   tick?: (time: number, delta: number, power: number, kick: number) => void;
 }
 
-/** One foundry for all of them: chrome, a little satin and black, and one marigold part each. */
+/** One foundry for all of them: steel, black, white and four shades of blue. */
 export function mixMetals() {
   const chrome = new MeshPhysicalMaterial({
     color: 0xf4f5f7,
     metalness: 1,
     roughness: 0.06,
-    iridescence: 0.2,
-    iridescenceIOR: 1.7,
-    iridescenceThicknessRange: [180, 420],
   });
   const satin = new MeshPhysicalMaterial({
     color: 0xc9cace,
@@ -41,14 +38,6 @@ export function mixMetals() {
     roughness: 0.28,
     clearcoat: 1,
     clearcoatRoughness: 0.08,
-  });
-  const red = new MeshPhysicalMaterial({
-    color: 0xffa200,
-    envMapIntensity: 0.55,
-    metalness: 0.1,
-    roughness: 0.3,
-    clearcoat: 1,
-    clearcoatRoughness: 0.05,
   });
   const glass = new MeshPhysicalMaterial({
     color: 0xffffff,
@@ -71,7 +60,7 @@ export function mixMetals() {
     clearcoat: 0.6,
     clearcoatRoughness: 0.15,
   });
-  const lamp = new MeshBasicMaterial({ color: 0xffb400 });
+  const lamp = new MeshBasicMaterial({ color: 0xdfe9ff });
   /** Lacquer, as thick and glossy as on a toy. */
   const lacquer = (color: number) =>
     new MeshPhysicalMaterial({
@@ -86,19 +75,26 @@ export function mixMetals() {
     chrome,
     satin,
     black,
-    red,
     glass,
     lamp,
-    cobalt: lacquer(0x2446ff),
-    coral: lacquer(0xff4a2a),
-    mint: lacquer(0x14c39a),
-    violet: lacquer(0x7448ff),
-    lilac: lacquer(0xb9a2ff),
-    green: lacquer(0x22a64a),
-    pink: lacquer(0xff3f8e),
-    slate: lacquer(0x56627a),
-    straw: lacquer(0xffd25e),
-    cream: lacquer(0xf4eee0),
+    white: lacquer(0xf1f4f9),
+    ice: lacquer(0xa3bbe8),
+    azure: lacquer(0x2a5ae0),
+    ocean: lacquer(0x15348a),
+    slate: lacquer(0x4d5b78),
+    // Close to the midnight of the page.
+    midnight: new MeshPhysicalMaterial({
+      color: 0x101c40,
+      envMapIntensity: 0.22,
+      roughness: 0.4,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.12,
+    }),
+    knit: new MeshPhysicalMaterial({
+      color: 0x0c0d11,
+      roughness: 0.95,
+      envMapIntensity: 0.4,
+    }),
     rubber: new MeshPhysicalMaterial({ color: 0x17191f, roughness: 0.62 }),
   };
 }
@@ -108,7 +104,7 @@ export const v = (x: number, y: number, z = 0) => new Vector3(x, y, z);
 export const mesh = (
   parent: Object3D,
   geometry: BufferGeometry,
-  material: Material,
+  material: Material | Material[],
   x = 0,
   y = 0,
   z = 0,

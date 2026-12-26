@@ -2,7 +2,7 @@
 
 import { gsap } from "gsap";
 import { useEffect, useRef, useState } from "react";
-import { gold, scenes, sceneIndex } from "@/content/scenes";
+import { scenes, sceneIndex } from "@/content/scenes";
 import { site } from "@/content/site";
 import { loaded, loadProgress, reveal } from "@/lib/loading";
 
@@ -147,9 +147,9 @@ function layPaint(canvas: HTMLCanvasElement) {
       // One pool at a time: the next wells up as the last one reaches the corners.
       const age = clamp((progress * (turns + 0.35) - (i - 1)) / 1.25);
       if (!age) break;
-      // Marigold runs ahead of every pool, as its wet edge.
+      // Bright blue runs ahead of every pool, as its wet edge.
       for (const [colour, size] of [
-        [gold.ground, ease(age) * 1.04 + 0.012],
+        ["#2a5ae0", ease(age) * 1.04 + 0.012],
         [sheets[i].ground, ease(age)],
       ] as const) {
         context.fillStyle = colour;

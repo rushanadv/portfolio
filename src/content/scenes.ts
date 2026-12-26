@@ -32,10 +32,11 @@ export interface Scene {
   tone: number;
 }
 
-/** Midnight, morning mist and marigold. Other colours come only from the work itself. */
+/** Three darks and one light. The whole site is made of blue, black and white. */
 export const night = { ground: "#0a101c", ink: "#eef2f6" };
+export const blue = { ground: "#0b1f58", ink: "#eef2f6" };
+export const black = { ground: "#04060b", ink: "#eef2f6" };
 export const pale = { ground: "#cbd5df", ink: "#0a101c" };
-export const gold = { ground: "#ffae00", ink: "#0a101c" };
 
 /** Small screens have one place for every project: above its words. */
 const shelf = (s: number, r?: number): Pose => ({
@@ -67,7 +68,7 @@ export const scenes: Scene[] = [
     id: "nyaylink",
     shape: "nyaylink",
     screen: "/img/projects/nyaylink-preview.webp",
-    ...gold,
+    ...blue,
     plan: "middle",
     wide: { x: 0, y: 0.04, s: 0.86 },
     tall: shelf(0.45),
@@ -80,7 +81,7 @@ export const scenes: Scene[] = [
     id: "axlr8",
     shape: "sports-car",
     screen: "/img/projects/axlr8-hakone.webp",
-    ...pale,
+    ...black,
     plan: "right",
     wide: { x: 0.42, y: 0.2, s: 1.0 },
     tall: shelf(0.46),
@@ -106,7 +107,7 @@ export const scenes: Scene[] = [
     id: "sword-history",
     shape: "sword-history",
     screen: "/img/projects/sword-history-preview.webp",
-    ...pale,
+    ...blue,
     plan: "middle",
     wide: { x: 0, y: 0.04, s: 1.28, r: -0.95 },
     tall: shelf(0.5, -0.7),
@@ -118,7 +119,7 @@ export const scenes: Scene[] = [
     id: "docsdrive",
     shape: "docsdrive",
     screen: "/img/projects/docsdrive-preview.webp",
-    ...night,
+    ...black,
     plan: "right",
     wide: { x: 0.57, y: 0.05, s: 0.78 },
     tall: shelf(0.42),
@@ -134,7 +135,7 @@ export const scenes: Scene[] = [
     ...pale,
     plan: "left",
     wide: { x: -0.4, y: -0.1, s: 0.98 },
-    tall: shelf(0.42),
+    tall: shelf(0.4),
     yaw: 0.3,
     sound: "vaani",
     tone: 9000,
@@ -145,7 +146,7 @@ export const scenes: Scene[] = [
     screen: "/img/projects/gurukul-ai-home.webp",
     ...night,
     plan: "right",
-    wide: { x: 0.6, y: 0.12, s: 0.8 },
+    wide: { x: 0.56, y: 0.12, s: 0.96 },
     tall: shelf(0.46),
     yaw: 0.2,
     tip: 0.1,
@@ -156,7 +157,7 @@ export const scenes: Scene[] = [
     id: "fasalniti",
     shape: "fasalsathi",
     screen: "/img/projects/fasalniti.webp",
-    ...pale,
+    ...blue,
     plan: "middle",
     wide: { x: 0, y: -0.02, s: 1.04 },
     tall: shelf(0.44),
@@ -168,7 +169,7 @@ export const scenes: Scene[] = [
     id: "liferpg",
     shape: "liferpg",
     screen: "/img/projects/liferpg-preview.webp",
-    ...night,
+    ...black,
     plan: "left",
     wide: { x: -0.42, y: -0.04, s: 0.98 },
     tall: shelf(0.38),
@@ -183,9 +184,9 @@ export const scenes: Scene[] = [
     screen: "/img/projects/repo-vitals-codeaudit.webp",
     ...pale,
     plan: "right",
-    wide: { x: 0.42, y: -0.03, s: 0.94 },
+    wide: { x: 0.42, y: -0.04, s: 0.8 },
     tall: shelf(0.42),
-    yaw: 0.25,
+    yaw: -0.32,
     sound: "repo-vitals",
     tone: 1500,
   },
@@ -202,8 +203,7 @@ export const scenes: Scene[] = [
   {
     id: "robotics",
     shape: "robot",
-    ...gold,
-    ink: "#0a101c",
+    ...blue,
     wide: { x: -0.04, y: 0.06, s: 1.04 },
     tall: { x: 0, y: 0.05, s: 0.45 },
     yaw: 3.75,
@@ -215,7 +215,7 @@ export const scenes: Scene[] = [
     shape: "line-robot",
     ...pale,
     plan: "right",
-    wide: { x: 0.36, y: 0.08, s: 0.98 },
+    wide: { x: 0.42, y: 0.12, s: 0.94 },
     tall: shelf(0.5),
     yaw: -0.55,
     tip: 0.36,
@@ -225,10 +225,10 @@ export const scenes: Scene[] = [
   {
     id: "robot-arm",
     shape: "robot-arm",
-    ...night,
+    ...black,
     plan: "left",
-    wide: { x: -0.4, y: 0.02, s: 0.78 },
-    tall: shelf(0.36),
+    wide: { x: -0.4, y: 0.1, s: 0.78 },
+    tall: shelf(0.42),
     yaw: 0.35,
     tip: 0.16,
     sound: "robot-arm",
@@ -262,7 +262,7 @@ export const scenes: Scene[] = [
   {
     id: "proof",
     shape: "nothing",
-    ...pale,
+    ...blue,
     wide: { x: 0, y: 0, s: 1 },
     tall: { x: 0, y: 0, s: 1 },
     tone: 9000,

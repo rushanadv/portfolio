@@ -191,7 +191,7 @@ export function RobotGame() {
       <canvas
         ref={canvas}
         role="img"
-        aria-label="A yellow combat robot with a spinning saw faces a low white robot with a spinning drum, in a black plywood arena"
+        aria-label="A blue combat robot with a spinning saw faces a low white robot with a spinning drum, in a black plywood arena"
       />
       <div className="drive-intro" inert={phase !== "ready"}>
         <h1>Drive my robot</h1>

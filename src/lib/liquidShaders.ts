@@ -61,7 +61,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     float smoke = noise(vec2(p.x * 0.7 - uTime * 0.03, p.y * 1.5 + uTime * 0.04)) * 0.6 + noise(p * 2.3 + uTime * 0.05) * 0.4;
     float dark = 1.0 - smoothstep(0.05, 0.5, bright);
     vec3 c = ground * mix(0.84 + 0.16 * lamp, 1.0, dark);
-    return c + dark * lamp * (0.105 + 0.05 * (smoke - 0.5)) * vec3(0.72, 0.98, 1.45);
+    return c + dark * lamp * smoothstep(0.0, 0.1, ground.b) * (0.105 + 0.05 * (smoke - 0.5)) * vec3(0.72, 0.98, 1.45);
   }
 
   /** Letters are cut from brushed steel, and a light runs over them. */
@@ -176,7 +176,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     float kb = uShowB >= 1.0 ? 1.0 : smoothstep(-soft, soft, uShowB - grain);
     // Where the two meet there is a bright wet edge.
     float wet = max(exp(-pow((uShowA - 1.0 + grain) * 16.0, 2.0)) * a, exp(-pow((uShowB - grain) * 16.0, 2.0)) * b);
-    vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.16, 0.3) + lane * 1.8 + p.x * 0.7));
+    vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.05, 0.1) + lane * 1.8 + p.x * 0.7));
     for (int i = 0; i < 2; i++) {
       vec4 s = i == 0 ? one : two;
       float k = i == 0 ? ka : kb;
@@ -212,7 +212,7 @@ export const worldShader = (taps: number) => /* glsl */ `
     float wide = max(uAspect / uScreen, uAspect < 0.9 ? 0.0 : 1.0);
     vec2 s = vec2(view.x / (wide * uScreen), uAspect < 0.9 ? view.y / wide : (view.y - 1.0) / wide + 1.0) * 0.5 + 0.5;
     vec3 shot = all(greaterThan(s, vec2(0.0))) && all(lessThan(s, vec2(1.0))) ? texture2D(tScreen, s).rgb : uGroundA * 0.4;
-    vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + angle * 0.32 + uTime * 0.1));
+    vec3 film = mix(vec3(0.05, 0.2, 0.9), vec3(1.0), 0.5 + 0.5 * cos(6.283 * (angle * 0.32 + uTime * 0.1)));
     c = mix(c, shot, cover);
     return c + (film * 0.45 + 0.5) * rim * smoothstep(0.0, 0.05, uOpen) * (1.0 - uOpen * 0.8);
   }
@@ -241,10 +241,10 @@ export const worldShader = (taps: number) => /* glsl */ `
         if (turn > 0.005) b += layerB(vec2(vUv.x, vUv.y - x));
       }
       base = mix(a, b, turn) / ${taps}.0;
-      // The edge is molten metal: bright steel, with marigold heat in it.
+      // The edge is molten metal: bright steel, with deep blue in it.
       float lip = exp(-d * d * 1500.0) * bell;
-      vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + lane * 2.6 + d * 9.0));
-      base.rgb = mix(base.rgb, mix(vec3(0.35 + 0.65 * film.g), vec3(1.0, 0.66, 0.1), 0.3 + 0.5 * film.r), lip * 0.75);
+      float film = 0.5 + 0.5 * cos(6.283 * (lane * 2.6 + d * 9.0));
+      base.rgb = mix(base.rgb, mix(vec3(0.94, 0.97, 1.0), vec3(0.06, 0.2, 0.85), film), lip * 0.75);
       base.rgb *= 1.0 - 0.45 * exp(-max(d, 0.0) * 26.0) * step(0.0, d) * bell * (1.0 - lip);
       // Wet paint catches the light where it is thickest.
       base.rgb += (lane - 0.5) * pull * 0.5;
@@ -290,7 +290,7 @@ export const lensShader = /* glsl */ `
     // Stirred like thick paint: it follows the hand and curls at the sides.
     float curl = noise(vUv * vec2(uAspect, 1.0) * 6.0 + uTime * 0.25) - 0.5;
     vec2 tear = push * 0.15 + vec2(-push.y, push.x) * curl * 0.3;
-    vec2 split = push * 0.006 + vec2(0.0, uVelocity * 0.003 * (1.0 - keep));
+    vec2 split = push * 0.002 + vec2(0.0, uVelocity * 0.001 * (1.0 - keep));
     vec3 c = vec3(
       texture2D(tWorld, vUv - tear - split).r,
       texture2D(tWorld, vUv - tear).g,

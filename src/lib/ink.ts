@@ -1,16 +1,10 @@
-import { gsap } from "gsap";
 import { scenes, sceneIndex } from "@/content/scenes";
+import { gsap } from "gsap";
 import { play } from "./sound";
 import { stage } from "./stage";
 
-const colours = [
-  "robotics",
-  "liferpg",
-  "robot-arm",
-  "vaani",
-  "docsdrive",
-  "fasalniti",
-].map((id) => scenes[sceneIndex(id)].ground);
+/** They fly over midnight, so all of them are light. */
+const colours = ["#eef2f6", "#7fa6ff", "#b9cdf5", "#4f7dff"];
 const slam = 0.2;
 const flight = 0.85;
 const most = 26;

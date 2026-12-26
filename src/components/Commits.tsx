@@ -34,7 +34,7 @@ export function Commits({ calendar }: { calendar: ContributionCalendar }) {
         </h2>
         <div className="commits-notes">
           <p>
-            Every bar is one day, oldest on the left. The yellow one is my
+            Every bar is one day, oldest on the left. The blue one is my
             busiest.
           </p>
           <p>

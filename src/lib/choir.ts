@@ -10,8 +10,8 @@ import {
 import { loud, music } from "./sound";
 
 const count = 72;
-/** From the front of the circle to the back of his head. */
-const colours = [0xffae00, 0xff4a2a, 0xff3f8e, 0x7448ff, 0x2446ff];
+/** Three solid dark ones: blue at his chest, navy beside him, black behind. */
+const colours = [0x0d2872, 0x081540, 0x05080f];
 
 /**
  * He stands inside his music: a circle of soft bars, low in front of his chest
@@ -21,6 +21,10 @@ export function makeChoir(lacquer: MeshPhysicalMaterial) {
   const root = new Group();
   const paint = lacquer.clone();
   paint.color.set(0xffffff);
+  paint.envMapIntensity = 0.3;
+  paint.roughness = 0.5;
+  paint.clearcoat = 0.45;
+  paint.clearcoatRoughness = 0.22;
   // A bar grows between its ends, so they stay round.
   paint.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -39,13 +43,9 @@ export function makeChoir(lacquer: MeshPhysicalMaterial) {
   const heights = new Float32Array(count);
   const peaks = new Float32Array(count).fill(0.02);
   const tint = new Color();
-  const next = new Color();
   for (let i = 0; i < count; i++) {
-    const back =
-      Math.abs((((i / count) * 2 + 1) % 2) - 1) * (colours.length - 1);
-    const low = Math.min(colours.length - 2, Math.floor(back));
-    tint.set(colours[low]).lerp(next.set(colours[low + 1]), back - low);
-    bars.setColorAt(i, tint);
+    const back = Math.abs((((i / count) * 2 + 1) % 2) - 1);
+    bars.setColorAt(i, tint.set(colours[back < 0.3 ? 0 : back < 0.66 ? 1 : 2]));
   }
   const bar = new Object3D();
   return {

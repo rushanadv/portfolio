@@ -52,7 +52,7 @@ export function openFoundry(
   },
 ) {
   const metals = mixMetals();
-  const choir = makeChoir(metals.cream);
+  const choir = makeChoir(metals.white);
   const camera = new PerspectiveCamera(28, 1, 0.1, 40);
   camera.position.z = 1 / Math.tan((14 * Math.PI) / 180);
   const target = () =>
@@ -96,7 +96,7 @@ export function openFoundry(
       world.environment = light.texture;
       const key = new DirectionalLight(0xffffff, 2.2);
       key.position.set(-3, 5, 6);
-      const rim = new DirectionalLight(new Color(1, 0.62, 0.12), 1.3);
+      const rim = new DirectionalLight(new Color(0.3, 0.52, 1), 1.6);
       rim.position.set(5, 1.5, -5);
       world.add(key, rim);
       await renderer.compileAsync(world, camera).catch(() => {});
