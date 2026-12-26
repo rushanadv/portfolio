@@ -2,7 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { scenes, sceneIndex } from "@/content/scenes";
 import { groups, site } from "@/content/site";
+import { LookInside } from "./LookInside";
 import { Roll } from "./Roll";
+
+/** As wide as the screen, whatever its length. */
+export const fit = (title: string) =>
+  ({ "--long": Math.max(5, title.length) }) as React.CSSProperties;
 
 /** One full-screen act per project. The spacers carry the scroll; the acts share one pinned stage. */
 export function Work() {
@@ -14,18 +19,6 @@ export function Work() {
         ))}
       </div>
       <div className="work-stage">
-        <nav className="ticks" aria-label="Projects">
-          {site.projects.map(({ slug, title }) => (
-            <a
-              key={slug}
-              className="tick"
-              href={`#work-${slug}`}
-              data-act={slug}
-            >
-              <span>{title}</span>
-            </a>
-          ))}
-        </nav>
         {site.projects.map((project, i) => {
           const scene = scenes[sceneIndex(project.slug)];
           const group = groups.find(({ projects }) =>
@@ -45,6 +38,10 @@ export function Work() {
               }
             >
               <p className="act-origin">
+                <span className="channel">
+                  Channel {String(i + 1).padStart(2, "0")}
+                  <span aria-hidden="true">: {project.title}</span>
+                </span>
                 <span className="tag" data-kind={project.origin.kind}>
                   {project.origin.kind}
                 </span>
@@ -73,17 +70,14 @@ export function Work() {
               <h2
                 id={`title-${project.slug}`}
                 className="act-title"
-                data-long={project.title.length > 13 || undefined}
+                data-melt={project.slug}
+                style={fit(project.title)}
               >
                 <span className="clip">
                   <span>{project.title}</span>
                 </span>
               </h2>
-              {i === 0 && (
-                <p className="hold-hint" aria-hidden="true">
-                  Press and hold the scales.
-                </p>
-              )}
+              <LookInside title={project.title} />
               <div className="act-body">
                 <p>{project.summary}</p>
                 <div className="act-links">

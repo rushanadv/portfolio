@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { loosen } from "@/lib/stage";
 
-/** Keeps the characters scattered while this page is open. */
+/** Keeps the picture empty while this page is open. */
 export function Loose() {
   useEffect(() => {
     const timer = setTimeout(() => loosen(true));

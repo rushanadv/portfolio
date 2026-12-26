@@ -24,7 +24,9 @@ export function Commits({ calendar }: { calendar: ContributionCalendar }) {
       >
         <h2 id="commits-title" className="commits-title">
           <span className="clip">
-            <span className="commits-total">{total.toLocaleString("en")}</span>
+            <span className="commits-total" data-melt="commits">
+              {total.toLocaleString("en")}
+            </span>
           </span>
           <span className="commits-unit">
             contributions on GitHub in the last year

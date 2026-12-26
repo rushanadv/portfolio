@@ -10,8 +10,8 @@ const [first, last] = site.name.toUpperCase().split(" ");
 const letters = first + last;
 const count = letters.length;
 
-const paper = { ground: "#f3efe9", ink: "#0b0a0d" };
-/** The sheet runs through the colours of the site and ends as paper again. */
+const paper = scenes[sceneIndex("hero")];
+/** The paint runs through the colours of the site and ends as the first screen. */
 const sheets = [
   paper,
   ...["robotics", "docsdrive", "liferpg", "robot-arm"].map(
@@ -96,97 +96,71 @@ type Spot = ReturnType<typeof align>[number];
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 /**
- * The sheet of paper, in tiles. Each colour spreads over it as one ring from the
- * middle, and at the end the paper opens in the same ring.
+ * The sheet of paint. Each colour wells up in the middle and floods the one
+ * before it, and at the end the paint opens in the same way.
  */
-function layPaper(canvas: HTMLCanvasElement) {
+function layPaint(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d")!;
   const ratio = Math.min(window.devicePixelRatio, 1.5);
   const width = window.innerWidth;
   const height = window.innerHeight;
   canvas.width = width * ratio;
   canvas.height = height * ratio;
-  // An odd number, so that one tile lies exactly in the middle.
-  const across = Math.max(4, Math.round(width / 148)) * 2 + 1;
-  const size = width / across;
   const cx = width * middle.x;
   const cy = height * middle.y;
-  const above = Math.ceil(cy / size - 0.5);
-  const down = above + 1 + Math.ceil((height - cy) / size - 0.5);
-  const far = Math.hypot(cx, Math.max(cy, height - cy));
-  const tiles = Array.from({ length: across * down }, (_, n) => {
-    const column = n % across;
-    const row = Math.floor(n / across);
-    const x = (column + 0.5) * size;
-    const y = cy + (row - above) * size;
-    return {
-      x,
-      y,
-      away: Math.hypot(x - cx, y - cy) / far,
-      // The rows spell the name, every other one half a name further.
-      letter: letters[(column + (row % 2) * first.length) % count],
-    };
-  });
+  const far = Math.hypot(cx, Math.max(cy, height - cy)) * 1.22;
+  const steps = 96;
 
-  /** `clear` says where big type stands: no small letters there. */
-  return (
-    progress: number,
-    open: number,
-    clear: (x: number, y: number, margin: number) => boolean,
-  ) => {
+  /** A pool whose edge swells and lags, and grows calmer as it gets large. */
+  const pool = (size: number, seed: number, to: Path2D | string[]) => {
+    const wild = 0.2 * (1 - size * 0.55);
+    for (let i = 0; i <= steps; i++) {
+      const angle = (i / steps) * Math.PI * 2;
+      const wave =
+        Math.sin(angle * 3 + seed * 2.1 + size * 2) * 0.5 +
+        Math.sin(angle * 5 - seed * 1.3 - size * 3) * 0.3 +
+        Math.sin(angle * 9 + seed + size * 4) * 0.2;
+      const reach = Math.max(0, size * far * (1 + wave * wild));
+      const x = cx + Math.cos(angle) * reach;
+      const y = cy + Math.sin(angle) * reach;
+      if (Array.isArray(to))
+        to.push(`${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`);
+      else if (i) to.lineTo(x, y);
+      else to.moveTo(x, y);
+    }
+  };
+  const ease = (n: number) => n * n * (3 - 2 * n);
+
+  return (progress: number, open: number) => {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, height);
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.font = `800 ${size * 0.62}px ui-monospace, Menlo, Consolas, monospace`;
-    for (const { x, y, away, letter } of tiles) {
-      if (open > 0) {
-        const gone = clamp((open - away * 0.62) / 0.38);
-        if (gone === 1) continue;
-        // The tile shrinks to nothing and leaves its letter, which the face draws in.
-        const pull = gone * gone * 0.45;
-        const side = (size + 1) * Math.max(0, 1 - gone * 2.2);
-        context.fillStyle = paper.ground;
-        context.fillRect(x - side / 2, y - side / 2, side, side);
-        const tx = x + (cx - x) * pull;
-        const ty = y + (cy - y) * pull;
-        if (gone > 0 && !clear(tx, ty, size * 0.4)) {
-          context.save();
-          context.translate(tx, ty);
-          context.scale(1 - gone, 1 - gone);
-          context.fillStyle = gone < 0.2 ? paper.ink : paper.ground;
-          context.fillText(letter, 0, 0);
-          context.restore();
-        }
-        continue;
-      }
-      // One ring at a time: the next leaves as the last one reaches the corners.
-      const place = progress * (turns + 0.05) - away * 0.74 - 0.04;
-      const sheet = Math.max(0, Math.min(turns, Math.floor(place) + 1));
-      const age = sheet ? (place - sheet + 1) / 0.24 : 1;
-      const now = sheets[sheet];
-      if (age < 1) {
-        context.fillStyle = sheets[sheet - 1].ground;
-        context.fillRect(x - size / 2, y - size / 2, size + 1, size + 1);
-      }
-      const side = (size + 1) * Math.min(1, age * 1.6);
-      context.fillStyle = now.ground;
-      context.fillRect(x - side / 2, y - side / 2, side, side);
-      if (age < 1 && !clear(x, y, size * 0.4)) {
-        // The letter is printed with the tile and fades into the new colour.
-        context.globalAlpha = Math.min(1, age * 5, (1 - age) * 2.5);
-        context.fillStyle = now.ink;
-        context.fillText(letter, x, y);
-        context.globalAlpha = 1;
-      }
+    if (open > 0) {
+      // The whole loader is cut open, so the name goes with its paint.
+      const hole = [`M0 0H${width}V${height}H0Z`];
+      pool(ease(open), 4, hole);
+      canvas.parentElement!.style.clipPath = `path(evenodd, "${hole.join("")}Z")`;
+      context.fillStyle = paper.ground;
+      context.fillRect(0, 0, width, height);
+      return;
+    }
+    context.fillStyle = sheets[0].ground;
+    context.fillRect(0, 0, width, height);
+    for (let i = 1; i <= turns; i++) {
+      // One pool at a time: the next wells up as the last one reaches the corners.
+      const age = clamp((progress * (turns + 0.35) - (i - 1)) / 1.25);
+      if (!age) break;
+      context.fillStyle = sheets[i].ground;
+      const shape = new Path2D();
+      pool(ease(age), i, shape);
+      context.fill(shape);
     }
   };
 }
 
 /**
- * One ring after another takes the site through its own colours while a wave
+ * One colour after another takes the site through its own colours while a wave
  * writes the name from left to right as things really load, in the exact place
- * it has on the page. Then the paper opens from the same middle onto the face.
+ * it has on the page. Then the paint opens from the same middle onto the face.
  */
 export function Preloader() {
   const root = useRef<HTMLDivElement>(null);
@@ -201,29 +175,10 @@ export function Preloader() {
       setGone(true);
       return;
     }
-    const paint = layPaper(sheet.current!);
+    const paint = layPaint(sheet.current!);
     let spots: Spot[] = [];
     let head = 0;
-    const top = [...element.querySelectorAll(".loader-top p")].map((p) =>
-      p.getBoundingClientRect(),
-    );
-    const clear = (x: number, y: number, margin: number) => {
-      const inside = (
-        box: { left: number; right: number },
-        { top, bottom }: { top: number; bottom: number },
-      ) =>
-        x > box.left - margin &&
-        x < box.right + margin &&
-        y > top - margin &&
-        y < bottom + margin;
-      return (
-        top.some((box) => inside(box, box)) ||
-        spots.some((spot, i) =>
-          inside(spot, i >= head - 1 && i < head + reach ? spot : spot.line),
-        )
-      );
-    };
-    paint(0, 0, clear);
+    paint(0, 0);
     element.dataset.live = "";
     loaded("app");
     void document.fonts.ready.then(() => {
@@ -246,7 +201,7 @@ export function Preloader() {
       shown = Math.min(goal, shown + Math.max(0.004, (goal - shown) * 0.2));
       number.current!.textContent = String(Math.round(shown * 100));
       head = shown * count + 0.001;
-      paint(shown, 0, clear);
+      paint(shown, 0);
 
       const ready = Math.floor(head);
       if (ready !== set) {
@@ -273,14 +228,14 @@ export function Preloader() {
       const sheetState = { open: 0 };
       tween = gsap.to(sheetState, {
         open: 1,
-        duration: 0.95,
+        duration: 1.05,
         delay: 0.12,
         ease: "none",
         onStart: () => {
           element.dataset.open = "";
           reveal();
         },
-        onUpdate: () => paint(1, sheetState.open, clear),
+        onUpdate: () => paint(1, sheetState.open),
         onComplete: () => setGone(true),
       });
     };
@@ -297,7 +252,7 @@ export function Preloader() {
     <div ref={root} className="loader" aria-hidden="true">
       <canvas ref={sheet} />
       <div className="loader-top">
-        <p className="hero-line">Setting the type</p>
+        <p className="hero-line">Melting it down</p>
         <p className="loader-count">
           <span ref={number}>0</span>
         </p>

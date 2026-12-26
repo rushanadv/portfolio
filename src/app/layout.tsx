@@ -18,6 +18,13 @@ const archivo = localFont({
   display: "swap",
 });
 
+const mono = localFont({
+  src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "100 800",
+  variable: "--font-mono",
+  display: "swap",
+});
+
 const title = `${site.name}, ${site.role.toLowerCase()}`;
 
 export const metadata: Metadata = {
@@ -41,7 +48,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0a0d" };
+export const viewport: Viewport = { themeColor: "#dcdcd8" };
 
 // Refresh the commit landscape once an hour.
 export const revalidate = 3600;
@@ -51,7 +58,11 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const calendar = await getGithubContributions();
   return (
-    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${archivo.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Decide before first paint, so the pinned layout never shifts the page. */}
         <script

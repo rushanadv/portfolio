@@ -380,7 +380,7 @@ export const site = {
   description:
     "Rushan Advani is a student developer who writes Java and Python, builds at hackathons and makes combat robots. See the projects and drive the robot.",
   headline: "I build things that feel alive.",
-  tagline: "Everything here is made of text, because I write it.",
+  tagline: "Scroll down. Nothing here stays solid.",
   statement:
     "I am Rushan Advani, a student developer four months into building in public. I write Java and Python, I am learning Spring Boot on my own, and I ship. Most of it started at a hackathon.",
   now: { label: "NyayLink", slug: "nyaylink" },
@@ -389,6 +389,7 @@ export const site = {
   github: "https://github.com/rushanadv",
   linkedin: "https://www.linkedin.com/in/rushan-advani-98b815409/",
   portrait: "/img/me.webp",
+  portraitCut: "/img/me-cut.webp",
   portraitDepth: "/img/me-depth.webp",
   projects,
 };

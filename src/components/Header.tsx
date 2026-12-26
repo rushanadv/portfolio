@@ -13,6 +13,8 @@ import {
   subscribeSound,
 } from "@/lib/sound";
 import { Roll } from "./Roll";
+import { Dial } from "./Dial";
+import { tuneTo } from "./Experience";
 import { MusicButtons } from "./Music";
 
 function SoundToggle() {
@@ -62,14 +64,40 @@ const links = [
   { href: "/#contact", label: "Contact" },
 ];
 
-export function Header() {
+/** A tab on the edge of the screen. Its links are always one press away. */
+function Menu() {
   const pathname = usePathname();
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const element = menu.current!;
+    const close = (event: Event) => {
+      if (!element.open) return;
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== "Escape") return;
+        element.querySelector("summary")!.focus();
+      } else if (element.contains(event.target as Node)) return;
+      element.open = false;
+    };
+    window.addEventListener("keydown", close);
+    window.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("pointerdown", close);
+    };
+  }, []);
   return (
-    <header className="header">
-      <Link href="/" className="header-name">
-        {site.name}
-      </Link>
-      <nav aria-label="Main">
+    <details ref={menu} className="menu">
+      <summary>
+        <span aria-hidden="true" className="menu-dots" />
+        Menu
+      </summary>
+      <nav
+        aria-label="Main"
+        onClick={(event) => {
+          if ((event.target as Element).closest("a"))
+            menu.current!.open = false;
+        }}
+      >
         {links.map(({ href, label }) => (
           <Link
             key={href}
@@ -84,10 +112,23 @@ export function Header() {
           </Link>
         ))}
       </nav>
+    </details>
+  );
+}
+
+export function Header() {
+  const pathname = usePathname();
+  return (
+    <header className="header">
+      <Link href="/" className="header-name">
+        {site.name}
+      </Link>
+      {pathname === "/" ? <Dial to={tuneTo} /> : <span />}
       <div className="header-sound">
         {/* The game has the screen to itself. */}
         {pathname !== "/robot" && <MusicButtons className="header-music" />}
         <SoundToggle />
+        <Menu />
       </div>
     </header>
   );

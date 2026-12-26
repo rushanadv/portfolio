@@ -6,7 +6,7 @@ import { groups, site } from "@/content/site";
 import { chooseKind } from "@/lib/stage";
 import { Roll } from "./Roll";
 
-/** Three ways into the work. Pointing at one turns the characters into its object. */
+/** Three ways into the work. Pointing at one melts the metal into its object. */
 export function Choose() {
   const [active, setActive] = useState(groups[0].scene);
   const { ground, ink } = scenes[sceneIndex("choose")];

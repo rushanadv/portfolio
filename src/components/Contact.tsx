@@ -96,7 +96,7 @@ export function Contact() {
       form.reset();
       written.current = {};
       if (ink.current) {
-        // The face comes apart, and is set again from what was written.
+        // The face dissolves, and comes back.
         loosen(true);
         void play("bloom", 0.8);
         setTimeout(() => loosen(false), 900);
@@ -151,7 +151,7 @@ export function Contact() {
       <canvas ref={sheet} className="contact-ink" aria-hidden="true" />
       <div className="contact-open">
         <Skyline id="contact-title" lines={["Your turn", "to write."]} />
-        <p>Every letter you type becomes part of my face.</p>
+        <p>Every letter you type lands on me.</p>
       </div>
       <form noValidate onSubmit={send} onInput={write}>
         {field("name", "Your name", "name")}
