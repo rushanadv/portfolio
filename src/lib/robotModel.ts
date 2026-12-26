@@ -146,7 +146,7 @@ function finishes(colour: number) {
       roughness: 0.4,
       roughnessMap: rough,
     }),
-    lamp: new MeshBasicMaterial({ color: 0xff4a1c }),
+    lamp: new MeshBasicMaterial({ color: 0x7fa6ff }),
   };
 }
 
@@ -198,7 +198,7 @@ function wheelParts() {
 }
 
 export function buildRobot(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0xffb80f);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0x2a5ae0);
   const root = new Group();
   const body = new Group();
   root.add(body);
@@ -411,15 +411,15 @@ export function buildRobot(font: string): RobotModel {
   return { root, body, saw, wheels, wheelRadius: WHEEL, lamp };
 }
 
-/** The rival: a low red drum spinner on two big wheels. `saw` is its drum. */
+/** The rival: a low white drum spinner on two big wheels. `saw` is its drum. */
 export function buildRival(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe0301a);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe2e0da);
   const root = new Group();
   const body = new Group();
   root.add(body);
   const drumAt = { y: 0.58, z: -1.42 };
 
-  // Hull, with a bent red plate over it.
+  // Hull, with a bent white plate over it.
   add(
     body,
     join([

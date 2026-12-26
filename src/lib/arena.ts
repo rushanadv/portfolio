@@ -93,7 +93,7 @@ const HALF = 9;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const ease = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
 
-/** Black plywood with a yellow triangle and hazard tape, after the arena at COMFEST'24. */
+/** Black plywood with a blue triangle and striped tape, after the arena at COMFEST'24. */
 function floorTexture(font: string) {
   const size = 2048;
   const canvas = document.createElement("canvas");
@@ -138,7 +138,7 @@ function floorTexture(font: string) {
   }
   context.save();
   context.translate(size / 2, size / 2);
-  context.fillStyle = "#d1920a";
+  context.fillStyle = "#1c3f9f";
   context.beginPath();
   context.moveTo(0, -430);
   context.lineTo(500, 380);
@@ -148,7 +148,7 @@ function floorTexture(font: string) {
   context.textAlign = "center";
   context.font = `850 420px ${font}`;
   context.fillText("!", 0, 310);
-  context.fillStyle = "#c23a20";
+  context.fillStyle = "#dfe7f5";
   context.font = `850 230px ${font}`;
   for (let i = 0; i < 4; i++) {
     context.fillText("ROBOWAR", 0, 740);
@@ -162,7 +162,7 @@ function floorTexture(font: string) {
   context.rect(0, 0, size, size);
   context.rect(tape, tape, size - tape * 2, size - tape * 2);
   context.clip("evenodd");
-  context.fillStyle = "#f2b411";
+  context.fillStyle = "#e6ecf6";
   context.fillRect(0, 0, size, size);
   context.fillStyle = "#121213";
   for (let i = -size; i < size * 2; i += 120) {
@@ -265,7 +265,7 @@ export async function startArena(
   renderer.shadowMap.type = PCFSoftShadowMap;
 
   const world = new Scene();
-  const dark = new Color(0x0c0b0a);
+  const dark = new Color(0x070b14);
   world.background = dark;
   world.fog = new Fog(dark, 16, 40);
   const studio = new PMREMGenerator(renderer);
@@ -276,8 +276,8 @@ export async function startArena(
   room.dispose();
   studio.dispose();
 
-  world.add(new HemisphereLight(0xfff2dc, 0x1a1410, 0.5));
-  const sun = new DirectionalLight(0xfff0d8, 3.1);
+  world.add(new HemisphereLight(0xe6eeff, 0x0c1220, 0.5));
+  const sun = new DirectionalLight(0xf4f7ff, 3.1);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {
@@ -291,7 +291,7 @@ export async function startArena(
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.03;
   world.add(sun, sun.target);
-  const rim = new DirectionalLight(0xff6a2e, 1.3);
+  const rim = new DirectionalLight(0x3f6cff, 1.3);
   rim.position.set(-8, 5, -9);
   world.add(rim);
 
@@ -312,7 +312,7 @@ export async function startArena(
     roughness: 0.7,
   });
   const railPaint = new MeshStandardMaterial({
-    color: 0xf2b411,
+    color: 0x2a5ae0,
     roughness: 0.55,
   });
   for (let i = 0; i < 4; i++) {
@@ -358,8 +358,8 @@ export async function startArena(
     const position = new Float32Array(people * each * 3);
     const tint = new Float32Array(people * each * 3);
     const kind = new Float32Array(people * each * 3);
-    const shirts = [0xece8e1, 0xece8e1, 0x9a78ff, 0x4a4a56, 0xd9d4ca];
-    const skin = new Color(0x9a6a48);
+    const shirts = [0xe4eaf4, 0xe4eaf4, 0x2a5ae0, 0x4a4a56, 0xccd6e6];
+    const skin = new Color(0x8b8f9b);
     const cloth = new Color();
     for (let i = 0; i < people; i++) {
       const side = i % 4;
@@ -503,7 +503,7 @@ export async function startArena(
       [-0.7, 1.15],
     ],
     1.75,
-    0xffb80f,
+    0x3f72ff,
   );
   const foe = enlist(
     "rival",
@@ -514,7 +514,7 @@ export async function startArena(
       [-0.45, 1.1],
     ],
     1.5,
-    0xff3a1c,
+    0xf0f0ee,
   );
   const bots = [you, foe];
   let mind = newRival();
@@ -527,7 +527,7 @@ export async function startArena(
   const pointer = new Mesh(
     new ShapeGeometry(arrow),
     new MeshBasicMaterial({
-      color: 0xff4a24,
+      color: 0xf0f0ee,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -621,7 +621,7 @@ export async function startArena(
         spread(11),
         1 + Math.random() * 6,
         spread(11),
-        i % 3 ? hex : 0xffe9b8,
+        i % 3 ? hex : 0xe4edff,
         0.09 + Math.random() * 0.1,
         0.3 + Math.random() * 0.4,
       );
@@ -639,7 +639,7 @@ export async function startArena(
         fx * 3 + spread(8),
         3 + Math.random() * 6,
         fz * 3 + spread(8),
-        i % 3 ? 0xf3efe9 : 0xffb80f,
+        i % 3 ? 0xf3efe9 : 0x3f72ff,
         0.16 + Math.random() * 0.2,
         0.9 + Math.random() * 0.9,
       );
@@ -668,7 +668,7 @@ export async function startArena(
     by.vz -= (dz / gap) * 2.6;
     const x = bot.x - (dx / gap) * 0.9;
     const z = bot.z - (dz / gap) * 0.9;
-    sparks(x, 0.8, z, small ? 26 : 44, 0xff9a2e);
+    sparks(x, 0.8, z, small ? 26 : 44, 0x9cc0ff);
     // The letter itself, in pieces.
     for (let i = 0; i < 16; i++)
       throwBit(
@@ -785,7 +785,7 @@ export async function startArena(
         bot[key] = -speed * 0.35 * wall;
         wallHit = Math.max(wallHit, speed);
         if (speed > 3)
-          sparks(bot.x + fx * 1.9, 0.5, bot.z + fz * 1.9, 14, 0xff9a2e);
+          sparks(bot.x + fx * 1.9, 0.5, bot.z + fz * 1.9, 14, 0x9cc0ff);
       }
       for (const block of blocks) {
         if (!block.alive || block.y > 0.9) continue;
@@ -874,7 +874,7 @@ export async function startArena(
       you.safeUntil = Math.max(you.safeUntil, now + 0.35);
       const x = (you.x + foe.x) / 2;
       const z = (you.z + foe.z) / 2;
-      sparks(x, 0.9, z, small ? 40 : 70, 0xffc46a);
+      sparks(x, 0.9, z, small ? 40 : 70, 0xc4d8ff);
       you.vx -= ax * 6;
       you.vz -= az * 6;
       foe.vx -= bx * 2.5;
@@ -1036,7 +1036,7 @@ export async function startArena(
             : mood === "charge"
               ? 3
               : 0.5;
-      lamp.color.set(0xfff1cf);
+      lamp.color.set(0xeaf1ff);
       lamp.color.multiplyScalar(bright);
     }
 
@@ -1049,7 +1049,7 @@ export async function startArena(
         fx * 3 + spread(2),
         3 + Math.random() * 3,
         fz * 3 + spread(2),
-        0xff8a1f,
+        0x6f9bff,
         0.075,
         0.4,
       );
@@ -1063,7 +1063,7 @@ export async function startArena(
         spread(0.8),
         0.9 + Math.random(),
         spread(0.8),
-        0xb5afa6,
+        0xaab4c6,
         0.16 + worn * 0.16,
         1.3 + Math.random() * 0.8,
         -1,

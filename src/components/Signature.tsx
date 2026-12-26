@@ -5,9 +5,9 @@ import { useEffect, useRef } from "react";
 import { sign } from "@/lib/signature";
 import { play, preload } from "@/lib/sound";
 
-const paper = [243, 239, 233];
+const paper = [238, 242, 246];
 const dry = `rgb(${paper.join(" ")})`;
-const wet = [255, 194, 26];
+const wet = [120, 165, 255];
 /** Seconds until fresh ink has the colour of the page's text. */
 const dries = 0.7;
 /** What has to fit on the screen, in the units of the signature. */

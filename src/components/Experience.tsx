@@ -21,6 +21,7 @@ import { loaded } from "@/lib/loading";
 import { lockScroll } from "@/lib/lock";
 import { play } from "@/lib/sound";
 import { makeWire } from "@/lib/wire";
+import { Puck } from "./Puck";
 
 /** The scene a link on this site leads to. */
 function sceneOf({ pathname, hash }: URL) {
@@ -32,7 +33,11 @@ function sceneOf({ pathname, hash }: URL) {
   return id === "work" ? site.projects[0].slug : id || "hero";
 }
 
-/** The persistent layer behind every page: smooth scroll, the character field and its colours. */
+/** Takes the page somewhere, for the cord. */
+let travel: (y: number, glide: boolean) => void = () => {};
+export const tuneTo = (y: number, glide: boolean) => travel(y, glide);
+
+/** The persistent layer behind every page: smooth scroll, the liquid picture and its colours. */
 export function Experience({
   start,
   counts,
@@ -72,19 +77,26 @@ export function Experience({
         if (document.querySelector("dialog[open]")) return false;
         if (data.event.type !== "wheel") return true;
         if (!lock.wheel(data.deltaY, data.event as WheelEvent)) return false;
-        if (lock.slow()) data.deltaY *= 0.7;
+        if (lock.slow()) data.deltaY *= 0.9;
         return true;
       },
     });
     const lock = lockScroll(scroll);
+    travel = (y, glide) =>
+      scroll.scrollTo(
+        y,
+        glide
+          ? { duration: 1.1, force: true }
+          : { immediate: true, force: true },
+      );
     lenis.current = scroll;
     if (root.classList.contains("loading")) {
       stage.formTarget = 0.12;
       scroll.stop();
     }
-    let field: Awaited<ReturnType<typeof startField>> | undefined;
-    type Start = typeof import("@/lib/field").startField;
-    let startField: Start;
+    let field: Awaited<ReturnType<typeof startLiquid>> | undefined;
+    type Start = typeof import("@/lib/liquid").startLiquid;
+    let startLiquid: Start;
     let stopped = false;
 
     const plug = document.querySelector<HTMLElement>(".plug")!;
@@ -111,11 +123,11 @@ export function Experience({
     observer.observe(document.body);
 
     const pin = document.querySelector<HTMLElement>("[data-pin]")?.dataset.pin;
-    void import("@/lib/field")
+    void import("@/lib/liquid")
       .then((module) => {
-        startField = module.startField;
+        startLiquid = module.startLiquid;
         loaded("engine");
-        return startField(canvas.current!, days, sceneIndex(pin ?? "hero"));
+        return startLiquid(canvas.current!, days, sceneIndex(pin ?? "hero"));
       })
       .then((started) => {
         if (stopped) return started.stop();
@@ -141,7 +153,7 @@ export function Experience({
     };
     document.addEventListener("pointerover", hover);
 
-    // Every link inside the site turns the page with the same rising sheet.
+    // Every link inside the site turns the page with the same pour.
     let late = 0;
     const turn = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.("a");
@@ -248,5 +260,10 @@ export function Experience({
     first.current = false;
   }, [pathname]);
 
-  return <canvas ref={canvas} className="field" aria-hidden="true" />;
+  return (
+    <>
+      <canvas ref={canvas} className="field" aria-hidden="true" />
+      <Puck />
+    </>
+  );
 }

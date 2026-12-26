@@ -487,6 +487,23 @@ function imagineMusic(now: number) {
   return music;
 }
 
+/** How loud one part of the song is, from its lowest notes (0) to its highest (1). */
+export function loud(part: number) {
+  if (song === "guest") {
+    const wave = 0.5 + 0.5 * Math.sin(part * 17 + lastPulse * 1.9);
+    return (
+      music.bass * (1 - part) + music.mid * wave * 0.7 + music.high * part * 0.4
+    );
+  }
+  const from = 1.5 * 110 ** part;
+  const bin = Math.min(spectrum.length - 2, Math.floor(from));
+  const between = from - bin;
+  return Math.sqrt(
+    loudness[spectrum[bin]] * (1 - between) +
+      loudness[spectrum[bin + 1]] * between,
+  );
+}
+
 /** Listen once per frame. */
 export function hearMusic(now: number) {
   if (song === "guest") return imagineMusic(now);

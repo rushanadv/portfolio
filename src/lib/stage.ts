@@ -6,23 +6,25 @@ import { play, setTone, soundOn } from "./sound";
  * Scroll sets it on the home page; other pages pin it to a single scene.
  */
 export const stage = {
+  /** The page is the list of all work, so objects stand to the right of it. */
+  listed: false,
   from: 0,
   to: 0,
   mix: 0,
-  /** How far the sheet of the next colour has risen, from 0 to 1. */
+  /** How far the paint of the next scene has been pulled across, from 0 to 1. */
   sweep: 0,
-  /** True while the character field can draw that sheet. */
-  sheet: false,
-  /** 0 is loose text, 1 is a formed shape. */
+  /** 0 is nothing yet, 1 is everything in its place. */
   form: 0.2,
   formTarget: 0.95,
-  /** Fades the characters behind reading sections. */
+  /** Fades the picture's objects behind reading sections. */
   fade: 1,
   velocity: 0,
   /** Power of the robot in the way into the game. */
   throttle: 1,
   /** How much of the introduction has been read, from 0 to 1. */
   read: 0,
+  /** Asks for a look at the real thing, as pressing and holding does. */
+  peek: false,
   /** The song station lies over the page. */
   station: false,
   /** Letters the visitor has written that reach the face this frame. */
@@ -30,12 +32,7 @@ export const stage = {
   entered: false,
 };
 
-/** The scene of the choice, the object it shows, and the one the visitor points at. */
-const choose = sceneIndex("choose");
-let choice = choose;
-let wish = choose;
-let swap: { from: number; to: number; at: number } | null = null;
-/** The scenes in scroll order, whichever object the choice shows. */
+/** The place in the scroll order. */
 const road = { from: 0, to: 0, mix: 0 };
 
 let t = 0;
@@ -59,7 +56,7 @@ export const stops = {
   list: [] as { from: number; to: number; slow?: boolean }[],
 };
 let articles: { index: number; element: HTMLElement; last: number }[] = [];
-let papers: { index: number; element: HTMLElement; clip: string }[] = [];
+let papers: { index: number; element: HTMLElement; shown: number }[] = [];
 let header: HTMLElement | null = null;
 let reading: { top: number; bottom: number; strength: number }[] = [];
 let flow: { top: number; bottom: number }[] = [];
@@ -84,16 +81,6 @@ const channels = (hex: string) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const grounds = scenes.map((scene) => channels(scene.ground));
 const inks = scenes.map((scene) => channels(scene.ink));
-/** Height of the edge of characters on the rising sheet, as a share of the screen. */
-export const edge = 0.2;
-/** How far down the screen the solid part of the sheet begins, in shares of its height. */
-export const frontAt = (sweep: number) => (1 + edge) * (1 - sweep);
-/** Whether the sheet is on screen now, and whether it changes the colour. */
-export const sheetUp = () =>
-  stage.sheet &&
-  stage.sweep > 0 &&
-  (!!leaving || scenes[stage.from].ground !== scenes[stage.to].ground);
-
 const blend = (a: number[], b: number[], n: number) =>
   `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * n)).join(" ")})`;
 
@@ -137,6 +124,7 @@ export function measureStage() {
     });
   }
   // Pages with one scene scroll as they like.
+  stage.listed = !!document.querySelector(".index");
   if (document.querySelector("[data-pin]")) stops.list = [];
   articles = [...document.querySelectorAll<HTMLElement>("[data-act]")].map(
     (element) => ({
@@ -160,7 +148,7 @@ export function measureStage() {
       element.style.setProperty("--ink", scenes[index].ink);
       element.style.color = "var(--ink)";
     }
-    return old.get(element) ?? { index, element, clip: "" };
+    return old.get(element) ?? { index, element, shown: 1 };
   });
   runs = [...document.querySelectorAll<HTMLElement>("[data-progress]")].map(
     (element) => ({
@@ -191,6 +179,16 @@ export function measureStage() {
 const current = () =>
   jump ? (stage.mix < 0.5 ? jump.from : jump.to) : Math.round(t);
 
+/** Every scene of the page and where it is complete, for the cord. */
+export const stations = () =>
+  marks.map(({ index, end }) => ({ index, id: scenes[index].id, y: end }));
+/** Where the page is among them. */
+export function tuned() {
+  const place = (index: number) => marks.findIndex((m) => m.index === index);
+  const [a, b] = [place(road.from), place(road.to)];
+  return a < 0 ? 0 : a + (Math.max(a, b) - a) * road.mix;
+}
+
 /** Shows one scene, or follows the scroll again. */
 export function pinScene(
   id: string | null,
@@ -213,11 +211,11 @@ export function pinScene(
 }
 
 /**
- * Covers the page with a sheet of the next scene's colour, then calls `done`.
- * The page stays hidden until `release`. Returns false if there is no sheet.
+ * Pulls the next scene over the page, then calls `done`.
+ * The page stays hidden until `release`. Returns false if nothing can draw that.
  */
 export function cover(id: string, done: () => void) {
-  if (!stage.sheet) return false;
+  if (!document.documentElement.classList.contains("field-on")) return false;
   if (leaving) return true;
   leaving = document.querySelector("main");
   const from = current();
@@ -228,46 +226,17 @@ export function cover(id: string, done: () => void) {
 }
 
 export function release() {
-  if (leaving) leaving.style.clipPath = "";
+  if (leaving)
+    leaving.style.opacity =
+      leaving.style.filter =
+      leaving.style.pointerEvents =
+        "";
   leaving = null;
   jumped = true;
 }
 
 export function loosen(loose: boolean) {
   stage.formTarget = loose ? 0.12 : 1;
-}
-
-/** Shows the object of one kind of work on the screen that offers the three. */
-export function chooseKind(id: string) {
-  wish = sceneIndex(id);
-}
-
-/** Changes the object of the choice. Scrolling and page turns wait for it, and hurry it. */
-function swapChoice(delta: number, now: number) {
-  if (!swap && wish !== choice) {
-    const there = !jump && pinned === null && Math.abs(t - choose) < 0.002;
-    if (there) {
-      swap = { from: choice, to: wish, at: 0 };
-      void play("morph", 0.3);
-    } else if (Math.abs(t - choose) >= 1) choice = wish;
-  }
-  if (!swap) return false;
-  const hurry =
-    jump || wish !== swap.to || Math.abs(target - choose) > 0.002 ? 3 : 1;
-  swap.at = Math.min(1, swap.at + (delta / 0.68) * hurry);
-  if (jump) jump.at = now;
-  stage.from = swap.from;
-  stage.to = swap.to;
-  stage.mix = smooth(0, 1, swap.at);
-  stage.sweep = 0;
-  road.from = road.to = choose;
-  road.mix = 0;
-  if (swap.at === 1) {
-    choice = stage.from = swap.to;
-    stage.mix = 0;
-    swap = null;
-  }
-  return true;
 }
 
 /** Called by the frame loop. Returns nothing: every reader looks at `stage`. */
@@ -290,10 +259,7 @@ export function updateStage(delta: number, now: number) {
     target = pinned;
   }
 
-  const swapped = swapChoice(delta, now);
-  if (swapped) {
-    // The page waits.
-  } else if (jump) {
+  if (jump) {
     const progress = clamp((now - jump.at) / 960);
     const { done } = jump;
     stage.from = jump.from;
@@ -316,13 +282,9 @@ export function updateStage(delta: number, now: number) {
     stage.mix = t - stage.from;
     stage.sweep = stage.from === stage.to ? 0 : stage.mix;
   }
-  if (!swapped) {
-    road.from = stage.from;
-    road.to = stage.to;
-    road.mix = stage.mix;
-    if (stage.from === choose) stage.from = choice;
-    if (stage.to === choose) stage.to = choice;
-  }
+  road.from = stage.from;
+  road.to = stage.to;
+  road.mix = stage.mix;
   stage.form += (stage.formTarget - stage.form) * (1 - Math.exp(-5 * delta));
 
   // The header steps aside while the visitor reads down a text section.
@@ -380,57 +342,46 @@ function colour(element: HTMLElement | null, ground: string, ink: string) {
   element.style.setProperty("--ink", ink);
 }
 
-/** Cuts the old page off where the sheet begins, and the new one where it ends. */
-function cutPapers(up: boolean, front: number) {
+/** Words dissolve into the paint and come out of it again. */
+function show(element: HTMLElement, amount: number) {
+  element.style.opacity = amount === 1 ? "" : amount.toFixed(3);
+  element.style.filter =
+    amount === 1 || amount === 0
+      ? ""
+      : `blur(${((1 - amount) * 16).toFixed(1)}px)`;
+  // Unseen words stay within reach of the keyboard and of screen readers.
+  element.style.pointerEvents = amount === 0 ? "none" : "";
+}
+
+function showPapers() {
   const { from, to, mix } = road;
-  const cut = (element: HTMLElement, old: boolean) => {
-    const { top, bottom } = element.getBoundingClientRect();
-    return old
-      ? `inset(-100px -100vw ${(bottom - front).toFixed(1)}px -100vw)`
-      : `inset(${(front - top).toFixed(1)}px -100vw -100px -100vw)`;
-  };
-  if (leaving)
-    leaving.style.clipPath = jump && up ? cut(leaving, true) : "inset(100%)";
-  const hidden = "inset(100%)";
-  // Read every box first, then write.
-  const next = papers.map(({ index, element }) => {
-    const { act, pin } = element.dataset;
-    if (pin !== undefined)
-      return up && jump && !leaving ? cut(element, false) : "";
-    // A page on its way out is cut as a whole, and shows nothing new.
-    if (up && !leaving && index === from) return cut(element, true);
-    if (up && !leaving && index === to) return cut(element, false);
-    if (index === from || (index === to && mix > 0 && !leaving)) return "";
-    // Acts share one place on the screen, so only one may show.
-    if (act !== undefined) return hidden;
-    // Other sections may still be in view, in colours made for another sheet.
-    const matches = scenes[index].ground === scenes[from].ground;
-    return stage.sheet && !leaving && !matches ? hidden : "";
-  });
-  papers.forEach((paper, i) => {
-    if (paper.clip === next[i]) return;
-    paper.clip = next[i];
-    paper.element.style.clipPath = next[i];
-  });
+  const out = 1 - smooth(0.02, 0.42, mix);
+  const into = smooth(0.58, 0.96, mix);
+  const turning = jump && !jump.soft ? jump : null;
+  if (leaving) show(leaving, turning ? out : 0);
+  for (const paper of papers) {
+    const { index, element } = paper;
+    let shown = 0;
+    if (element.dataset.pin !== undefined)
+      shown = turning && !leaving ? into : 1;
+    // A page on its way out goes as a whole, and shows nothing new.
+    else if (from === to) shown = index === from ? 1 : 0;
+    else if (index === from) shown = leaving ? 1 : out;
+    else if (index === to) shown = leaving ? 0 : into;
+    if (shown === paper.shown) continue;
+    paper.shown = shown;
+    show(element, shown);
+  }
 }
 
 export function paintStage() {
-  const { from, to, mix, sweep } = stage;
-  const up = sheetUp();
-  const front = frontAt(sweep) * window.innerHeight;
-  cutPapers(up, front);
+  const { from, to, mix } = stage;
+  showPapers();
   const root = document.documentElement;
-  if (up) {
-    // The sheet itself is drawn by the field, on top of the old colour.
-    colour(root, scenes[from].ground, scenes[mix < 0.5 ? from : to].ink);
-    const top = scenes[front > 34 ? from : to];
-    colour(header, top.ground, top.ink);
-  } else {
-    const ground = blend(grounds[from], grounds[to], smooth(0.2, 0.8, mix));
-    const ink = blend(inks[from], inks[to], smooth(0.4, 0.6, mix));
-    colour(root, ground, ink);
-    colour(header, ground, ink);
-  }
+  const ground = blend(grounds[from], grounds[to], smooth(0.35, 0.65, mix));
+  const ink = blend(inks[from], inks[to], smooth(0.46, 0.54, mix));
+  colour(root, ground, ink);
+  colour(header, ground, ink);
   const y = window.scrollY;
   for (const { element, top, length } of runs)
     if (y > top - 2 * length && y < top + 2 * length)

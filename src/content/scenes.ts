@@ -3,193 +3,190 @@ export interface Pose {
   x: number;
   y: number;
   s: number;
-  /** Resting turn around the vertical axis, in radians. */
+  /** Lean in the plane of the screen, in radians. */
   r?: number;
 }
 
 export interface Scene {
   id: string;
-  /** Key of the shape the characters form. */
+  /** What stands in the picture: the portrait, nothing, or a sculpture. */
   shape: string;
+  /** The music stands around the person. */
+  halo?: boolean;
+  /** The real thing, which lights the sculpture, and shows when the visitor presses and holds. */
+  screen?: string;
   ground: string;
   ink: string;
-  /** Character colours, from the object's shadows to its highlights. */
-  lo: string;
-  hi: string;
   wide: Pose;
   tall: Pose;
-  alpha?: number;
-  /** Used instead of `alpha` on tall screens, where text lies on the shape. */
-  tallAlpha?: number;
+  /** How the sculpture is turned towards the visitor, and tipped. */
+  yaw?: number;
+  tip?: number;
+  /** Where the words of a project stand. */
+  plan?: "middle" | "right" | "left";
   /** File in /public/sound, played when the scene settles. */
   sound?: string;
   /** Its machine runs only as fast as `stage.throttle` says. */
   throttled?: boolean;
-  /** How its object moves while the visitor looks at it. */
-  stir?: "lift" | "glide" | "ring";
   /** Low-pass cutoff for the music, in Hz. */
   tone: number;
 }
 
-const night = {
-  ground: "#0b0a0d",
-  ink: "#f3efe9",
-  lo: "#5d5a66",
-  hi: "#f3efe9",
-};
-const right: Pose = { x: 0.42, y: 0.1, s: 0.78 };
-const top: Pose = { x: 0, y: 0.24, s: 0.48 };
-/** For tall shapes, which would reach into the label above them. */
-const low: Pose = { x: 0, y: 0.13, s: 0.41 };
+/** Three darks and one light. The whole site is made of blue, black and white. */
+export const night = { ground: "#0a101c", ink: "#eef2f6" };
+export const blue = { ground: "#0b1f58", ink: "#eef2f6" };
+export const black = { ground: "#04060b", ink: "#eef2f6" };
+export const pale = { ground: "#cbd5df", ink: "#0a101c" };
 
-/** The choice of work: one screen, three objects. They share their ink, so the words hold still. */
-const choice = {
-  ink: "#fff1e0",
-  lo: "#d98a63",
-  hi: "#fff1e0",
-  wide: { x: 0.6, y: -0.05, s: 0.87 },
-  tall: { x: 0.24, y: 0.44, s: 0.29 },
-  tone: 5000,
-};
+/** Small screens have one place for every project: above its words. */
+const shelf = (s: number, r?: number): Pose => ({
+  x: 0,
+  y: 0.13,
+  s: s * 0.86,
+  r,
+});
 
 export const scenes: Scene[] = [
   {
     id: "hero",
     shape: "portrait",
-    ...night,
-    wide: { x: 0, y: 0.06, s: 1 },
-    tall: { x: 0, y: 0.16, s: 0.62 },
+    halo: true,
+    ...pale,
+    wide: { x: 0, y: -0.14, s: 1.0 },
+    tall: { x: 0, y: 0.12, s: 0.5 },
     tone: 20000,
   },
   {
     id: "about",
     shape: "portrait",
     ...night,
-    ground: "#1a1210",
-    wide: { x: 0.72, y: -0.62, s: 3.1, r: -0.3 },
-    tall: { x: 0.5, y: -0.1, s: 1.7, r: -0.3 },
-    alpha: 0.64,
-    tallAlpha: 0.38,
+    wide: { x: 0.72, y: -0.62, s: 3.1 },
+    tall: { x: 0.5, y: -0.1, s: 1.7 },
     tone: 900,
   },
-  { ...choice, id: "choose", shape: "rocket", ground: "#a62c08", stir: "lift" },
   {
     id: "nyaylink",
     shape: "nyaylink",
-    ground: "#1d0f06",
-    ink: "#ffe8cb",
-    lo: "#a34f16",
-    hi: "#ffd48f",
-    wide: { x: 0.4, y: 0.12, s: 0.86 },
-    tall: top,
+    screen: "/img/projects/nyaylink-preview.webp",
+    ...blue,
+    plan: "middle",
+    wide: { x: 0, y: 0.04, s: 0.86 },
+    tall: shelf(0.45),
+    yaw: 0.35,
+    tip: 0.12,
     sound: "nyaylink",
     tone: 2600,
   },
   {
     id: "axlr8",
     shape: "sports-car",
-    ground: "#ffc21c",
-    ink: "#1c1503",
-    lo: "#a06707",
-    hi: "#1f1602",
-    wide: { x: 0.36, y: 0.16, s: 0.79 },
-    tall: { ...top, s: 0.42 },
+    screen: "/img/projects/axlr8-hakone.webp",
+    ...black,
+    plan: "right",
+    wide: { x: 0.42, y: 0.2, s: 1.0 },
+    tall: shelf(0.46),
+    yaw: 2.5,
+    tip: 0.17,
     sound: "axlr8",
     tone: 8000,
   },
   {
     id: "sill",
     shape: "snow-globe",
-    ground: "#2b1f4f",
-    ink: "#ffe9c9",
-    lo: "#8a6fd0",
-    hi: "#ffd9a0",
-    wide: { x: 0.38, y: 0.05, s: 0.73 },
-    tall: { ...low, y: low.y - 0.03, s: low.s * 0.88 },
+    screen: "/img/projects/sill-northern-lights.webp",
+    ...night,
+    plan: "left",
+    wide: { x: -0.4, y: -0.02, s: 0.84 },
+    tall: shelf(0.38),
+    yaw: 0.2,
+    tip: 0.13,
     sound: "sill",
     tone: 3000,
   },
   {
     id: "sword-history",
     shape: "sword-history",
-    ground: "#8c0d16",
-    ink: "#ffece3",
-    lo: "#e2503f",
-    hi: "#fff4ec",
-    wide: { x: 0.26, y: 0.18, s: 1.16 },
-    tall: { x: 0, y: 0.24, s: 0.52 },
+    screen: "/img/projects/sword-history-preview.webp",
+    ...blue,
+    plan: "middle",
+    wide: { x: 0, y: 0.04, s: 1.28, r: -0.95 },
+    tall: shelf(0.5, -0.7),
+    yaw: 0.45,
     sound: "sword-history",
     tone: 1800,
   },
   {
     id: "docsdrive",
     shape: "docsdrive",
-    ground: "#1530f0",
-    ink: "#ffffff",
-    lo: "#6f8bff",
-    hi: "#ffffff",
-    wide: right,
-    tall: top,
+    screen: "/img/projects/docsdrive-preview.webp",
+    ...black,
+    plan: "right",
+    wide: { x: 0.57, y: 0.05, s: 0.78 },
+    tall: shelf(0.42),
+    yaw: 0.4,
+    tip: 0.3,
     sound: "docsdrive",
     tone: 6000,
   },
   {
     id: "vaani",
     shape: "vaani",
-    ground: "#b9f0da",
-    ink: "#05281f",
-    lo: "#2f9c7c",
-    hi: "#05382b",
-    wide: { x: 0.44, y: 0.13, s: 0.78 },
-    tall: { x: 0, y: 0.17, s: 0.43 },
+    screen: "/img/projects/vaani-preview.webp",
+    ...pale,
+    plan: "left",
+    wide: { x: -0.4, y: -0.1, s: 0.98 },
+    tall: shelf(0.4),
+    yaw: 0.3,
     sound: "vaani",
     tone: 9000,
   },
   {
     id: "gurukul-ai",
     shape: "gurukul-ai",
-    ground: "#030303",
-    ink: "#f4f4f4",
-    lo: "#4c4c4c",
-    hi: "#ffffff",
-    wide: { x: 0.38, y: 0.12, s: 1.06 },
-    tall: { x: 0, y: 0.24, s: 0.54 },
+    screen: "/img/projects/gurukul-ai-home.webp",
+    ...night,
+    plan: "right",
+    wide: { x: 0.56, y: 0.12, s: 0.96 },
+    tall: shelf(0.46),
+    yaw: 0.2,
+    tip: 0.1,
     sound: "gurukul-ai",
     tone: 1100,
   },
   {
     id: "fasalniti",
     shape: "fasalsathi",
-    ground: "#cfe07a",
-    ink: "#1a2606",
-    lo: "#6d8416",
-    hi: "#233307",
-    wide: { x: 0.46, y: 0.2, s: 0.8 },
-    tall: top,
+    screen: "/img/projects/fasalniti.webp",
+    ...blue,
+    plan: "middle",
+    wide: { x: 0, y: -0.02, s: 1.04 },
+    tall: shelf(0.44),
+    yaw: 0.3,
     sound: "fasalsathi",
     tone: 7000,
   },
   {
     id: "liferpg",
     shape: "liferpg",
-    ground: "#ff7fb0",
-    ink: "#2a0416",
-    lo: "#d12a72",
-    hi: "#3a0620",
-    wide: { x: 0.44, y: 0.08, s: 0.78 },
-    tall: low,
+    screen: "/img/projects/liferpg-preview.webp",
+    ...black,
+    plan: "left",
+    wide: { x: -0.42, y: -0.04, s: 0.98 },
+    tall: shelf(0.38),
+    yaw: 0.16,
+    tip: 0.08,
     sound: "liferpg",
     tone: 12000,
   },
   {
     id: "repo-vitals",
     shape: "repo-vitals",
-    ground: "#0c3329",
-    ink: "#d8ffea",
-    lo: "#1f9a6b",
-    hi: "#d8ffea",
-    wide: { x: 0.44, y: 0.06, s: 0.78 },
-    tall: low,
+    screen: "/img/projects/repo-vitals-codeaudit.webp",
+    ...pale,
+    plan: "right",
+    wide: { x: 0.42, y: -0.04, s: 0.8 },
+    tall: shelf(0.42),
+    yaw: -0.32,
     sound: "repo-vitals",
     tone: 1500,
   },
@@ -197,120 +194,93 @@ export const scenes: Scene[] = [
     id: "commits",
     shape: "commits",
     ...night,
-    lo: "#1d7a86",
-    hi: "#8ff6ff",
-    wide: { x: -0.04, y: -0.08, s: 1.3 },
-    tall: { x: 0, y: 0.0, s: 0.62 },
+    wide: { x: -0.03, y: -0.02, s: 1.34 },
+    tall: { x: 0, y: 0, s: 0.42 },
+    yaw: -0.42,
+    tip: 0.36,
     tone: 4000,
   },
   {
     id: "robotics",
     shape: "robot",
-    ground: "#ffc21a",
-    ink: "#15110a",
-    lo: "#9a6a00",
-    hi: "#15110a",
-    wide: { x: 0.2, y: 0.12, s: 1.2 },
-    tall: { x: 0, y: 0.2, s: 0.46 },
+    ...blue,
+    wide: { x: -0.04, y: 0.06, s: 1.04 },
+    tall: { x: 0, y: 0.05, s: 0.45 },
+    yaw: 3.75,
+    tip: 0.32,
     tone: 5000,
   },
   {
     id: "line-follower",
     shape: "line-robot",
-    ground: "#f4f3ef",
-    ink: "#111013",
-    lo: "#77747f",
-    hi: "#111013",
-    wide: { x: 0.44, y: 0.2, s: 0.82 },
-    tall: { x: 0, y: 0.26, s: 0.44 },
+    ...pale,
+    plan: "right",
+    wide: { x: 0.42, y: 0.12, s: 0.94 },
+    tall: shelf(0.5),
+    yaw: -0.55,
+    tip: 0.36,
     sound: "line-follower",
     tone: 8000,
   },
   {
     id: "robot-arm",
     shape: "robot-arm",
-    ground: "#ff5226",
-    ink: "#220801",
-    lo: "#3f0d01",
-    hi: "#1c0600",
-    wide: { x: 0.42, y: 0.08, s: 0.94 },
-    tall: { x: 0, y: 0.24, s: 0.46 },
+    ...black,
+    plan: "left",
+    wide: { x: -0.4, y: 0.1, s: 0.78 },
+    tall: shelf(0.42),
+    yaw: 0.35,
+    tip: 0.16,
     sound: "robot-arm",
     tone: 3500,
   },
   {
     id: "combat",
     shape: "robot",
-    ground: "#0c0b0a",
-    ink: "#ffc21a",
-    lo: "#8a6400",
-    hi: "#ffd65c",
-    wide: { x: 0.36, y: 0.16, s: 1.0 },
-    tall: { x: 0, y: 0.24, s: 0.46 },
+    ...pale,
+    plan: "right",
+    wide: { x: 0.44, y: 0.04, s: 0.9 },
+    tall: shelf(0.42),
+    yaw: 3.65,
+    tip: 0.3,
     sound: "robot",
     tone: 1400,
   },
   {
     id: "duel",
     shape: "robot",
-    ground: "#0c0b0a",
-    ink: "#ffc21a",
-    lo: "#8a6400",
-    hi: "#ffd65c",
+    ...night,
     // The left half, beside the video, or below it on phones.
     wide: { x: -0.34, y: 0.04, s: 0.62 },
-    tall: { x: 0, y: -0.3, s: 0.24 },
+    tall: { x: 0, y: -0.37, s: 0.24 },
+    yaw: 3.75,
+    tip: 0.3,
     throttled: true,
     sound: "robot",
     tone: 1400,
   },
   {
     id: "proof",
-    shape: "dust",
-    ground: "#f2f0ec",
-    ink: "#141316",
-    lo: "#c9c5bd",
-    hi: "#a7a29a",
+    shape: "nothing",
+    ...blue,
     wide: { x: 0, y: 0, s: 1 },
     tall: { x: 0, y: 0, s: 1 },
-    alpha: 0.7,
     tone: 9000,
   },
   {
     id: "contact",
     shape: "portrait",
+    halo: true,
     ...night,
-    wide: { x: 0.48, y: 0.02, s: 0.94, r: -0.2 },
+    wide: { x: 0.48, y: -0.07, s: 0.94 },
     tall: { x: 0, y: 0.5, s: 0.42 },
     tone: 20000,
   },
-  // Pointing at the other two kinds of work swaps these in for "choose".
-  {
-    ...choice,
-    id: "choose-personal",
-    shape: "paper-plane",
-    stir: "glide",
-    ground: "#0b5563",
-    lo: "#5fa9b5",
-  },
-  {
-    ...choice,
-    id: "choose-hackathon",
-    shape: "alarm-clock",
-    stir: "ring",
-    ground: "#5a1a6e",
-    lo: "#b27cc6",
-    wide: { x: 0.64, y: 0, s: 0.8 },
-  },
-  // The song station lies over any page. Its two songs have their own colours.
-  ...[
-    { id: "song-late", ground: "#1c100b" },
-    { id: "song-guest", ground: "#062a1b" },
-  ].map(({ id, ground }) => ({
+  // The song station lies over any page.
+  ...["song-late", "song-guest"].map((id) => ({
     id,
     shape: "portrait",
     ...night,
-    ground,
     wide: { x: 0.46, y: -0.02, s: 1 },
     tall: { x: 0, y: 0.36, s: 0.52 },
     tone: 20000,
@@ -322,8 +292,3 @@ export const sceneIndex = (id: string) =>
     0,
     scenes.findIndex((scene) => scene.id === id),
   );
-
-/** The scenes that can stand in for "choose". */
-export const kinds = scenes.flatMap(({ id }, i) =>
-  id.startsWith("choose-") ? [i] : [],
-);

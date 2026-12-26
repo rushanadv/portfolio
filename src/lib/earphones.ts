@@ -1,12 +1,4 @@
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Points,
-  ShaderMaterial,
-  type IUniform,
-} from "three";
-import { site } from "@/content/site";
-import { pixels } from "./shapes";
+import { CanvasTexture, LinearFilter } from "three";
 
 /** Pixels of the portrait, which is 1254 wide, to the units of its shape. */
 const at = (x: number, y: number) => [(x - 627) / 627, (627 - y) / 627];
@@ -53,204 +45,112 @@ function trace(points: number[][]) {
   return line;
 }
 
-const shader = /* glsl */ `
-  attribute vec3 look; // size, light, how freely it hangs
-  attribute float along, chance;
-  uniform float uTime, uPixels, uWorn, uFace, uMix, uAlphaA, uAlphaB, uAbout, uClear, uCable;
-  uniform vec2 uSide;
-  uniform vec4 uBeats, uPoseA, uPoseB;
-  varying vec3 vColor;
-  varying float vAlpha;
-  #include <headpose>
-
-  void main() {
-    vec3 own = position;
-    // The wires swing a little.
-    own.x += sin(uTime * 1.1 + own.y * 3.0) * 0.008 * look.z;
-    float share = clamp(uSide.x + (uSide.y - uSide.x) * uMix, 0.0, 1.0);
-    vec4 at = mix(uPoseA, uPoseB, uSide.x > 0.5 && uSide.y > 0.5 ? smoothstep(0.0, 1.0, uMix) : step(0.5, uSide.y));
-    vec3 p = headpose(own, at);
-    // With the face, they come apart into loose characters.
-    float loose = 1.0 - smoothstep(0.55, 1.0, share);
-    float angle = chance * 40.0 + uTime * 0.5;
-    p += vec3(cos(angle), sin(angle * 1.3), 0.4) * loose * (0.08 + chance * 0.3);
-
-    // Every drum hit runs up the wire as light, from the chest to the ears.
-    vec4 far = vec4(along) - (1.15 - uBeats * 3.0);
-    vec4 glow = exp(-far * far * 160.0) * step(uBeats, vec4(0.6));
-    float pulse = min(1.0, glow.x + glow.y + glow.z + glow.w);
-
-    vec4 view = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * view;
-    gl_PointSize = max(1.5, look.x * at.z * (1.0 + pulse * 0.12) * uPixels / -view.z);
-    float light = look.y < 0.0 ? 0.0 : min(1.0, look.y + pulse * 0.25);
-    vColor = vec3(light) * vec3(1.0, 0.985, 0.96);
-    vAlpha = (look.y < 0.0 ? 0.13 : 1.0)
-      * mix(uAlphaA, uAlphaB, uMix) * (1.0 - loose)
-      * smoothstep(-1.12, -0.82, position.y + (chance - 0.5) * 0.12)
-      * (1.0 - uAbout * 0.75 * (1.0 - smoothstep(uClear - 0.3, uClear + 0.3, p.x)))
-      * smoothstep(0.0, 0.03, uWorn)
-      // Below the knot, the wire the visitor can pull takes over.
-      * (1.0 - uCable * step(KNOT, along));
-  }
-`;
-
-/** Smooth round dots, close enough to be one solid line. */
-const fragmentShader = /* glsl */ `
-  uniform float uFade;
-  varying vec3 vColor;
-  varying float vAlpha;
-  void main() {
-    float alpha = (1.0 - smoothstep(0.62, 1.0, length(gl_PointCoord - 0.5) * 2.0)) * vAlpha * uFade;
-    if (alpha < 0.02) discard;
-    gl_FragColor = vec4(vColor, alpha);
-  }
-`;
+const size = 1024;
 
 /**
- * White wired earphones: the one thing on him that is not made of text. They thread up from
- * below the picture, along their own line, until each bud sits in its ear.
+ * White wired earphones, drawn onto the portrait. They thread up from below the
+ * picture, along their own line, until each bud sits in its ear. Red holds the
+ * light on them, green how far along the wire a point is, for the beat to run up.
  */
-export async function makeEarphones(
-  uniforms: Record<string, IUniform>,
-  headpose: string,
-) {
-  const depth = await pixels(site.portraitDepth, 300);
-  /** Just in front of the skin, and never as far back as the empty backdrop. */
-  const front = (x: number, y: number) => {
-    const px = Math.round(((x + 1) / 2) * (depth.width - 1));
-    const py = Math.round(((1 - y) / 2) * (depth.height - 1));
-    const row = Math.min(depth.height - 1, Math.max(0, py));
-    const value = depth.data[(row * depth.width + px) * 4] ?? 0;
-    return Math.max(-0.2, (value / 255 - 0.55) * 0.75) + 0.03;
-  };
-
-  const lines = sides.map((side) => {
-    const line = trace([...side, ...cable]);
-    let z = front(line[0][0], line[0][1]);
-    return line.map(([x, y]) => {
-      // It lies over folds and edges instead of following them.
-      z += (front(x, y) - z) * 0.08;
-      return [x, y, z];
-    });
-  });
+export function makeEarphones() {
+  const lines = sides.map((side) => trace([...side, ...cable]));
   const joint = trace(sides[0]).length;
+  const longest = Math.max(...lines.map((line) => line.length));
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const pen = canvas.getContext("2d")!;
+  pen.lineCap = pen.lineJoin = "round";
+  const texture = new CanvasTexture(canvas);
+  texture.minFilter = texture.magFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  texture.premultiplyAlpha = true;
 
-  /** Each character: its wire, how far along it, and how far beside it. */
-  const dots: {
-    side: number;
-    along: number;
-    beside: number;
-    size: number;
-    light: number;
-    free: number;
-  }[] = [];
-  const add = (
-    side: number,
-    along: number,
-    beside: number,
-    size: number,
-    light: number,
-  ) => {
-    const way = Math.max(0, Math.min(1, along / joint));
-    const free = along > joint ? 0.25 : Math.sin(way * Math.PI) ** 0.8;
-    dots.push({ side, along, beside, size, light, free });
-  };
-  for (const side of [0, 1]) {
-    const inward = side ? -1 : 1;
-    // The bud, lit from above, and the stem below it.
-    for (let y = -0.036; y <= 0.036; y += 0.0075)
-      for (let x = -0.03; x <= 0.03; x += 0.0075) {
-        const round = Math.hypot(x / 0.03, y / 0.036);
-        if (round > 1) continue;
-        const light = 0.98 - round * 0.2 - Math.max(0, y) * 6;
-        add(side, y / step, x + inward * 0.004, 0.0205, light);
-      }
-    for (let y = 0.03; y < 0.12; y += 0.007)
-      for (const x of [-0.0065, 0, 0.0065])
-        add(side, y / step, x, 0.0155, x ? 0.74 : 0.95);
-    const end = side ? joint : lines[0].length;
-    for (let i = 28; i < end; i += 0.7) add(side, i, 0, 0.0125, 0.84);
-  }
-  // The small piece where the two wires become one.
-  for (let y = -5; y < 8; y += 1.7)
-    for (const x of [-0.009, 0, 0.009])
-      add(0, joint + y, x * 0.6, 0.013, x ? 0.74 : 0.95);
+  const px = ([x, y]: number[]) => [((x + 1) / 2) * size, ((1 - y) / 2) * size];
+  const ink = (light: number, along: number) =>
+    `rgb(${Math.round(light * 255)} ${Math.round((along / longest) * 255)} 0)`;
 
-  const count = dots.length;
-  // A dark copy underneath keeps the white readable on lit skin.
-  const position = new BufferAttribute(new Float32Array(count * 6), 3);
-  const look = new Float32Array(count * 6);
-  const along = new Float32Array(count * 2);
-  const chance = new Float32Array(count * 2);
-  dots.forEach((dot, i) => {
-    const luck = Math.random();
-    look.set([dot.size * 1.6, -1, dot.free], i * 3);
-    look.set([dot.size, dot.light, dot.free], (count + i) * 3);
-    along[i] = along[count + i] = Math.max(0, dot.along) * step;
-    chance[i] = chance[count + i] = luck;
-  });
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", position);
-  geometry.setAttribute("look", new BufferAttribute(look, 3));
-  geometry.setAttribute("along", new BufferAttribute(along, 1));
-  geometry.setAttribute("chance", new BufferAttribute(chance, 1));
-
-  const thread = (worn: number) => {
-    const array = position.array as Float32Array;
-    dots.forEach(({ side, along, beside }, i) => {
-      const line = lines[side];
+  const draw = (worn: number, loose: boolean) => {
+    pen.clearRect(0, 0, size, size);
+    if (worn <= 0) return texture;
+    for (const [side, line] of lines.entries()) {
       const last = line.length - 1;
-      const place = along + (1 - worn) * (last + 12);
-      const k = Math.max(0, Math.min(last, place));
-      const lower = Math.min(last - 1, Math.floor(k));
-      const [x0, y0, z0] = line[lower];
-      const [x1, y1, z1] = line[lower + 1];
-      const part = k - lower;
-      const length = Math.hypot(x1 - x0, y1 - y0) || 1;
-      const [dx, dy] = [(x1 - x0) / length, (y1 - y0) / length];
-      // Before the ear and after the end, it goes on straight.
-      const spare = (place - k) * step;
-      const x = x0 + (x1 - x0) * part + dx * spare - dy * beside;
-      const y = y0 + (y1 - y0) * part + dy * spare + dx * beside;
-      const z = z0 + (z1 - z0) * part;
-      array.set([x + 0.004, y - 0.007, z - 0.004], i * 3);
-      array.set([x, y, z], (count + i) * 3);
-    });
-    position.needsUpdate = true;
+      const shift = (1 - worn) * (last + 12);
+      const place = (along: number) => {
+        const k = Math.min(last, along + shift);
+        const low = Math.min(last - 1, Math.floor(k));
+        const [a, b] = [line[low], line[low + 1]];
+        const over = (along + shift - k) * step;
+        return px([
+          a[0] + (b[0] - a[0]) * (k - low),
+          a[1] + (b[1] - a[1]) * (k - low) - over,
+        ]);
+      };
+      const end = side || loose ? joint + 4 : last;
+      // A soft shadow first, then the wire, then the light along its middle.
+      for (const [width, light, dx, dy, alpha] of [
+        [8.5, 0, 3, 4, 0.28],
+        [6.4, 0.8, 0, 0, 1],
+        [2.4, 1, -0.9, -0.6, 1],
+      ]) {
+        pen.globalAlpha = alpha;
+        pen.lineWidth = width;
+        for (let i = 24; i < end; i += 5) {
+          const [x0, y0] = place(i);
+          const [x1, y1] = place(i + 5.4);
+          pen.strokeStyle = ink(light, i);
+          pen.beginPath();
+          pen.moveTo(x0 + dx, y0 + dy);
+          pen.lineTo(x1 + dx, y1 + dy);
+          pen.stroke();
+        }
+      }
+      // The stem, and the bud in the ear.
+      const [x, y] = place(0);
+      const inward = side ? -1 : 1;
+      const part = (
+        width: number,
+        light: number,
+        from: number[],
+        to: number[],
+        alpha = 1,
+      ) => {
+        pen.globalAlpha = alpha;
+        pen.lineWidth = width;
+        pen.strokeStyle = ink(light, 0);
+        pen.beginPath();
+        pen.moveTo(x + from[0] * inward, y + from[1]);
+        pen.lineTo(x + to[0] * inward, y + to[1]);
+        pen.stroke();
+      };
+      part(20, 0, [4, 6], [3, 58], 0.25);
+      part(12, 0.82, [1, 6], [0, 58]);
+      part(4, 1, [-2, 8], [-3, 56]);
+      part(31, 0.86, [2, -4], [2, 4]);
+      part(17, 1, [-1, -7], [-1, -3]);
+      part(9, 0.42, [9, -2], [9, 4]);
+    }
+    if (worn > 0.99) {
+      const [x, y] = px(lines[0][joint]);
+      pen.globalAlpha = 1;
+      pen.lineWidth = 14;
+      pen.strokeStyle = ink(0.86, joint);
+      pen.beginPath();
+      pen.moveTo(x, y - 6);
+      pen.lineTo(x, y + 14);
+      pen.stroke();
+    }
+    return texture;
   };
-
-  const own = {
-    uWorn: { value: 0 },
-    uSide: uniforms.uSide,
-    uCable: { value: 0 },
-  };
-  const points = new Points(
-    geometry,
-    new ShaderMaterial({
-      uniforms: { ...uniforms, ...own },
-      vertexShader: shader
-        .replace("#include <headpose>", headpose)
-        .replace("KNOT", ((joint + 8) * step).toFixed(4)),
-      fragmentShader,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-    }),
-  );
-  points.frustumCulled = false;
-  points.renderOrder = 1;
-  points.visible = false;
 
   let going = 0;
-  let threaded = -1;
-  const [x, y, z] = lines[0][joint + 7];
+  let drawn = "";
+  const [x, y] = lines[0][joint + 7];
   return {
-    points,
+    texture,
     /** Where the loose wire begins, on the portrait. */
-    knot: { x, y, z },
-    /** Whether the loose wire is there. */
-    cable: own.uCable,
+    knot: { x, y },
+    /** The loose wire hangs there, so the picture leaves its own out. */
+    cable: false,
     /** 1 once the buds are in. */
     threaded: () => going,
     /** Returns true in the frame in which the buds reach the ears. */
@@ -262,16 +162,14 @@ export async function makeEarphones(
         : wear
           ? 1
           : 0;
-      // Quick through the picture, careful at the ears.
       const worn = 1 - Math.pow(1 - going, 2.6);
-      own.uWorn.value = worn;
-      points.visible = seen && worn > 0;
-      if (points.visible && worn !== threaded) thread((threaded = worn));
+      const key = worn.toFixed(4) + this.cable;
+      if (seen && key !== drawn) {
+        drawn = key;
+        draw(worn, this.cable).needsUpdate = true;
+      }
       return seen && wear && before < 1 && going === 1;
     },
-    stop() {
-      geometry.dispose();
-      points.material.dispose();
-    },
+    stop: () => texture.dispose(),
   };
 }

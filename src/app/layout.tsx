@@ -10,11 +10,20 @@ import { getGithubContributions } from "@/lib/githubContributions";
 import { isIndexable, siteOrigin } from "@/lib/siteUrl";
 import "./globals.css";
 
-const archivo = localFont({
+const poured = localFont({
+  src: "../../node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2",
+  // It has one weight and one width. This keeps browsers from faking others.
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "50% 150%" }],
+  variable: "--font-poured",
+  display: "swap",
+});
+
+const plain = localFont({
   src: "../../node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2",
   weight: "100 900",
   declarations: [{ prop: "font-stretch", value: "62% 125%" }],
-  variable: "--font-archivo",
+  variable: "--font-plain",
   display: "swap",
 });
 
@@ -41,7 +50,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0a0d" };
+export const viewport: Viewport = { themeColor: "#cbd5df" };
 
 // Refresh the commit landscape once an hour.
 export const revalidate = 3600;
@@ -51,7 +60,11 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const calendar = await getGithubContributions();
   return (
-    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${poured.variable} ${plain.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Decide before first paint, so the pinned layout never shifts the page. */}
         <script

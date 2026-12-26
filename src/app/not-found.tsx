@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <main id="main" tabIndex={-1} className="lost" data-pin="hero">
       <Loose />
-      <h1>These letters do not spell a page.</h1>
+      <h1>This page melted away.</h1>
       <Link className="button" href="/">
         <Roll>Back to the start</Roll>
       </Link>

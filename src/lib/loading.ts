@@ -14,7 +14,7 @@ export function loadProgress() {
   return total;
 }
 
-/** The curtain lifts: the characters start gathering into the face. */
+/** The curtain lifts: the picture starts to form. */
 export function reveal() {
   document.documentElement.classList.remove("loading");
   if (!stage.entered) stage.formTarget = 0.95;

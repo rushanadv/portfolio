@@ -28,15 +28,6 @@ export function Hero() {
         data-on=""
         suppressHydrationWarning
       >
-        <Image
-          className="hero-still"
-          src={site.portrait}
-          alt={`Portrait of ${site.name}`}
-          width={960}
-          height={960}
-          sizes="(max-width: 700px) 100vw, 70vh"
-          priority
-        />
         <div className="hero-top">
           <p className="hero-line">{site.headline}</p>
           <p className="hero-role">
@@ -45,7 +36,7 @@ export function Hero() {
             Open to {site.openTo}
           </p>
         </div>
-        <h1 id="hero-name" className="hero-name">
+        <h1 id="hero-name" className="hero-name" data-melt="hero">
           <span className="clip">
             <span>Rushan</span>
           </span>{" "}
@@ -53,6 +44,15 @@ export function Hero() {
             <span>Advani</span>
           </span>
         </h1>
+        <Image
+          className="hero-still"
+          src={site.portraitCut}
+          alt={`Portrait of ${site.name}`}
+          width={960}
+          height={960}
+          sizes="(max-width: 700px) 100vw, 70vh"
+          priority
+        />
         <div className="hero-foot" data-entered={entered || undefined}>
           <div className="hero-enter" inert={entered}>
             <button

@@ -4,6 +4,7 @@ import { scenes, sceneIndex } from "@/content/scenes";
 import { Duel } from "./Duel";
 import { FightVideo } from "./FightVideo";
 import { Roll } from "./Roll";
+import { fit } from "./Work";
 import { Zoom } from "./Zoom";
 
 const own = (id: string) => {
@@ -34,7 +35,7 @@ export function Robotics() {
             data-act="robotics"
             style={own("robotics")}
           >
-            <h2>
+            <h2 data-melt="robotics">
               <span className="clip">
                 <span>Before code,</span>
               </span>{" "}
@@ -48,6 +49,7 @@ export function Robotics() {
               key={machine.id}
               className="act machine"
               data-act={machine.id}
+              data-plan={scenes[sceneIndex(machine.id)].plan}
               aria-labelledby={`title-${machine.id}`}
               style={own(machine.id)}
             >
@@ -78,7 +80,8 @@ export function Robotics() {
               <h3
                 id={`title-${machine.id}`}
                 className="act-title"
-                data-long={machine.title.length > 13 || undefined}
+                data-melt={machine.id}
+                style={fit(machine.title)}
               >
                 <span className="clip">
                   <span>{machine.title}</span>

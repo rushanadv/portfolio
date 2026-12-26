@@ -239,6 +239,10 @@ const projects: Project[] = [
         alt: "The Derivatives topic opened in GuruKul AI, showing what comes before it and what it leads to.",
       },
     ],
+    credit: {
+      text: "The hand is based on Rigged hand by Elena FF, CC BY-SA 4.0",
+      href: "https://sketchfab.com/3d-models/rigged-hand-eae97cc2a742413cb5338ab942b12c1e",
+    },
     caseStudy: {
       problem:
         "A syllabus is a flat list. It does not say which topic holds up the others, or what to open first tonight.",
@@ -380,7 +384,7 @@ export const site = {
   description:
     "Rushan Advani is a student developer who writes Java and Python, builds at hackathons and makes combat robots. See the projects and drive the robot.",
   headline: "I build things that feel alive.",
-  tagline: "Everything here is made of text, because I write it.",
+  tagline: "Scroll down. Nothing here stays solid.",
   statement:
     "I am Rushan Advani, a student developer four months into building in public. I write Java and Python, I am learning Spring Boot on my own, and I ship. Most of it started at a hackathon.",
   now: { label: "NyayLink", slug: "nyaylink" },
@@ -389,23 +393,16 @@ export const site = {
   github: "https://github.com/rushanadv",
   linkedin: "https://www.linkedin.com/in/rushan-advani-98b815409/",
   portrait: "/img/me.webp",
+  portraitCut: "/img/me-cut.webp",
   portraitDepth: "/img/me-depth.webp",
   projects,
 };
 
-/** The three ways into the work, in the order the projects are in. */
+/** The three kinds of work, in the order the projects are in. */
 export const groups = [
-  { title: "Startup", kind: "Startup", scene: "choose" },
-  {
-    title: "Personal projects",
-    kind: "Personal build",
-    scene: "choose-personal",
-  },
-  {
-    title: "Hackathon projects",
-    kind: "Hackathon prototype",
-    scene: "choose-hackathon",
-  },
+  { title: "Startup", kind: "Startup" },
+  { title: "Personal projects", kind: "Personal build" },
+  { title: "Hackathon projects", kind: "Hackathon prototype" },
 ].map((group) => ({
   ...group,
   projects: projects.filter(({ origin }) => origin.kind === group.kind),

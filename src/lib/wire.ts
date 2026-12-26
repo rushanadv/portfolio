@@ -1,14 +1,14 @@
 import { scenes } from "@/content/scenes";
-import type { startField } from "./field";
+import type { startLiquid } from "./liquid";
 import { music, plugged, plugSong, unplug, wearing } from "./sound";
-import { frontAt, sheetUp, stage } from "./stage";
+import { stage } from "./stage";
 
 /**
  * The wire of the earphones and the jack at its end, which the visitor can grab.
  * It hangs from his chest, or from the top of the screen where he is above it.
  */
 
-type Field = Awaited<ReturnType<typeof startField>>;
+type Field = Awaited<ReturnType<typeof startLiquid>>;
 interface Spot {
   x: number;
   y: number;
@@ -158,9 +158,7 @@ export function makeWire(
     pen.clearRect(x0, y0, x1 - x0, y1 - y0);
     dirty = [0, 0, 0, 0];
     if (alpha < 0.01) return;
-    const up = sheetUp();
-    const line = up ? frontAt(stage.sweep) * height : height;
-    const now = up || stage.mix < 0.5 ? stage.from : stage.to;
+    const now = stage.mix < 0.5 ? stage.from : stage.to;
 
     const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
     // The cable ends in the soft sleeve behind the jack.
@@ -202,7 +200,11 @@ export function makeWire(
     }
 
     const paint = (index: number) => {
-      const { ground, ink } = scenes[index];
+      // White, as the earphones are, wherever he wears them.
+      const { ground, ink } =
+        scenes[index].shape === "portrait"
+          ? { ground: "#0a101c", ink: "#f7f5f0" }
+          : scenes[index];
       pen.lineCap = "round";
       // The colour below keeps it readable on top of an object.
       pen.strokeStyle = ground;
@@ -236,18 +238,7 @@ export function makeWire(
       pen.fill(metal);
       pen.restore();
     };
-    const half = (index: number, top: number, bottom: number) => {
-      pen.save();
-      pen.beginPath();
-      pen.rect(0, top, width, bottom - top);
-      pen.clip();
-      paint(index);
-      pen.restore();
-    };
-    if (up) {
-      half(stage.from, 0, line);
-      half(stage.to, line, height);
-    } else paint(now);
+    paint(now);
 
     const reach = body + tip + 12;
     const xs = [from.x, b.x, c.x, end.x];
