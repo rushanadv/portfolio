@@ -346,7 +346,6 @@ export async function startLiquid(
   let glitch = 0;
   let rest = 0;
   let stroke = 0;
-  let on = 0;
   let jack = plugged();
   let startled = 9;
   let power = 0;
@@ -578,12 +577,12 @@ export async function startLiquid(
         pointer.y * 2 - 1 - poseA.y - 0.2 * poseA.s,
       ) <
         0.95 * poseA.s;
-    // A pointer that stays on his head puts the whole helmet on.
-    on += ((onHead ? 1 : 0) - on) * toward(onHead ? 2.2 : 6, delta);
-    let wipe = pointer.seen
-      ? 1.3 * (onHead ? 1 : 1 - smooth(1.6, 2.4, rest))
-      : 0;
-    let reach = ((tall ? 0.62 : 0.56) + on * on * 1.5) * poseA.s;
+    // Only a patch around the pointer opens, and only once he has been seen.
+    let wipe =
+      pointer.seen && stage.entered
+        ? 1.3 * (onHead ? 1 : 1 - smooth(1.6, 2.4, rest))
+        : 0;
+    let reach = (tall ? 0.46 : 0.4) * poseA.s;
     if (drop) {
       at.set(
         (poseA.x * aspect + drop.x * poseA.s) / aspect / 2 + 0.5,
@@ -612,13 +611,12 @@ export async function startLiquid(
       )
         stroke = 0;
       else stroke += delta;
-      const t = ((stroke - 0.6) % 8) / 1.9;
-      if (stroke > 0.6 && t < 1) {
+      const t = ((stroke - 5) % 10) / 1.9;
+      if (stroke > 5 && t < 1) {
         const spot = (n: number) => [
           ((poseA.x * aspect + (n * 1.5 - 0.75) * poseA.s) / aspect) * 0.5 +
             0.5,
-          (poseA.y + (0.3 + 0.36 * Math.sin(n * 7.5 + 0.9)) * poseA.s) * 0.5 +
-            0.5,
+          (poseA.y + (0.24 + 0.14 * Math.cos(n * 3.4)) * poseA.s) * 0.5 + 0.5,
         ];
         const now = smooth(-0.1, 1.1, t);
         const [x0, y0] = spot(Math.max(0, now - delta));
@@ -627,12 +625,12 @@ export async function startLiquid(
         at.set(x1, y1);
         push.set(0, 0);
         wipe = 1.3;
-        reach *= 1 + 1.6 * now * now;
+        reach *= 0.75;
       }
     }
     flow.uniforms.uWipe.value = a.helmet || b.helmet ? wipe : 0;
     flow.uniforms.uReach.value = reach * 0.5;
-    flow.uniforms.uHeal.value = delta / 1.5;
+    flow.uniforms.uHeal.value = delta;
     last.x = pointer.x;
     last.y = pointer.y;
     flow.uniforms.uKeep.value = Math.exp(-2.9 * delta);
