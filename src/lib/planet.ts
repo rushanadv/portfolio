@@ -63,14 +63,14 @@ export function planet(): Sculpture {
         float wide = noise(vec3(lat * 7., 1., 4.));
         float fine = noise(vec3(lat * 26., 8., 2.));
         float hair = fbm(vec3(q.x * 4., lat * 70., q.z * 4.));
-        vec3 colour = mix(vec3(.035, .10, .36), vec3(.16, .36, .82), smoothstep(.2, .75, wide));
-        colour = mix(colour, vec3(.62, .78, 1.), smoothstep(.45, .9, fine) * .55);
+        vec3 colour = mix(vec3(.008, .03, .15), vec3(.035, .13, .56), smoothstep(.2, .75, wide));
+        colour = mix(colour, vec3(.5, .68, 1.), smoothstep(.55, .95, fine) * .42);
         colour = mix(colour, vec3(.012, .035, .16), smoothstep(.62, .3, fine) * .3);
         colour *= .84 + .32 * hair;
         // One old storm.
         vec2 storm = vec2(atan(q.z, q.x) - 1.1, (p.y + .3) * 2.6);
         float swirl = length(storm * vec2(1., 1.5));
-        colour = mix(colour, vec3(.78, .88, 1.) * (.8 + .4 * fbm(vec3(swirl * 26., storm * 5.))), smoothstep(.3, .16, swirl) * .8);
+        colour = mix(colour, vec3(.6, .74, 1.) * (.7 + .4 * fbm(vec3(swirl * 26., storm * 5.))), smoothstep(.3, .16, swirl) * .8);
         colour = mix(colour, vec3(.02, .05, .2), smoothstep(.74, 1., abs(p.y)) * .55);
         float day = dot(n, sun);
         float light = smoothstep(-.09, .95, day) * 1.5;

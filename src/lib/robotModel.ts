@@ -158,6 +158,7 @@ function add(
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = mesh.receiveShadow = true;
   parent.add(mesh);
+  return mesh;
 }
 
 /** A tyre with two rows of lugs, and a rim with five spokes. */
@@ -299,7 +300,7 @@ export function buildRobot(font: string): RobotModel {
       ),
     ]),
     steel,
-  );
+  ).name = "wedge";
   const tilt = Math.atan2(0.71, 1.26);
   const onSlope = (x: number, forward: number) => {
     const geometry = new CylinderGeometry(0.055, 0.055, 0.05, 6);
@@ -374,7 +375,7 @@ export function buildRobot(font: string): RobotModel {
   disc.rotateY(Math.PI / 2);
   const saw = new Group();
   saw.position.set(0.07, sawAt.y, sawAt.z);
-  add(saw, disc, blade);
+  add(saw, disc, blade).name = "blade";
   add(
     saw,
     join([

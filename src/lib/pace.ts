@@ -10,7 +10,8 @@ export function keepPace(sharpen: (sharp: boolean) => void, wait = 4000) {
   let settled = false;
   return (deltaMs: number) => {
     if (settled) return;
-    pace += (Math.min(deltaMs, 50) - pace) * 0.04;
+    // One long frame is something loading. Only a row of them is a slow machine.
+    pace += (Math.min(deltaMs, 34) - pace) * 0.025;
     const now = performance.now();
     if (now < judgeAt) return;
     if (before) {

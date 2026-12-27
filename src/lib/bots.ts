@@ -80,10 +80,10 @@ function circuit() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1024;
   const c = canvas.getContext("2d")!;
-  c.fillStyle = "#0d1a45";
+  c.fillStyle = "#060b18";
   c.fillRect(0, 0, 1024, 1024);
   c.lineWidth = 7;
-  c.strokeStyle = "#27418f";
+  c.strokeStyle = "#1f3f9c";
   let seed = 7;
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 64; i++) {

@@ -8,6 +8,7 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/stage.ts`                           | One number, the position in the scene list, drives everything. Reads the scroll, writes the CSS variables    |
 | `src/lib/lock.ts`                            | Turns one scroll gesture into one section. `stops` in `stage.ts` says where each section is complete         |
 | `src/lib/models.ts`                          | The object of every project, built in code. `parts.ts` has the materials and tools                           |
+| `src/lib/finish.ts`                          | The forged carbon and poured paint that the objects are made of                                              |
 | `src/lib/sculptures.ts`                      | The year of commits, and the list of everything that can be shown                                            |
 | `public/img/helmet.webp`                     | The helmet under the portrait. `uncover` in `liquidShaders.ts` shows it where the flow has been wiped        |
 | `src/lib/hand.ts`, `planet.ts`, `monitor.ts` | The hand (from `public/model`), the ringed planet and the heart monitor                                      |

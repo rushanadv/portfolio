@@ -65,7 +65,7 @@ export function lightStudio(
     const y = place.getY(i) / 18;
     const light =
       y > 0 ? 0.06 + 0.8 * Math.min(1, y * 1.5) ** 1.3 : 0.02 + 0.3 * -y;
-    shade.fill(light * (dark ? 0.05 : 1), i * 3, i * 3 + 3);
+    shade.fill(light * (dark ? 0.05 : 0.16), i * 3, i * 3 + 3);
   }
   shell.setAttribute("color", new BufferAttribute(shade, 3));
   const wall = new MeshBasicMaterial({ vertexColors: true, side: BackSide });

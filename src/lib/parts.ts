@@ -13,6 +13,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import { forged } from "./finish";
 
 export interface Sculpture {
   root: Group;
@@ -23,12 +24,12 @@ export interface Sculpture {
 /** One foundry for all of them: steel, black, white and four shades of blue. */
 export function mixMetals() {
   const chrome = new MeshPhysicalMaterial({
-    color: 0xf4f5f7,
+    color: 0xaeb6c2,
     metalness: 1,
-    roughness: 0.06,
+    roughness: 0.14,
   });
   const satin = new MeshPhysicalMaterial({
-    color: 0xc9cace,
+    color: 0x737b88,
     metalness: 1,
     roughness: 0.32,
   });
@@ -55,41 +56,49 @@ export function mixMetals() {
     );
   };
   const enamel = new MeshPhysicalMaterial({
-    color: 0xe6e6e4,
-    roughness: 0.42,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.15,
+    color: 0x8f9bb0,
+    metalness: 1,
+    roughness: 0.3,
   });
   const lamp = new MeshBasicMaterial({ color: 0xdfe9ff });
-  /** Lacquer, as thick and glossy as on a toy. */
-  const lacquer = (color: number) =>
-    new MeshPhysicalMaterial({
-      color,
-      envMapIntensity: 0.5,
-      roughness: 0.34,
-      clearcoat: 1,
-      clearcoatRoughness: 0.06,
-    });
+  const carbon = forged();
+  // Large flat faces are mirrors, so theirs is not polished.
+  const matte = carbon.clone();
+  matte.roughness = 0.8;
+  matte.metalness = 0.2;
+  matte.clearcoat = 0.12;
+  // The same, with nothing left bare.
+  const paint = carbon.clone();
+  paint.userData.pour = 4;
+  // The blue mirror of the helmet's visor.
+  const visor = new MeshPhysicalMaterial({
+    color: 0x2456c8,
+    metalness: 1,
+    roughness: 0.1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+  });
   return {
+    carbon,
+    matte,
     enamel,
     chrome,
     satin,
     black,
     glass,
     lamp,
-    white: lacquer(0xf1f4f9),
-    ice: lacquer(0xa3bbe8),
-    azure: lacquer(0x2a5ae0),
-    ocean: lacquer(0x15348a),
-    slate: lacquer(0x4d5b78),
-    // Close to the midnight of the page.
-    midnight: new MeshPhysicalMaterial({
-      color: 0x101c40,
-      envMapIntensity: 0.22,
-      roughness: 0.4,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.12,
+    white: carbon,
+    ice: visor,
+    azure: paint,
+    ocean: new MeshPhysicalMaterial({
+      color: 0x14327e,
+      metalness: 1,
+      roughness: 0.28,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.1,
     }),
+    slate: satin,
+    midnight: carbon,
     knit: new MeshPhysicalMaterial({
       color: 0x0c0d11,
       roughness: 0.95,

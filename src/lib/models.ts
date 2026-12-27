@@ -59,7 +59,7 @@ function scales({ white, ice, chrome }: Metals): Sculpture {
       [0, 0.8],
     ]),
     white,
-  );
+  ).userData.pour = 0.42;
   mesh(
     root,
     new TorusGeometry(0.55, 0.045, 16, 96),
@@ -165,7 +165,7 @@ async function car({
     return new Response(plain).arrayBuffer();
   });
   const root = new Group();
-  const parts = [azure, black, chrome, white, lamp];
+  const parts = [white, black, chrome, azure, lamp];
   const head = new Uint32Array(data, 0, 1 + parts.length * 2);
   let at = head.byteLength;
   parts.forEach((material, i) => {
@@ -187,13 +187,14 @@ async function car({
     );
     geometry.setAttribute("normal", new BufferAttribute(turn, 3, true));
     geometry.setIndex(new BufferAttribute(index, 1));
-    mesh(root, geometry, material);
+    // Only the body is poured over; the rest is carbon or steel.
+    mesh(root, geometry, material).userData.pour = i ? 4 : 0.34;
   });
   return { root };
 }
 
 /** A snow globe with a small house, for a window onto the weather. */
-function globe({ white, ocean, azure, ice, glass }: Metals): Sculpture {
+function globe({ white, ocean, azure, glass }: Metals): Sculpture {
   const root = new Group();
   mesh(
     root,
@@ -276,7 +277,7 @@ function globe({ white, ocean, azure, ice, glass }: Metals): Sculpture {
       bevelSize: 0.03,
       bevelThickness: 0.03,
     }),
-    ice,
+    snow,
     0.14,
     -0.08,
     0.04,
@@ -429,7 +430,10 @@ function papers({ white, azure, ocean, slate, black }: Metals): Sculpture {
     root.add(leaf);
     sheets.push(leaf);
     const geometry = new RoundedBoxGeometry(1.12, 0.07, 0.8, 6, 0.034);
-    mesh(leaf, geometry, [white, ocean, white, azure][i % 4], 0.3, 0, 0);
+    const sheet = [white, ocean, white, azure][i % 4];
+    // Every other sheet is left bare.
+    mesh(leaf, geometry, sheet, 0.3, 0, 0).userData.pour =
+      sheet === white ? -1 : 4;
     // Lines of writing stand up from every page.
     many(
       leaf,
@@ -568,20 +572,15 @@ function wheat({ white, ice, azure }: Metals): Sculpture {
 }
 
 /** A die with twenty sides. The number that matters is white. */
-function die({ midnight, ocean }: Metals): Sculpture {
+function die({ matte, black }: Metals): Sculpture {
   const root = new Group();
-  // Its numbers have to be read, so it reflects less than the others.
-  const side = ocean.clone();
-  side.envMapIntensity = 0.12;
-  side.clearcoat = 0.25;
-  side.roughness = 0.6;
   const solid = new IcosahedronGeometry(1, 0);
   const p = solid.getAttribute("position");
   const [a, b, c, centre, normal] = Array.from(
     { length: 5 },
     () => new Vector3(),
   );
-  mesh(root, new IcosahedronGeometry(0.965, 0), midnight);
+  mesh(root, new IcosahedronGeometry(0.965, 0), black);
   for (let f = 0; f < 20; f++) {
     a.fromBufferAttribute(p, f * 3);
     b.fromBufferAttribute(p, f * 3 + 1);
@@ -601,7 +600,7 @@ function die({ midnight, ocean }: Metals): Sculpture {
       if (i) shape.lineTo(Math.cos(t) * r, Math.sin(t) * r);
       else shape.moveTo(Math.cos(t) * r, Math.sin(t) * r);
     }
-    mesh(
+    const side = mesh(
       face,
       new ExtrudeGeometry(shape, {
         depth: 0.03,
@@ -609,11 +608,13 @@ function die({ midnight, ocean }: Metals): Sculpture {
         bevelThickness: 0.045,
         bevelSegments: 8,
       }),
-      side,
+      matte,
       0,
       0,
       -0.03,
     );
+    // The paint was poured over the whole die.
+    Object.assign(side.userData, { whole: true, pour: 0.62 });
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 256;
     const pen = canvas.getContext("2d")!;

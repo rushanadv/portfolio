@@ -10,6 +10,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { many, mesh, type Metals, type Sculpture } from "./parts";
 import { arm, follower } from "./bots";
+import { lay } from "./finish";
 import { models } from "./models";
 
 export { mixMetals } from "./parts";
@@ -58,7 +59,7 @@ function year({ enamel, azure, black }: Metals, counts: number[]): Sculpture {
 
 /** The combat robot of the game, painted for this place. */
 async function fighter(
-  { satin, azure }: Metals,
+  { satin, azure, chrome, matte }: Metals,
   font: string,
 ): Promise<Sculpture> {
   const { buildRobot } = await import("./robotModel");
@@ -68,6 +69,10 @@ async function fighter(
     const { material } = part;
     if (!(material instanceof MeshStandardMaterial)) return;
     if (material.color.getHex() === 0x2a5ae0) part.material = azure;
+    else if (part.name === "wedge") {
+      part.material = matte;
+      part.userData.pour = 0.09;
+    } else if (part.name === "blade") part.material = chrome;
     else if (material.metalness > 0.8) part.material = satin;
   });
   const holder = new Group();
@@ -115,14 +120,14 @@ export async function sculpt(shape: string, metals: Metals, order: Order) {
   const holder = new Group();
   holder.add(made.root);
   let size = own[shape];
+  let middle = new Vector3();
   if (!size) {
     const box = new Box3().setFromObject(made.root);
-    const [wide, middle] = [
-      box.getSize(new Vector3()),
-      box.getCenter(new Vector3()),
-    ];
+    const wide = box.getSize(new Vector3());
+    middle = box.getCenter(new Vector3());
     made.root.position.sub(middle);
     size = 2 / Math.max(wide.x, wide.y, wide.z);
   }
+  lay(made.root, middle, size);
   return { root: holder, size, tick: made.tick };
 }
