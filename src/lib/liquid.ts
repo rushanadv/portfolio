@@ -346,6 +346,7 @@ export async function startLiquid(
   let glitch = 0;
   let rest = 0;
   let stroke = 0;
+  let awake = false;
   let jack = plugged();
   let startled = 9;
   let power = 0;
@@ -568,6 +569,8 @@ export async function startLiquid(
     // It stays open under a pointer, and closes over one that has gone quiet.
     const moved = Math.hypot(pointer.x - last.x, pointer.y - last.y) > 0.0004;
     rest = moved ? 0 : rest + delta;
+    // His face comes first. The first move after it has formed opens it.
+    awake ||= moved && stage.form > 0.7;
     // Near his head it only wipes: a smear would bend the outline of the helmet.
     const onHead =
       a.helmet &&
@@ -577,9 +580,9 @@ export async function startLiquid(
         pointer.y * 2 - 1 - poseA.y - 0.2 * poseA.s,
       ) <
         0.95 * poseA.s;
-    // Only a patch around the pointer opens, and only once he has been seen.
+    // Only a patch around the pointer opens.
     let wipe =
-      pointer.seen && stage.entered
+      pointer.seen && awake
         ? 1.3 * (onHead ? 1 : 1 - smooth(1.6, 2.4, rest))
         : 0;
     let reach = (tall ? 0.46 : 0.4) * poseA.s;
