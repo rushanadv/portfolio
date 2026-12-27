@@ -1,29 +1,7 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from "three";
 
-/** From the lightest character to the heaviest, so ink can stand for light. */
-const ramp = ".,:;~+!r<(=?*[lL7vT{fi1JYnuCoI243eV5SPX$ZAE96qH8K#&DR0gNWBM@";
-const letters = `${ramp}-|/\\`;
-
-/**
- * How much a character says about the light at its spot. At 0 every character
- * is chance, which is all grain; at 1 it is clean ASCII art with no grain left.
- */
-const clarity = 0.56;
-
-/** A character for a tone from 0 to 1. */
-export const glyphFor = (tone: number) =>
-  Math.round(
-    (Math.max(0, Math.min(1, tone)) * clarity + Math.random() * (1 - clarity)) *
-      (ramp.length - 1),
-  );
-
-/** Where a typed letter or digit is, in whichever case we have it, or -1. */
-export const glyphOf = (letter: string) => {
-  const exact = letters.indexOf(letter);
-  if (exact >= 0) return exact;
-  const lower = letters.indexOf(letter.toLowerCase());
-  return lower >= 0 ? lower : letters.indexOf(letter.toUpperCase());
-};
+const letters =
+  ".,:;~+!r<(=?*[lL7vT{fi1JYnuCoI243eV5SPX$ZAE96qH8K#&DR0gNWBM@-|/\\";
 
 /** The 64 characters everything is made of, in an 8 by 8 grid. */
 export function atlas() {

@@ -20,7 +20,6 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 | `src/lib/sound.ts`                           | Web Audio. Loads nothing until the browser allows sound                                                      |
 | `src/lib/earphones.ts`                       | The wired earphones: their line on the portrait, and how they thread in                                      |
 | `src/lib/wire.ts`                            | The loose wire and its jack: the curve, how it is drawn, dragging, and its label                             |
-| `src/lib/robotStage.ts`                      | The combat robot on the page. Loaded only when it is near                                                    |
 | `src/lib/hold.ts`                            | Tells a press and hold from a scroll                                                                         |
 | `src/components/Cord.tsx`                    | The drip of the home page: progress and sections                                                             |
 | `src/components/LookInside.tsx`              | The button that opens the view of the real thing                                                             |

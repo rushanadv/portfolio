@@ -48,7 +48,6 @@
     --deep: #0a101c;
     --edge: clamp(1.1rem, 4.6vw, 5rem);
     --out: cubic-bezier(0.16, 1, 0.3, 1);
-    --display: clamp(3.6rem, 13.2vw, 15rem);
     --lead: clamp(1.2rem, 1.75vw, 1.75rem);
   }
   html {
@@ -373,9 +372,6 @@
     .footer a:hover {
       text-underline-offset: 0.5em;
     }
-  }
-  .meta {
-    font-weight: 600;
   }
 }
 

@@ -7,7 +7,7 @@ import {
   type ContributionDay,
 } from "./contributionData";
 
-export const contributionUsername = "rushanadv";
+const contributionUsername = "rushanadv";
 const daily = 86_400;
 
 const levels: Record<string, number> = {
@@ -96,7 +96,7 @@ export async function getGithubContributions() {
       Date.parse(today) - Date.parse(last) > dayMilliseconds
     )
       return null;
-    return summarizeContributions(year, today);
+    return summarizeContributions(year);
   } catch {
     return null;
   }

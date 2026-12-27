@@ -23,8 +23,6 @@ export interface RoboticsEntry {
   built?: string;
   result?: string;
   summary: string;
-  /** Public URLs under /img/robotics/. */
-  images: string[];
   media?: RoboticsMedia[];
   video?: RoboticsVideo;
   links?: { label: string; href: string }[];
@@ -43,7 +41,6 @@ export const robotics: RoboticsEntry[] = [
     result: "Qualified Stage 1",
     summary:
       "Run by CISCE with IHFC, the Technology Innovation Hub of IIT Delhi.",
-    images: ["/img/robotics/irc-2024-certificate.webp"],
     media: [
       {
         src: "/img/robotics/irc-2024-certificate.webp",
@@ -63,7 +60,6 @@ export const robotics: RoboticsEntry[] = [
     built:
       "A robot with an arm that picks up objects and places them somewhere else.",
     summary: "Built for the next round of the same championship.",
-    images: [],
   },
   {
     slug: "comfest-2024",
@@ -73,10 +69,6 @@ export const robotics: RoboticsEntry[] = [
     event: "COMFEST'24 Robowar, Kanpur",
     built: "A fighting robot, built for the robo-war arena.",
     summary: "COMFEST'24 was held at Seth Anandram Jaipuria School, Kanpur.",
-    images: [
-      "/img/robotics/comfest-arena.webp",
-      "/img/robotics/comfest-award.webp",
-    ],
     media: [
       {
         src: "/img/robotics/comfest-arena.webp",

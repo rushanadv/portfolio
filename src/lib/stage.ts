@@ -18,7 +18,6 @@ export const stage = {
   formTarget: 0.95,
   /** Fades the picture's objects behind reading sections. */
   fade: 1,
-  velocity: 0,
   /** Power of the robot in the way into the game. */
   throttle: 1,
   /** How much of the introduction has been read, from 0 to 1. */

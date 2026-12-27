@@ -76,7 +76,7 @@ export const worldShader = (taps: number) => /* glsl */ `
   }
 
   uniform sampler2D tFace, tDepth, tWire;
-  uniform float uAbout, uRead, uClear, uBeat, uWorn, uGlitch, uNod, uFoot, uLoose;
+  uniform float uAbout, uRead, uClear, uWorn, uGlitch, uNod, uFoot, uLoose;
   uniform vec4 uBeats;
   uniform sampler2D tHelmet, tFlow;
   /** Where the helmet sits on the portrait: its middle, and half its size. */
