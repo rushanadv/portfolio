@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { site } from "@/content/site";
+import { sign } from "@/lib/signature";
 import {
   armSound,
   readLevel,
@@ -62,12 +63,24 @@ const links = [
   { href: "/#contact", label: "Contact" },
 ];
 
+/** His own signature, as the pen on the last screen writes it. */
+const { ink } = sign();
+const name = ink
+  .filter((_, i) => i % 4 === 0 || ink[i].down || ink[i + 1]?.down)
+  .map(
+    ({ x, y, down }) => `${down ? "M" : "L"}${Math.round(x)} ${Math.round(y)}`,
+  )
+  .join("")
+  .replace(/^L/, "M");
+
 export function Header() {
   const pathname = usePathname();
   return (
     <header className="header">
-      <Link href="/" className="header-name">
-        {site.name}
+      <Link href="/" className="header-name" aria-label={site.name}>
+        <svg viewBox="-110 -310 1320 420" aria-hidden="true">
+          <path d={name} />
+        </svg>
       </Link>
       <nav aria-label="Main">
         {links.map(({ href, label }) => (
