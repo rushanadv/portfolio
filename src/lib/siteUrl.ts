@@ -1,8 +1,7 @@
-/** Vercel names the shortest domain of the project, which can belong to another branch. */
 export const siteOrigin = new URL(
   process.env.SITE_URL ||
-    (process.env.VERCEL
-      ? "https://rushan-advani.vercel.app"
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : "http://localhost:3000"),
 );
 

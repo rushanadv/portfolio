@@ -20,12 +20,15 @@ let context: AudioContext | undefined;
 let master: GainNode;
 let tone: BiquadFilterNode;
 let bass: BiquadFilterNode;
+let analyser: AnalyserNode;
+let bins: Uint8Array<ArrayBuffer>;
 let ear: AnalyserNode;
 let spectrum: Uint8Array<ArrayBuffer>;
 /** What the visitor wants. */
 let on = true;
 /** Whether the browser has let us start. */
 let awake = false;
+let level = 0;
 let suspendTimer = 0;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 const listeners = new Set<() => void>();
@@ -209,7 +212,7 @@ export function reopenPlayer() {
 }
 
 /** Changes the song by itself: sound and earphones stay as they were. */
-function passTo(next: Song) {
+export function passTo(next: Song) {
   choose(next);
   if (next === "guest") wantPlayer(on);
   tell();
@@ -231,13 +234,18 @@ function create() {
   tone.type = "lowpass";
   tone.frequency.value = 20000;
   tone.Q.value = 0.4;
+  analyser = context.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.82;
+  bins = new Uint8Array(analyser.frequencyBinCount);
   // The earphones bring the bass closer.
   bass = context.createBiquadFilter();
   bass.type = "lowshelf";
   bass.frequency.value = 130;
   bass.gain.value = worn ? 4 : 0;
   tone.connect(bass).connect(master);
-  master.connect(context.destination);
+  master.connect(analyser);
+  analyser.connect(context.destination);
   // Listens to the music alone, before the filter, so the face hears every beat.
   ear = context.createAnalyser();
   ear.fftSize = 1024;
@@ -425,6 +433,19 @@ export function setTone(frequency: number) {
   const heard = worn && frequency > 420 ? 20000 : frequency;
   tone.frequency.setTargetAtTime(heard, currentTime, 0.6);
   bass.gain.setTargetAtTime(worn ? 4 : 0, currentTime, 0.3);
+}
+
+/** Current loudness of the low end, 0 to 1. Read once per frame. */
+export function readLevel() {
+  let target = 0;
+  if (on && awake) {
+    analyser.getByteFrequencyData(bins);
+    for (let i = 1; i < 14; i++) target += bins[i];
+    target /= 13 * 255;
+  }
+  if (guestPlays()) target = Math.max(target, 0.2 + music.bass * 0.3);
+  level += (target - level) * 0.18;
+  return level;
 }
 
 /** The music as the face hears it. Every value is 0 to 1; `beats` counts the drum hits. */

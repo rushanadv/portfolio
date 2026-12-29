@@ -146,7 +146,7 @@ function finishes(colour: number) {
       roughness: 0.4,
       roughnessMap: rough,
     }),
-    lamp: new MeshBasicMaterial({ color: 0x7fa6ff }),
+    lamp: new MeshBasicMaterial({ color: 0xff4a1c }),
   };
 }
 
@@ -158,7 +158,6 @@ function add(
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = mesh.receiveShadow = true;
   parent.add(mesh);
-  return mesh;
 }
 
 /** A tyre with two rows of lugs, and a rim with five spokes. */
@@ -199,7 +198,7 @@ function wheelParts() {
 }
 
 export function buildRobot(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0x2a5ae0);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xffb80f);
   const root = new Group();
   const body = new Group();
   root.add(body);
@@ -300,7 +299,7 @@ export function buildRobot(font: string): RobotModel {
       ),
     ]),
     steel,
-  ).name = "wedge";
+  );
   const tilt = Math.atan2(0.71, 1.26);
   const onSlope = (x: number, forward: number) => {
     const geometry = new CylinderGeometry(0.055, 0.055, 0.05, 6);
@@ -375,7 +374,7 @@ export function buildRobot(font: string): RobotModel {
   disc.rotateY(Math.PI / 2);
   const saw = new Group();
   saw.position.set(0.07, sawAt.y, sawAt.z);
-  add(saw, disc, blade).name = "blade";
+  add(saw, disc, blade);
   add(
     saw,
     join([
@@ -412,15 +411,15 @@ export function buildRobot(font: string): RobotModel {
   return { root, body, saw, wheels, wheelRadius: WHEEL, lamp };
 }
 
-/** The rival: a low white drum spinner on two big wheels. `saw` is its drum. */
+/** The rival: a low red drum spinner on two big wheels. `saw` is its drum. */
 export function buildRival(font: string): RobotModel {
-  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe2e0da);
+  const { steel, paint, black, rubber, blade, lamp } = finishes(0xe0301a);
   const root = new Group();
   const body = new Group();
   root.add(body);
   const drumAt = { y: 0.58, z: -1.42 };
 
-  // Hull, with a bent white plate over it.
+  // Hull, with a bent red plate over it.
   add(
     body,
     join([

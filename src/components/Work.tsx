@@ -1,16 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { scenes, sceneIndex } from "@/content/scenes";
-import { site } from "@/content/site";
-import { LookInside } from "./LookInside";
+import { groups, site } from "@/content/site";
 import { Roll } from "./Roll";
-
-/** As wide as its place, whatever its length. Two words may stand on two lines. */
-export const fit = (title: string) =>
-  ({
-    "--long": Math.max(5, title.length),
-    "--word": Math.max(5, ...title.split(" ").map((word) => word.length)),
-  }) as React.CSSProperties;
 
 /** One full-screen act per project. The spacers carry the scroll; the acts share one pinned stage. */
 export function Work() {
@@ -22,14 +14,28 @@ export function Work() {
         ))}
       </div>
       <div className="work-stage">
-        {site.projects.map((project) => {
+        <nav className="ticks" aria-label="Projects">
+          {site.projects.map(({ slug, title }) => (
+            <a
+              key={slug}
+              className="tick"
+              href={`#work-${slug}`}
+              data-act={slug}
+            >
+              <span>{title}</span>
+            </a>
+          ))}
+        </nav>
+        {site.projects.map((project, i) => {
           const scene = scenes[sceneIndex(project.slug)];
+          const group = groups.find(({ projects }) =>
+            projects.includes(project),
+          )!;
           return (
             <article
               key={project.slug}
               className="act"
               data-act={project.slug}
-              data-plan={scene.plan}
               aria-labelledby={`title-${project.slug}`}
               style={
                 {
@@ -46,6 +52,10 @@ export function Work() {
                   {project.origin.label}
                   {project.origin.detail && `, ${project.origin.detail}`}
                 </span>
+                <a className="link act-group" href="#choose">
+                  {group.title}, {group.projects.indexOf(project) + 1} of{" "}
+                  {group.projects.length}
+                </a>
               </p>
               <Link
                 className="act-card"
@@ -63,14 +73,17 @@ export function Work() {
               <h2
                 id={`title-${project.slug}`}
                 className="act-title"
-                data-melt={project.slug}
-                style={fit(project.title)}
+                data-long={project.title.length > 13 || undefined}
               >
                 <span className="clip">
                   <span>{project.title}</span>
                 </span>
               </h2>
-              <LookInside title={project.title} />
+              {i === 0 && (
+                <p className="hold-hint" aria-hidden="true">
+                  Press and hold the scales.
+                </p>
+              )}
               <div className="act-body">
                 <p>{project.summary}</p>
                 <div className="act-links">

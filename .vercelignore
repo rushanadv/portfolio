@@ -3,5 +3,6 @@
 node_modules
 .env*
 sounds-src
+PORTFOLIO_BUILD_PROMPTS.md
 *.tsbuildinfo
 .DS_Store
