@@ -1199,14 +1199,12 @@
     visibility: hidden;
   }
 
-  /* The choice of work, and the year of commits */
-  .choose,
+  /* The year of commits */
   .commits {
-    /* They hold still while the next colour rises over them. */
+    /* It holds still while the next colour rises over it. */
     height: 200svh;
     margin-bottom: -100svh;
   }
-  .choose-stage,
   .commits-stage {
     position: sticky;
     top: 0;
@@ -1215,84 +1213,6 @@
     flex-direction: column;
     justify-content: space-between;
     padding: 6rem var(--edge) 2.2rem;
-  }
-  .choose h2 {
-    font-size: clamp(1.4rem, 2.1vw, 2.2rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-  .choose ul {
-    display: grid;
-    gap: clamp(0.6rem, 2.4svh, 1.8rem);
-    margin: auto 0;
-    padding: 0;
-    list-style: none;
-  }
-  .choose li {
-    width: fit-content;
-    transition: translate 0.8s var(--out);
-  }
-  .choose-name {
-    transition: opacity 0.4s;
-    display: block;
-    width: fit-content;
-    margin-left: -0.05em;
-    /* As large as three of them, each with its list, can be. */
-    font-size: clamp(3.4rem, min(13vw, (100svh - 21.5rem) / 3.1), 17rem);
-    font-weight: 850;
-    font-stretch: 72%;
-    letter-spacing: -0.05em;
-    line-height: 0.86;
-    white-space: nowrap;
-  }
-  .choose-name .clip {
-    padding-bottom: 0.14em;
-    margin-bottom: -0.1em;
-  }
-  /* The three lines come up one after the other, and leave the same way. */
-  .exp .choose-name .clip > span {
-    translate: 0
-      calc(
-        clamp(0, max(var(--d, 0), -1 * var(--d, 0)) * 2.6 - var(--late, 0), 1) *
-          115%
-      );
-  }
-  .choose li:nth-child(2) {
-    --late: 0.12;
-  }
-  .choose li:nth-child(3) {
-    --late: 0.24;
-  }
-  .choose li p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.3rem;
-    font-size: clamp(1.0625rem, 1.4vw, 1.5rem);
-    font-weight: 600;
-  }
-  /* Each list follows its name in. */
-  .exp .choose li p {
-    opacity: calc(1.5 - max(var(--d, 0), -1 * var(--d, 0)) * 5);
-  }
-  .choose li p a {
-    padding-block: 0.25rem;
-    border-bottom: 1px solid transparent;
-  }
-  .choose-all {
-    font-size: var(--lead);
-    font-weight: 500;
-  }
-  @media (hover: hover) {
-    .exp .choose li[data-active] {
-      translate: 1.6vw 0;
-    }
-    .exp .choose li:not([data-active]) .choose-name {
-      opacity: 0.66;
-    }
-    .choose li p a:hover {
-      border-color: currentColor;
-    }
   }
   .commits-title {
     display: flex;
@@ -2291,15 +2211,6 @@
       gap: 0.8rem;
       padding-block: 1.6rem 1rem;
     }
-    .choose-stage {
-      padding-block: 4rem 0.8rem;
-    }
-    .choose ul {
-      gap: 0.2rem;
-    }
-    .choose-name {
-      font-size: 2.6rem;
-    }
     .duel-stage {
       padding-block: 4.2rem 1rem;
     }
@@ -2504,20 +2415,6 @@
     .act {
       padding: 5.4rem var(--edge) 1.4rem;
     }
-    .choose-stage {
-      padding: 5.6rem var(--edge) 1.6rem;
-    }
-    .choose ul {
-      gap: 0.9rem;
-      margin: auto 0 1.2rem;
-    }
-    .choose-name {
-      font-size: min(17vw, 10svh);
-    }
-    .choose li p {
-      gap: 0 0.9rem;
-      font-size: 0.9375rem;
-    }
     .about-stage {
       padding: 6.6rem var(--edge) 1.6rem;
     }
@@ -2655,7 +2552,7 @@
     & .header {
       position: absolute;
     }
-    & :is(.hero, .choose, .commits, .duel, #work) {
+    & :is(.hero, .commits, .duel, #work) {
       margin-bottom: 0;
       padding-bottom: 0;
     }
@@ -2667,7 +2564,6 @@
       pointer-events: auto;
     }
     & .act,
-    & .choose-stage,
     & .arena,
     & .case {
       background: var(--own-ground);
@@ -2709,7 +2605,6 @@
       gap: 4rem;
       padding-block: 8rem;
     }
-    & .choose,
     & .commits,
     & .arena-run,
     & .arena-run figure {

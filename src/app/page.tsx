@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { About } from "@/components/About";
-import { Choose } from "@/components/Choose";
 import { Commits } from "@/components/Commits";
 import { Contact } from "@/components/Contact";
 import { Preloader } from "@/components/Preloader";
@@ -22,7 +21,6 @@ export default async function Home() {
       <Preloader />
       <Hero />
       <About />
-      <Choose />
       <Work />
       {calendar && <Commits calendar={calendar} />}
       <Robotics />

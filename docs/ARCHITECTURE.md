@@ -38,9 +38,9 @@ Next.js App Router. No UI or state library. The idea and the visual rules are in
 
 Add it to `projects` in `site.ts`, add a scene with the same slug in `scenes.ts`, a greyscale picture on black in `public/img/objects/` and a sound in `public/sound/`. `shots` adds more pictures to its page. `download` adds a "Get the tool" section and a link on its act; test every file on a clean folder before linking it. `credit` names a source under the pictures and `socialImage` replaces the cover in link previews. The car of axlr8 is a render of the game's own model, and its sound comes from the game's own engine code. If a slug changes, add a redirect in `next.config.ts` (FasalNiti was `fasalsathi`, and its picture and sound still are).
 
-## The choice of work
+## The kinds of work
 
-`groups` in `site.ts` holds the three kinds, and the projects must stay in that order. `Choose.tsx` is one stop of the scroll, the scene `choose`. The objects of the other two kinds are the scenes `choose-personal` and `choose-hackathon`, which never appear in the scroll order: `chooseKind` in `stage.ts` swaps them in for `choose`, and scrolling or a page turn waits for the swap to end. `stir` on a scene is how its object moves while it is looked at. `road` keeps the place in the scroll order, `stage.from` and `stage.to` what is drawn.
+`groups` in `site.ts` holds the three kinds, and the projects must stay in that order. Each act and the page with every project take their labels from it.
 
 ## The introduction
 

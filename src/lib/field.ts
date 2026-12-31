@@ -15,13 +15,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import {
-  kinds,
-  sceneIndex,
-  scenes,
-  type Pose,
-  type Scene,
-} from "@/content/scenes";
+import { sceneIndex, scenes, type Pose, type Scene } from "@/content/scenes";
 import type { ContributionDay } from "./contributionData";
 import { breakUp, pieces, touches, watchHold } from "./burst";
 import { buildShape, type Shape } from "./shapes";
@@ -445,21 +439,6 @@ export async function startField(
   const setPose = (value: Vector4, pose: Pose) =>
     value.set(pose.x * aspect, pose.y, pose.s, pose.r ?? 0);
 
-  /** What an object does while the visitor only looks at it. */
-  const stir = (pose: Vector4, scene: Scene, time: number) => {
-    if (scene.stir === "lift") pose.y += Math.sin(time * 0.9) * 0.028;
-    else if (scene.stir === "glide") {
-      pose.x += Math.sin(time * 0.5) * 0.03;
-      pose.y += Math.sin(time * 0.8) * 0.035;
-      pose.w += Math.sin(time * 0.6) * 0.2;
-    } else if (scene.stir === "ring") {
-      // It goes off for a moment, then rests.
-      const now = time % 4;
-      const loud = now < 0.8 ? Math.sin((now / 0.8) * Math.PI) : 0;
-      pose.x += Math.sin(time * 66) * 0.007 * loud;
-    }
-  };
-
   /** The object being pulled apart. The face and plain dust never are. */
   const held = { index: -1, pull: 0, speed: 0, peak: 0, down: false };
   const canHold = () => {
@@ -731,8 +710,6 @@ export async function startField(
     const tall = aspect < 0.9;
     setPose(uniforms.uPoseA.value, scenes[from][tall ? "tall" : "wide"]);
     setPose(uniforms.uPoseB.value, scenes[to][tall ? "tall" : "wide"]);
-    stir(uniforms.uPoseA.value, scenes[from], time);
-    stir(uniforms.uPoseB.value, scenes[to], time);
     uniforms.uPoseA.value.z *= 1 + stare * face * 0.05;
     uniforms.uPoseB.value.z *= 1 + stare * face * 0.05;
     pull(delta);
@@ -782,8 +759,6 @@ export async function startField(
   void (async () => {
     for (let i = 0; i < scenes.length && !stopped; i++) {
       await want(i);
-      // One pointer move away from the scene before the work.
-      if (scenes[i].id === "choose") await Promise.all(kinds.map(want));
       // Only while the page has nothing better to do.
       await new Promise<unknown>((resolve) =>
         "requestIdleCallback" in window

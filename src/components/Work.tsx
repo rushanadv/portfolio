@@ -52,10 +52,10 @@ export function Work() {
                   {project.origin.label}
                   {project.origin.detail && `, ${project.origin.detail}`}
                 </span>
-                <a className="link act-group" href="#choose">
+                <span className="act-group">
                   {group.title}, {group.projects.indexOf(project) + 1} of{" "}
                   {group.projects.length}
-                </a>
+                </span>
               </p>
               <Link
                 className="act-card"
